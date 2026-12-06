@@ -2,96 +2,96 @@
 
 ## What We're Building
 
-By the end of this module, you'll have Godot installed, a brand new project created, and a sprite displayed on screen. It's not much to look at yet, but it's the foundation for everything that follows.
+By the end of this module, you'll have Godot installed, a brand new project created, and a crisp sprite displayed on screen. It's not much to look at yet, but it gives you the exact feedback loop (edit, run, inspect) that every system in **Crystal Saga** relies on.
 
-More importantly, you'll understand **how Godot thinks about games**: as trees of small, reusable building blocks called nodes, grouped into scenes. This mental model is what matters most to learn early, because every system we build in this tutorial (movement, combat, dialogue, inventory) is just a different arrangement of nodes in a scene tree.
+More importantly, you'll build the core mental model for **how Godot thinks about games**: as trees of small, single-purpose building blocks called nodes, composed into reusable scenes. Every mechanic we write in this series, from overworld movement and NPC dialogue to turn-based combat and inventory menus, is just a different arrangement of nodes in a scene tree.
 
 ## What is Godot?
 
-Godot is a free, open-source game engine for 2D and 3D games. It runs on Windows, macOS, and Linux, and can export games to all of those platforms plus mobile and web. It's been in development since 2007, was open-sourced in 2014, and has grown rapidly since.
+Godot is a free, open-source game engine for 2D and 3D games. It runs on Windows, macOS, and Linux, and exports to desktop, mobile, and the web. Development began in 2007, the engine was open-sourced in 2014, and its 2D toolset has matured rapidly since.
 
-For our purposes (building a 2D JRPG), Godot is an excellent choice for three reasons:
+For building a 2D JRPG, Godot fits naturally for three reasons:
 
-1. **First-class 2D support.** Unlike engines that bolt 2D onto a 3D core, Godot's 2D system is purpose-built. Pixel-perfect rendering, tile maps, sprite animation, and 2D physics all work out of the box without fighting 3D abstractions.
+1. **First-class 2D support.** Unlike engines that bolt 2D onto a 3D world and ask you to ignore the Z axis, Godot has a dedicated 2D rendering and physics pipeline. Pixel-snapped rendering, tile maps, sprite animation, and 2D collisions work out of the box.
 
-2. **GDScript.** Godot's built-in scripting language is designed specifically for game development. If you've written Python, you'll feel at home immediately. It's tightly integrated with the editor: autocompletion, documentation, and debugging all work without extra setup.
+2. **GDScript.** Godot's built-in scripting language looks like Python with static typing and engine-aware syntax baked in (`@export`, `@onready`, `signal`). Autocompletion, inline API docs (`F1`), and breakpoint debugging work immediately with zero external IDE setup.
 
-3. **Scene system.** Godot's scene-based architecture maps naturally to JRPG design. A town is a scene. A battle screen is a scene. An NPC is a scene. A dialogue box is a scene. You compose them like building blocks, and each one is self-contained and reusable.
+3. **Scene composition.** Think of Godot's scenes like UI components in React or a typed DOM subtree. A town is a scene. A battle screen is a scene. An NPC is a scene. A dialogue box is a scene. Each component owns its internal nodes and exposes properties and events to its parent.
 
 > **See:** [Introduction to Godot](https://docs.godotengine.org/en/stable/getting_started/introduction/introduction_to_godot.html), the official overview of the engine's capabilities and design philosophy.
 
 ## Installing Godot
 
-Go to [godotengine.org/download](https://godotengine.org/download) and download the standard **Godot 4.6.2** release. This series is verified against Godot 4.6.2. Older Godot 4.x releases may work, but editor labels, default settings, and a few APIs can shift between stable branches, so treat 4.6.2 as the baseline unless you are deliberately compatibility-testing another version.
+Go to [godotengine.org/download](https://godotengine.org/download) and download the standard **Godot 4.6.2** release. This series is written and verified against Godot 4.6.2. Older Godot 4.x releases share most concepts, but dock names, default settings, and a few APIs shift between minor versions, so treat 4.6.2 as your baseline.
 
-A few notes on the download:
+A few download notes:
 
-- **Choose the standard version**, not the .NET version (that's for C# development; we're using GDScript).
-- Godot is a single executable, no installer needed. Download it, extract it, and run it. On macOS, drag it to your Applications folder. On Windows, put it wherever you like.
-- The download is small (around 60-80 MB). Godot is lightweight compared to other engines.
+- **Choose the standard version**, not the .NET version (the .NET build adds C# support; we are using GDScript).
+- Godot ships as a single self-contained binary with no installer. On macOS, drag it to Applications; on Windows or Linux, extract it wherever you like.
+- The download is small (around 60 to 80 MB) and launches in seconds.
 
-Launch Godot. You'll see the **Project Manager**.
+Open Godot and you'll land in the **Project Manager**.
 
 ## Creating a New Project
 
-The Project Manager is where you create, import, and organize your Godot projects.
+The Project Manager creates, imports, and organizes your local Godot projects.
 
-1. Click **Create** (or **New Project** in some versions).
+1. Click **+ Create** (or **New Project** in older layouts).
 2. **Project Name:** Type `CrystalSaga`.
-3. **Project Path:** Choose a folder on your computer. Godot will create a subfolder with the project name.
-4. **Renderer:** Select **Mobile**. This renderer has fewer high-end features than Forward+, but it is a good fit for a simple 2D game. Pixel-art crispness comes from the texture filtering and stretch settings we configure later, not from the renderer choice alone. One thing to know: neither Mobile nor Forward+ can export to the web, so if you ever want a browser build, switch to Compatibility down the line. Compatibility is also your fallback for very old hardware that lacks Vulkan, Direct3D 12, or Metal support.
+3. **Project Path:** Pick a parent folder on disk; Godot creates a `CrystalSaga` subdirectory inside it.
+4. **Renderer:** Select **Mobile**. Both Forward+ and Mobile use modern GPU backends (Vulkan, Metal, or Direct3D 12), and Mobile trims heavyweight 3D lighting features we won't touch in a 2D JRPG. Pixel-art crispness comes from the texture filtering and viewport stretch settings we configure later in this module, not from the renderer choice alone. One tradeoff to keep in mind: neither Mobile nor Forward+ exports to web browsers, so switch to **Compatibility** (OpenGL) in Project Settings if you ever want an HTML5 build or need to target very old GPUs.
 5. Click **Create & Edit**.
 
-> **See:** [Creating and importing projects](https://docs.godotengine.org/en/stable/tutorials/editor/project_manager.html), with more details on project creation options.
+> **See:** [Creating and importing projects](https://docs.godotengine.org/en/stable/tutorials/editor/project_manager.html), covering project creation options and Project Manager settings.
 
-The editor opens. Take a breath; there's a lot on screen. Here's a quick breakdown.
+The editor opens. Take a quick look around; if you've used a modern IDE, the layout will feel familiar once you map each panel to its job.
 
 ## The Editor Interface
 
-Godot's editor is divided into several main areas. Don't worry about memorizing all of them now. We'll use each one naturally as we build Crystal Saga.
+Don't try to memorize every button today. Every panel earns its keep over the next few modules:
 
 ### The Viewport (center)
 
-The large area in the middle of the screen is the **viewport**. This is where you see and arrange your game's visual elements. At the top of the viewport, you'll see workspace tabs: **2D**, **3D**, **Script**, and **Asset Library**. Since we're making a 2D game, click **2D** if it's not already selected.
+Your live canvas for arranging visual nodes, like an interactive layout preview. At the top-center are workspace tabs: **2D**, **3D**, **Script**, and **AssetLib**. Since Crystal Saga is 2D, click **2D** if it isn't already selected.
 
 ### The Scene Dock (top-left)
 
-This panel shows the **scene tree**, the hierarchy of nodes in the currently open scene. Right now it's empty, because we haven't created a scene yet. It will say something like "Create Root Node" with buttons for common starting points.
+Shows the **scene tree**, the runtime-style hierarchy of nodes in the open scene (think of a component inspector or DOM tree). Right now it prompts you to create a root node. When your game is running, this dock also gains **Local** and **Remote** tabs so you can inspect the live in-memory node tree.
 
 ### The Inspector (right)
 
-When you select a node, the **Inspector** panel shows all of its properties. Think of it as a property editor: every setting a node has (position, color, texture, speed, etc.) can be adjusted here.
+Displays every editable property on the currently selected node or resource: transforms, textures, collision shapes, and any `@export` variables your own scripts expose.
 
 ### The FileSystem Dock (bottom-left)
 
-This is your project's file browser. It shows every file in your project folder: scripts, scenes, images, audio, everything. You'll spend a lot of time here organizing your game's assets.
+Your project file explorer, rooted at `res://`. Scripts, scenes, images, and audio all live here. Always rename, move, or delete project files through this dock rather than your OS shell so Godot keeps its internal references intact.
 
-### The Output Panel (bottom)
+### The Output & Debugger Panels (bottom)
 
-This is where `print()` output appears, along with errors and warnings. It's your primary debugging tool until we get to breakpoints later.
+**Output** is your `print()` console (stdout). Right next to it sits the **Debugger** tab, which gives you breakpoints, call stacks, variable inspection, and performance monitors once we attach scripts in Module 2.
 
-> **See:** [First look at Godot's interface](https://docs.godotengine.org/en/stable/getting_started/introduction/first_look_at_the_editor.html), the official walkthrough of every panel and dock in the editor.
+> **See:** [First look at Godot's interface](https://docs.godotengine.org/en/stable/getting_started/introduction/first_look_at_the_editor.html), the official walkthrough of every editor workspace and dock.
 
 ## Nodes: The Building Blocks
 
-Here's the most important concept in Godot:
+Here's the mental model that unlocks the entire engine:
 
-**Everything is a node.**
+**Everything in a Godot scene is a node.**
 
-A node is the smallest building block of your game. There are dozens of node types, each with a specific purpose:
+Each node class does one focused job well:
 
 | Node Type | What It Does |
 |-----------|-------------|
-| `Sprite2D` | Displays an image |
-| `Camera2D` | Controls what the player sees |
-| `CharacterBody2D` | A body that moves and collides with physics |
-| `CollisionShape2D` | Defines the shape of a collision area |
-| `Label` | Displays text |
-| `AudioStreamPlayer` | Plays audio |
-| `TileMapLayer` | Renders a grid of tiles |
-| `AnimatedSprite2D` | Plays sprite-based animations |
+| `Sprite2D` | Displays a 2D texture |
+| `Camera2D` | Controls what portion of the 2D world the player sees |
+| `CharacterBody2D` | A 2D body moved by code with collision response |
+| `CollisionShape2D` | Defines a geometric hitbox for a physics body or area |
+| `Label` | Displays UI text |
+| `AudioStreamPlayer` | Plays sound effects or music |
+| `TileMapLayer` | Renders a grid of 2D tiles |
+| `AnimatedSprite2D` | Plays frame-based sprite animations |
 
-A single node doesn't do much on its own. The power comes from **combining them**. A playable character isn't one magical "Player" object. It's a tree of nodes working together:
+Rather than inheriting from a giant `GameObject` god-class, you **compose** behavior by nesting nodes as children. A playable character in Crystal Saga isn't one monolithic class; it's a tiny tree of four nodes working together:
 
 ```
 CharacterBody2D (handles movement and collision)
@@ -100,9 +100,9 @@ CharacterBody2D (handles movement and collision)
 └── Camera2D (makes the viewport follow the character)
 ```
 
-Each node does one thing well. Together, they create complex behavior. This is Godot's core philosophy: **composition over inheritance**.
+This is Godot's core design rule: **composition over inheritance**.
 
-> **See:** [Nodes and Scenes](https://docs.godotengine.org/en/stable/getting_started/step_by_step/nodes_and_scenes.html), the official guide to understanding nodes, the scene tree, and how they compose together.
+> **See:** [Nodes and Scenes](https://docs.godotengine.org/en/stable/getting_started/step_by_step/nodes_and_scenes.html), the official guide to nodes, trees, and composition.
 
 ```mermaid
 graph TD
@@ -132,15 +132,15 @@ graph TD
 
 ## Scenes: Reusable Node Trees
 
-When you arrange nodes into a tree and save it, that's a **scene**. A scene is a `.tscn` file on disk that stores the entire tree: every node, every property, every connection.
+When you arrange nodes into a tree and save it to disk, that file is a **scene** (`.tscn`).
 
-Scenes are Godot's version of what other engines call "prefabs" or "blueprints." But scenes in Godot are more flexible:
+If you're used to web or application engineering, think of a `.tscn` file as a **reusable component definition**:
 
-- A scene can be **instanced** inside another scene. Your Player scene can be dropped into your Town scene, your Forest scene, your Battle scene, anywhere.
-- When you instance a scene, it appears as a single node in the parent's tree, with all its internals hidden. This keeps things clean.
-- Scenes can contain other scenes. Your Town scene might contain several NPC scenes, each of which contains a Sprite and a collision shape.
+- A scene can be **instanced** inside another scene, just like mounting `<Player />` inside `<Willowbrook />`.
+- In the parent scene's tree, an instanced scene collapses into a single node with its internal children encapsulated.
+- Scenes compose recursively. Your town scene holds multiple NPC scene instances; each NPC scene holds its own sprite, body, and detection area.
 
-This maps well to how we think about JRPG structure:
+That maps cleanly onto JRPG architecture:
 
 ```
 Town Scene
@@ -151,25 +151,21 @@ Town Scene
 └── ExitZone (triggers scene change to the forest)
 ```
 
-Every scene is self-contained. The NPC scene doesn't know or care whether it's in a town or a dungeon. The Player scene works the same everywhere. This separation is what lets us build complex games without the code becoming a tangled mess.
+Because each scene is self-contained, the NPC doesn't care whether it lives in a town or a dungeon, and you can test any scene in complete isolation before wiring it into the world.
 
-> **See:** [Nodes and scene instances](https://docs.godotengine.org/en/stable/tutorials/scripting/nodes_and_scene_instances.html), the official tutorial on scene instancing and composition.
+> **See:** [Nodes and scene instances](https://docs.godotengine.org/en/stable/tutorials/scripting/nodes_and_scene_instances.html), the official guide to scene instancing and composition.
 
 ## Your First Scene: A Sprite on Screen
 
-Time to put something on screen. We'll create a simple scene with a single `Sprite2D` node, the beginning of our player character.
+Time to put pixels on screen. We'll build a temporary Part I sandbox scene (`main.tscn`) with a single `Sprite2D` so we have a clean testbed for GDScript in Module 2 before creating our reusable `Player` scene in Module 3.
 
 ### Step 1: Create the Root Node
 
-In the **Scene** dock (top-left), you'll see buttons to create a root node. Click **2D Scene**. This creates a `Node2D` as the root, a generic 2D node that works as a container.
-
-You'll see `Node2D` appear in the scene tree. Rename it by double-clicking the name and typing `Main`.
+In the **Scene** dock (top-left), click **2D Scene**. Godot creates a `Node2D` root, a generic 2D transform node. Double-click `Node2D` and rename it `Main`.
 
 ### Step 2: Add a Sprite
 
-With `Main` selected, click the **+** button at the top of the Scene dock (or press `Ctrl+A` / `Cmd+A`) to add a child node. The "Create New Node" dialog appears.
-
-Type `Sprite2D` in the search bar and select it. Click **Create**. You now have:
+With `Main` selected, click the **+** button at the top-left of the Scene dock (or press `Ctrl+A` / `Cmd+A` on macOS) to open **Create New Node**. Search for `Sprite2D` and click **Create**:
 
 ```
 Main (Node2D)
@@ -178,129 +174,122 @@ Main (Node2D)
 
 ### Step 3: Give It a Texture
 
-The Sprite2D node needs an image to display. We don't have character art yet, so we'll use Godot's built-in icon.
+We don't have character art yet, so we'll use Godot's built-in `icon.svg`.
 
-1. Select the `Sprite2D` node in the scene tree.
-2. In the **Inspector** (right panel), find the **Texture** property.
-3. Click the empty texture slot and select **Load**.
-4. Navigate to and select `icon.svg`, Godot's logo, which is included in every new project.
+1. Select `Sprite2D` in the Scene dock.
+2. In the **Inspector**, find **Texture** (`<empty>`).
+3. Click the slot, choose **Load**, and select `icon.svg` (or drag `icon.svg` from the **FileSystem** dock onto **Texture**).
 
-You should see the Godot icon appear in the viewport. If it's hard to see, use the scroll wheel to zoom in, and middle-click-drag to pan around.
+The Godot icon appears in the viewport. Scroll to zoom, and hold middle-click (or Space+drag) to pan.
 
 ### Step 4: Position It
 
-With the Sprite2D selected, look at the **Transform** section in the Inspector. Set:
-- **Position** → x: `320`, y: `180`
+With `Sprite2D` selected, expand **Transform** in the Inspector and set:
 
-This places the sprite in the center of the viewport. (We'll set the viewport to 640x360 shortly, so this position is already centered for our final resolution.) You can also just drag the sprite in the viewport to position it.
+- **Position:** `x: 320`, `y: 180`
+
+Because `Sprite2D.centered` defaults to `true`, `(320, 180)` places the center of the sprite in the exact center of the `640x360` viewport we're about to configure. (UI `Control` nodes work the opposite way, anchoring from top-left `(0, 0)`, which we'll cover in Part III.)
 
 ### Step 5: Save the Scene
 
-Press `Ctrl+S` (`Cmd+S` on macOS). Save it as `main.tscn` in the root of your project.
+Press `Ctrl+S` (`Cmd+S` on macOS) and save as `res://main.tscn`.
 
-> **Note:** Godot uses `.tscn` (text scene) for scene files and `.tres` (text resource) for resource files. Both are human-readable text formats. You can even open them in a text editor, though you rarely need to.
+> **Note:** Godot saves scenes as `.tscn` (text scene) and data assets as `.tres` (text resource). You will also notice Godot generating `.import` files next to textures/audio and `.uid` sidecar files (introduced in Godot 4.4+) next to scripts. Commit `.import` and `.uid` files to Git: they store import metadata and stable unique IDs so asset references don't break when you reorganize folders in the FileSystem dock.
 
 ## Setting the Main Scene
 
-When you press Play, Godot needs to know which scene to run first. This is the **main scene**.
+When you press Run Project, Godot launches whichever scene is configured as the **Main Scene**.
 
-If you haven't set one yet, Godot will prompt you the first time you press F5 (or the Play button ▶ in the top-right). It will ask if you want to use the currently open scene as the main scene. Click **Select Current**.
+If none is set yet, pressing `F5` prompts you to pick one; click **Select Current** to lock in `main.tscn`. You can also set or inspect it manually:
 
-You can also set it manually:
-1. Go to **Project → Project Settings**.
-2. Under **General → Application → Run**, find the **Main Scene** property.
+1. Open **Project → Project Settings**.
+2. Go to **General → Application → Run → Main Scene**.
 3. Set it to `res://main.tscn`.
 
-> **Note:** `res://` is Godot's shorthand for "the root of the project folder." Every file path in Godot starts with `res://`. In Module 22 (Save and Load), we'll use another prefix, `user://`, which points to the user's save data folder.
+> **Spiral:** `res://` is Godot's virtual root for your project repository. Every asset and script path you load from the project uses `res://`. In **Module 22 (Save and Load)**, you'll meet its writable counterpart `user://`, which maps to each player's OS-specific save data directory.
 
 ## Running the Project
 
-Press **F5** (or click the ▶ play button in the top-right corner of the editor).
+Press **F5** (`Cmd+B` on macOS) or click the **Run Project** button (▶) in the top-right toolbar.
 
-A window appears showing the Godot icon on a gray background. That's your game running. It's not exciting yet, but it's real. Every JRPG you've ever played started as something like this: a single image on a screen.
+A window opens showing the Godot icon against a neutral gray background. Right now you are seeing Godot's default 1152×648 window and smooth (`Linear`) texture filter, so the icon looks slightly soft. We'll dial in crisp 1280×720 pixel-art scaling in the very next section.
 
-Right now you're seeing Godot's default window size and texture filtering, so the icon might look a little soft. Don't worry about that yet. The 1280x720 window and crisp pixels show up after the next section, once we apply the Pixel Art settings.
+Close the window or press **F8** (`Cmd+.` on macOS) to stop the process.
 
-Press the **X** on the game window (or press `F8`, or click the stop button in the editor) to close it.
-
-> **Warning:** The game window and the editor are separate. Changes you make in the editor while the game is running won't appear until you stop and restart the game. This is different from some engines that support "live editing."
+> **Note:** While the game runs, the **Scene** dock switches to show **Local** (your saved `.tscn` source) and **Remote** (the live nodes in the running process). Tweaking properties in **Remote** lets you experiment at runtime without modifying disk files, while toggling **Debug → Synchronize Scene Changes** (or **Synchronize Script Changes**) pushes **Local** editor changes live into the running window.
 
 ### A Note on the Play Buttons
 
-The top-right of the editor has several play buttons:
-
 | Button | Shortcut | What It Does |
 |--------|----------|-------------|
-| ▶ Run Project | F5 (Cmd+B on macOS) | Runs the main scene |
-| ▶ Run Current Scene | F6 (Cmd+R on macOS) | Runs the currently open scene (useful for testing individual scenes) |
-| ▶ Run Specific Scene | (none) | Runs a specific scene you choose |
-| ⏹ Stop | F8 (Cmd+. on macOS) | Stops the running game |
+| ▶ Run Project | `F5` (`Cmd+B` on macOS) | Runs the configured Main Scene |
+| ▶ Run Current Scene | `F6` (`Cmd+R` on macOS) | Runs whichever scene tab is currently open in the editor |
+| ▶ Run Specific Scene | `Ctrl+Shift+F5` (`Cmd+Shift+R` on macOS) | Lets you pick any scene to launch |
+| ⏹ Stop | `F8` (`Cmd+.` on macOS) | Terminates the running game |
 
-If these defaults clash with something else on your system, you can remap them under **Editor → Editor Settings → Shortcuts**.
+You can customize any binding under **Editor → Editor Settings → Shortcuts**.
 
-**F6 (Run Current Scene)** will become your best friend. When you're working on the battle scene, you don't want to play through the title screen and overworld to test it. Just hit F6 to run that scene directly.
+**F6 (Run Current Scene)** is one of Godot's best productivity tools: when you're building a battle screen or dialogue box later, you won't need to play from the title screen to test it. Just hit `F6` to boot that scene directly.
 
 ## Project Settings for Pixel Art
 
-Before we move on, we need to configure the project for pixel art, the visual style of most 2D JRPGs.
+Before writing code, let's lock in the resolution and filtering settings that give pixel-art JRPGs crisp edges.
 
-Go to **Project → Project Settings** and make these changes:
+Open **Project → Project Settings** and flip on the **Advanced Settings** toggle in the top-right corner. Godot hides window overrides and default texture filtering until Advanced Settings is enabled.
 
 ### Display Settings
-First, flip on the **Advanced Settings** toggle in the top-right corner. Without it, Godot hides the override and texture-filter options you're about to need. The width and height overrides live under **Display → Window → Size**.
 
-Under **Display → Window**:
+Under **Display → Window → Size**:
 - **Viewport Width:** `640`
 - **Viewport Height:** `360`
 - **Window Width Override:** `1280`
 - **Window Height Override:** `720`
-- **Stretch → Mode:** `canvas_items`
 
-The **viewport** (640x360) is the internal resolution your game renders at. The **window overrides** (1280x720) control how big the window appears on screen. Godot scales the viewport up to fill the window, at exactly 2x in our case. Every pixel in our game will be rendered at exactly 2x size, keeping art crisp.
+Under **Display → Window → Stretch**:
+- **Mode:** `canvas_items`
+- **Aspect:** `keep` (the default; keeps our 16:9 proportions with clean letterboxing if the player resizes the window)
+
+> **Note:** `640x360` is our logical coordinate space (exactly half of 1280×720 and a clean integer factor of 1080p/1440p/4K). Why `canvas_items` instead of `viewport` stretch? `viewport` renders everything into a 640×360 buffer and scales the final bitmap, which keeps sprites pixel-locked but makes fonts chunky. `canvas_items` scales the 2D canvas transform to match the window (exactly 2x at 1280×720), giving us crisp sprites alongside sharp UI text in Part III.
+
+> **Spiral:** Remember this `640x360` coordinate space when we design our DialogueBox, InventoryScreen, and `CanvasLayer` UI overlays in Part III: every UI layout will be authored for 640×360 and scaled up cleanly by `canvas_items`.
 
 ### Texture Filtering
+
 Under **Rendering → Textures → Canvas Textures**:
 - **Default Texture Filter:** `Nearest`
 
-This is critical for pixel art. The default `Linear` filter blurs pixels when scaling, turning your crisp sprites into smudgy mush. `Nearest` keeps every pixel sharp.
+Godot defaults to `Linear` (bilinear filtering), which blurs pixels whenever textures scale. `Nearest` preserves sharp pixel edges across every sprite and tilemap in the project.
 
-> **Warning:** If your sprites look blurry when you run the game, this setting is almost always the culprit. `Nearest` filtering is the #1 pixel art configuration step.
+> **Warning:** If your sprites or tiles ever look blurry or smeared when running the game, check **Default Texture Filter** first. Leaving it on `Linear` is the #1 cause of muddy pixel art in Godot.
 
-After changing these settings, run the game again (F5). The window will be larger (1280x720), and if you look closely at the Godot icon, its pixels should be crisp and sharp rather than blurry.
+Press **F5** (`Cmd+B` on macOS) to run again. A 1280×720 window opens, and the Godot icon renders razor-sharp in the center.
 
 ## Engineering Contract
 
-- **Global state:** None yet; this module only creates the project shell.
-- **Public surface:** A Godot project that opens cleanly in the verified editor version.
-- **Invariant:** The project should run an empty or starter scene without import errors before Module 2.
-- **Failure behavior:** Version/import problems are fixed now rather than carried forward.
-- **Copy semantics:** Assets and Resources are still editor-owned; no runtime mutation is introduced.
+After this setup, Crystal Saga owns a clean project shell (`project.godot` and `res://main.tscn`) configured for `640x360` pixel-art rendering in **Godot 4.6.2**. There is no global runtime state or custom script surface yet, and assets remain purely editor-owned. Pressing `F5` must launch the starter scene cleanly with zero import or runtime errors before we start scripting in Module 2.
 
 ## Engine Gotcha
 
-Godot minor versions can change editor defaults, import behavior, and generated project metadata. This tutorial series is pinned to the verified baseline from this module; older 4.x versions may work, but they are not guaranteed unless you retest the full path.
+Minor Godot 4.x updates can shift default Project Settings, dock layouts, and `.import` metadata. Keep this series pinned to **Godot 4.6.2** so every UI path and behavior matches what you see on screen.
 
 ## What We've Learned
 
-Here are the key concepts from this module:
-
-- **Godot** is a free game engine with excellent 2D support and a purpose-built scripting language (GDScript).
-- **Nodes** are the atomic building blocks. Each type does one thing: display an image, handle physics, play audio, etc.
-- **Scenes** are reusable trees of nodes, saved as `.tscn` files. They're Godot's fundamental unit of organization.
-- The **scene tree** is the runtime hierarchy of all nodes currently in the game.
-- The **Inspector** lets you edit any node's properties.
-- **`res://`** is the path prefix for project files.
-- For pixel art: set a small viewport size, use `canvas_items` stretch mode, and set texture filter to `Nearest`.
+- **Godot 4.6.2** pairs a purpose-built 2D engine with GDScript and a compositional scene architecture.
+- **Nodes** are single-purpose building blocks; you build complex entities by composing child nodes rather than deep inheritance.
+- **Scenes** (`.tscn`) are saved, reusable node trees (analogous to UI component definitions) that can be instanced inside other scenes.
+- The **Scene dock** shows your node tree (with **Local** and **Remote** views while running), the **Inspector** edits properties, **FileSystem** manages `res://` files alongside `.import`/`.uid` metadata, and **Output**/**Debugger** handle logs and breakpoints.
+- **F5** runs the Main Scene; **F6** runs the currently open scene in isolation.
+- Pixel-art scaling uses a `640x360` viewport, `1280x720` window override, `canvas_items` stretch mode (`keep` aspect), and `Nearest` default texture filtering.
 
 ## What You Should See
 
-After applying the Pixel Art project settings, press F5. You should see:
-- A 1280x720 window opens
-- The Godot icon (or your placeholder sprite) appears, with crisp pixel rendering
-- The background is a default gray/blue color
+When you press **F5** (`Cmd+B` on macOS):
+- A 1280×720 window opens
+- The Godot icon appears centered on the neutral gray/blue background with crisp edges
+- Zero errors or warnings appear in the **Output** panel
 
-If the sprite looks blurry, double-check that **Default Texture Filter** is set to `Nearest` in Project Settings. If you see a blank window with no sprite, make sure the **Main Scene** is set correctly (Project → Project Settings → Application → Run → Main Scene should be `res://main.tscn`).
+If the window stays at 1152×648 or the sprite looks soft, verify that **Advanced Settings** is toggled on in Project Settings so you can see **Display → Window → Size → Window Width/Height Override** and **Rendering → Textures → Canvas Textures → Default Texture Filter** (`Nearest`). If the window is blank, confirm **Application → Run → Main Scene** points to `res://main.tscn`.
 
 ## Next Module
 
-We have a project, a scene, and a sprite, but it just sits there. In **Module 2: GDScript for Programmers**, we'll attach a script and make that sprite move with keyboard input. You'll learn GDScript's syntax, Godot's virtual function system, and the Input Map, the tools you'll use in every module that follows.
+We have a crisp sprite on screen, but right now it's a static image. In **Module 2: GDScript for Programmers**, we'll attach our first script, unpack how Godot's engine loop and node lifecycle work, wire up the Input Map, and move the sprite around with keyboard input.

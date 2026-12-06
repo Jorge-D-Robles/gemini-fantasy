@@ -2,19 +2,17 @@
 
 ## What We Have So Far
 
-A Godot project called Crystal Saga with a single scene containing a Sprite2D, configured for pixel-perfect rendering.
+A Godot 4.6.2 project called **Crystal Saga** with a temporary `main.tscn` sandbox containing a single `Sprite2D`, configured for `640x360` pixel-perfect rendering.
 
 ## What We're Building This Module
 
-A script attached to our sprite that responds to keyboard input and moves around the screen. Along the way, we'll learn GDScript's syntax, Godot's virtual function system, and how input works.
+A script attached to that sprite that responds to keyboard or gamepad input and glides smoothly around the screen. Along the way, you'll learn the GDScript idioms that matter for experienced programmers, how Godot's node lifecycle executes, how the Input Map decouples controls, and how to debug with breakpoints and the Remote Scene Tree.
 
 ## GDScript at a Glance
 
-This module assumes you already know how to program. The goal is not to teach variables, loops, or functions from scratch; it is to give you the GDScript and Godot-specific deltas that matter when you start attaching behavior to nodes.
+This module assumes you already know how to program. Instead of explaining variables or `for` loops from scratch, we'll focus on the **deltas between general-purpose languages and GDScript**: the engine-aware features that tie your code directly to Godot's scene tree.
 
-GDScript is Godot's built-in scripting language. It looks like Python, but it is a separate language with engine-aware features: typed node references, exported Inspector properties, virtual callbacks, signals, Resources, and autoload access.
-
-Here's a quick taste:
+Think of GDScript as a statically type-checkable, Python-flavored scripting language wired directly into the engine's object model:
 
 ```gdscript
 extends Sprite2D
@@ -22,38 +20,37 @@ extends Sprite2D
 var speed: float = 200.0
 var health: int = 100
 
+
 func _ready() -> void:
-    print("Hello from Crystal Saga!")
+	print("Hello from Crystal Saga!")
+
 
 func _process(delta: float) -> void:
-    if health <= 0:
-        print("Game over!")
+	if health <= 0:
+		print("Game over!")
 ```
 
-The important deltas:
+Five key ideas separate GDScript from standalone Python or TypeScript:
 
-- **One script extends one Godot class.** `extends Sprite2D` means the script is the behavior for a `Sprite2D` node.
-- **Static typing is optional but required in this series.** Use explicit types for public APIs, exports, onready variables, and function signatures.
-- **Virtual callbacks are engine entrypoints.** Godot calls `_ready()`, `_process(delta)`, `_physics_process(delta)`, `_unhandled_input(event)`, and similar methods for you.
-- **Node paths are runtime references.** `$ChildNode` is shorthand for `get_node("ChildNode")`; use `@onready` so the child exists before you cache it.
-- **Editor and runtime are connected.** `@export` makes a variable editable per scene instance in the Inspector.
+- **Every `.gd` file is a class extending one Godot type.** `extends Sprite2D` means this script *is* a `Sprite2D` subclass with direct access to `position`, `texture`, and every `Sprite2D` method.
+- **Static typing is optional, but treated as a contract here.** Explicit types on exports, signatures, and member fields catch API mismatches at edit time instead of mid-battle.
+- **The engine owns the main loop.** You override virtual callbacks like `_ready()` and `_process(delta)` rather than writing a `while running:` loop.
+- **Node references are runtime tree lookups.** `$ChildNode` is shorthand for `get_node("ChildNode")`, paired with `@onready` so lookups wait until child nodes exist.
+- **Editor and code share data.** `@export` surfaces properties right in the Inspector so you can tune instances without duplicating scripts.
 
-> **See:** [GDScript reference](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_basics.html), the complete language reference covering syntax, types, and features.
+> **See:** [GDScript reference](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_basics.html), the full language specification covering syntax, annotations, and type rules.
 
 ## Creating and Attaching a Script
 
-We'll add behavior to our Sprite2D from Module 1.
+Let's attach our first script to the `Sprite2D` in `main.tscn`:
 
-1. Open your `main.tscn` scene.
-2. Select the `Sprite2D` node in the scene tree.
-3. Click the **Attach Script** button (the scroll icon with a green `+` at the top of the scene dock), or right-click the node and choose **Attach Script**.
-4. In the dialog that appears:
-   - **Language:** GDScript
-   - **Path:** `res://sprite_2d.gd` (default is fine for now)
-   - **Template:** Default
+1. Open `res://main.tscn`.
+2. Select the `Sprite2D` node in the **Scene** dock.
+3. Click the **Attach Script** button (the scroll icon with a green `+` at the top of the Scene dock), or right-click `Sprite2D` and choose **Attach Script**.
+4. Leave **Language** as `GDScript`, **Path** as `res://sprite_2d.gd`, and **Template** as `Node: Default`.
 5. Click **Create**.
 
-The editor switches to the **Script** workspace, showing your new script:
+Godot switches to the **Script** workspace and generates a starter file:
 
 ```gdscript
 extends Sprite2D
@@ -61,47 +58,53 @@ extends Sprite2D
 
 # Called when the node enters the scene tree for the first time.
 func _ready() -> void:
-    pass # Replace with function body.
+	pass # Replace with function body.
 
 
 # Called every frame. 'delta' is the elapsed time since the previous frame.
 func _process(delta: float) -> void:
-    pass
+	pass
 ```
 
-This template gives us the two most important virtual functions. Here's what they do.
+Let's unpack what those two virtual callbacks actually mean at runtime.
 
-## Virtual Functions: `_ready()` and `_process()`
+## The Node Lifecycle: `_ready()` and `_process()`
 
-Godot doesn't ask you to write a game loop or manage update timing. Instead, it calls specific functions on your scripts at specific moments. These are called **virtual functions** (or callbacks).
+In most desktop or backend apps, `main()` owns execution order. In Godot, the `SceneTree` drives the lifecycle by invoking **virtual functions** on each node at deterministic moments.
 
-### `_ready()`
+### `_init()`, `_enter_tree()`, and `_ready()`
 
-Called **once**, when the node and all its children have entered the scene tree. This is where you initialize things: set starting values, cache references to other nodes, connect signals.
+When a scene loads or a node is added via `add_child()`, Godot runs initialization in a strict two-pass traversal:
+
+1. **`_init()`**: Runs when the object is allocated in memory, before it has a parent or children. No scene tree access exists yet.
+2. **`_enter_tree()` (top-down)**: Runs as each node joins the `SceneTree`, **parent before children**.
+3. **`_ready()` (bottom-up)**: Runs once a node *and all of its children* are inside the tree, **children before parent**.
+
+That bottom-up `_ready()` order is one of Godot's smartest design choices: inside a parent's `_ready()`, you are guaranteed that every child node has already initialized its own `@onready` variables and finished its own `_ready()`.
 
 ```gdscript
 func _ready() -> void:
-    print("I'm alive! My position is: ", position)
+	print("I'm alive! My position is: ", position)
 ```
 
-Try it now: replace the `pass` in `_ready()` with that print line, save the script, and press F5. You should see the message appear in the **Output** panel at the bottom of the editor. Stop the game (F8) and continue.
+Replace `pass` in `_ready()` with that `print()` call, save (`Ctrl+S` / `Cmd+S`), and press **F5** (`Cmd+B` on macOS). You'll see the message appear in the **Output** panel at the bottom of the editor. Press **F8** (`Cmd+.` on macOS) to stop.
 
-### `_process(delta)`
+> **Spiral:** Remember from **Module 1** how a character is a `CharacterBody2D` parent with `Sprite2D` and `CollisionShape2D` children? Bottom-up `_ready()` is why the parent can safely read its children's state the moment the scene starts.
 
-Called **every frame**, typically 60 times per second (or more, depending on the display). The `delta` parameter is the time in seconds since the last frame. This is where you handle movement, input, animation updates, and anything that needs to happen continuously.
+### `_process(delta)` and Frame-Rate Independence
 
-Why `delta`? Because frame rates vary. If your game runs at 60 FPS on one machine and 30 FPS on another, moving 5 pixels per frame would make the player move twice as fast on the faster machine. By multiplying movement by `delta`, you make motion **frame-rate independent**:
+`_process(delta)` runs once every rendered frame (60+ times per second depending on the display). The `delta` float is the elapsed seconds since the previous frame.
+
+Why multiply motion by `delta`? Suppose your monitor renders at 120 FPS while a player's laptop runs at 30 FPS. Moving a flat `5` pixels per frame makes the character travel four times faster on the 120 FPS machine. Multiplying velocity (`200.0` pixels/sec) by `delta` integrates distance over real time, keeping speed identical on every display:
 
 ```gdscript
 func _process(delta: float) -> void:
-    # Without delta: moves 5 pixels per frame (speed depends on FPS)
-    # position.x += 5
+	# Without delta: 5 pixels per frame (speed varies with FPS)
+	# position.x += 5
 
-    # With delta: moves 200 pixels per second (consistent regardless of FPS)
-    position.x += 200.0 * delta
+	# With delta: 200 pixels per second (consistent regardless of FPS)
+	position.x += 200.0 * delta
 ```
-
-> **See:** [Idle and physics processing](https://docs.godotengine.org/en/stable/tutorials/scripting/idle_and_physics_processing.html), which explains `_process()`, `_physics_process()`, and when to use each.
 
 ```mermaid
 sequenceDiagram
@@ -109,160 +112,143 @@ sequenceDiagram
     participant Node as Your Node
 
     Engine->>Node: _init()
-    Note right of Node: Object created (no tree yet)
+    Note right of Node: Object allocated (no tree yet)
     Engine->>Node: _enter_tree()
-    Note right of Node: Added to SceneTree
+    Note right of Node: Top-down: parent before child
     Engine->>Node: _ready()
-    Note right of Node: In tree, children ready,<br/>@onready vars valid
-    loop Fixed physics ticks
+    Note right of Node: Bottom-up: children ready first,<br/>@onready vars populated
+    loop Fixed physics ticks (60 Hz default)
         Engine->>Node: _physics_process(delta)
-        Note right of Node: Physics, movement
+        Note right of Node: Collision and movement
     end
-    loop Rendered frames
+    loop Rendered frames (variable Hz)
         Engine->>Node: _process(delta)
-        Note right of Node: Game logic, UI updates
+        Note right of Node: Visuals, timers, UI updates
     end
     Engine->>Node: _exit_tree()
     Note right of Node: Removed from tree
 ```
 
-There's also **`_physics_process(delta)`**, which is called at a fixed rate (60 times per second by default, regardless of frame rate). We'll use this in Module 3 when we add physics-based movement. For now, `_process()` is all we need.
+Notice `_physics_process(delta)` in the diagram: it ticks at a fixed rate (60 Hz by default) regardless of render frame rate. We'll switch to `_physics_process()` in Module 3 when we introduce physics collision.
 
-> **See:** [Overridable functions](https://docs.godotengine.org/en/stable/tutorials/scripting/overridable_functions.html), the full list of virtual functions Godot provides, including `_enter_tree()`, `_exit_tree()`, and `_input()`.
+> **See:** [Idle and physics processing](https://docs.godotengine.org/en/stable/tutorials/scripting/idle_and_physics_processing.html) and [Overridable functions](https://docs.godotengine.org/en/stable/tutorials/scripting/overridable_functions.html) for the full lifecycle callback table.
 
-## Types and Data Shapes
+## Three GDScript Shapes You'll Write Every Day
 
-GDScript supports dynamic typing, but we use static typing throughout the tutorial because the editor can catch API mismatches while you are wiring scenes together. That matters more than the syntax itself: most Godot bugs in this series come from the wrong node, Resource, or Dictionary shape crossing a boundary.
+Before making our sprite interactive, let's lock in the three language idioms you'll use in almost every Crystal Saga script: typed data, contract-checked functions, and `match` dispatch.
 
-### Declaring Variables
+### 1. Variables, Constants, and Engine Types
+
+GDScript lets you choose between explicit annotations, inference (`:=`), or dynamic variables. In this series, always type member variables and function signatures so the editor catches mismatched nodes or dictionaries early:
 
 ```gdscript
-# Explicit type annotation (our preferred style)
+# Option 1: Explicit type annotation (preferred for public fields and exports)
 var speed: float = 200.0
 var player_name: String = "Aiden"
-var health: int = 100
-var is_alive: bool = true
 
-# Type inference with := (the type is inferred from the value)
-var speed := 200.0          # float
-var player_name := "Aiden"  # String
+# Option 2: Type inference with := (great for local variables)
+var current_speed := 200.0  # inferred as float
+var hero := "Aiden"         # inferred as String
 
-# No type (dynamic typing, works but we avoid it)
-var speed = 200.0  # could be anything
+# Option 3: Dynamic typing (valid GDScript, but avoided in this series)
+var untyped_speed = 200.0
+
+# Constants (immutable, UPPER_SNAKE_CASE)
+const MAX_SPEED: float = 300.0
 ```
 
-### Common Engine Types
+Notice those three `var` styles are alternatives—you wouldn't declare the same variable all three ways in one script.
+
+Here are the built-in types you'll reach for constantly:
 
 | Type | Example | Notes |
 |------|---------|-------|
-| `int` | `42` | Whole numbers |
-| `float` | `3.14` | Decimal numbers |
-| `bool` | `true`, `false` | |
-| `String` | `"hello"` | Use double quotes |
-| `Vector2` | `Vector2(10, 20)` | 2D position/direction (you'll use this *constantly*) |
-| `Array[T]` | `[1, 2, 3]` | Ordered list; use typed arrays when the element type is known |
-| `Dictionary` | `{hp = 100}` | Key-value pairs; useful for command payloads and save data |
-| `NodePath` | `^"Sprite2D"` | Serialized path to a node |
-| `Resource` | `load("res://data/items/potion.tres")` | Data asset loaded from disk |
+| `int` | `42` | Whole numbers (HP, XP, gold) |
+| `float` | `3.14` | Decimals (speed, timers, `delta`) |
+| `bool` | `true`, `false` | Flags and conditions |
+| `String` | `"hello"` | Always use double quotes by convention |
+| `Vector2` | `Vector2(10, 20)` | 2D position, direction, or velocity |
+| `Array[T]` | `var scores: Array[int] = [10, 20]` | Typed array; bare `[10, 20]` is an untyped `Array` |
+| `Dictionary` | `{"hp": 100}` | Key-value maps for payloads and JSON saves |
+| `NodePath` | `^"Sprite2D"` | Pre-parsed node path literal (note the `^` prefix) |
+| `Resource` | `load("res://data/items/potion.tres")` | Serialized data asset loaded from disk |
 
-### Constants
+Two quick syntax notes on that table:
+- **Typed arrays don't auto-coerce:** A bare literal `[1, 2, 3]` or the return value of `Array.filter()` is an untyped `Array`, not an `Array[int]`. When a function returns `Array[T]`, build or copy into a typed variable (or use `typed_arr.assign(untyped_arr)`).
+- **Sigil prefixes (`^` and `&`):** Prefixing a string with `^"..."` creates a `NodePath` literal (used in animations and `get_node()` paths), while `&"..."` creates an interned `StringName` literal for fast dictionary/signal/input-action comparisons.
 
-```gdscript
-const MAX_SPEED: float = 300.0
-const PLAYER_NAME: String = "Aiden"
-```
+### 2. Typed Functions as Module Contracts
 
-Constants use `UPPER_SNAKE_CASE` and cannot be changed after declaration.
-
-## Functions and Boundaries
+Function signatures look like Python type hints, using `-> void` when nothing is returned:
 
 ```gdscript
-# A function with parameters and a return type
 func calculate_damage(attack: int, defense: int) -> int:
-    return max(1, attack - defense)
+	return maxi(1, attack - defense)
 
-# A function that returns nothing (void)
+
 func take_damage(amount: int) -> void:
-    health -= amount
-    if health <= 0:
-        die()
+	health -= amount
+	if health <= 0:
+		die()
 
-# A function with a default parameter
+
 func heal(amount: int = 10) -> void:
-    health = min(health + amount, max_health)
+	health = mini(health + amount, max_health)
 ```
 
-Notice the return type annotation (`-> int`, `-> void`). In tutorial code, a function's return type is part of its contract: if `remove_item()` returns `bool`, callers should be able to trust that `false` means nothing changed.
+In Crystal Saga, return types are part of the contract: if `InventoryManager.remove_item()` returns `-> bool`, callers can trust `false` means inventory state didn't change.
 
-## Control Flow Differences
+### 3. Control Flow and `match` Dispatch
 
-The syntax is familiar, but a few details are worth locking in:
+Branches and loops read cleanly, using `and`, `or`, `not` instead of `&&`, `||`, `!`, and adding `match` (pattern matching with `_` as the wildcard default):
 
 ```gdscript
-# If / elif / else
 if health <= 0:
-    print("Dead")
+	print("Dead")
 elif health < 20:
-    print("Critical!")
+	print("Critical!")
 else:
-    print("Fine")
+	print("Fine")
 
-# For loops
-for i in range(5):          # 0, 1, 2, 3, 4
-    print(i)
+for i in range(5):  # 0, 1, 2, 3, 4
+	print(i)
 
-for item in inventory:      # iterate over an array
-    print(item.name)
-
-# While loops
-while health > 0:
-    health -= 1
-
-# Match (like switch/case)
 match direction:
-    "up":
-        velocity.y = -speed
-    "down":
-        velocity.y = speed
-    _:
-        velocity = Vector2.ZERO  # default case
+	"up":
+		velocity.y = -speed
+	"down":
+		velocity.y = speed
+	_:
+		velocity = Vector2.ZERO
 ```
 
-The `match` statement routes behavior when a value can be one of several named options. That becomes important when we build state machines in Module 6 and battle command dispatch in Module 15.
+> **Spiral:** `match` becomes our workhorse for clean state transitions in **Module 6** (player states) and **Module 15** (battle command dispatch).
 
-> **Note:** GDScript uses `and`, `or`, and `not` instead of `&&`, `||`, and `!`. Both work, but `and`/`or`/`not` are the idiomatic choice and what we'll use throughout.
+## Connecting Editor and Tree: `@export` and `@onready`
 
-## The `@export` and `@onready` Annotations
+### `@export`: Edit Values per Scene Instance
 
-These two annotations are GDScript-specific and very handy.
-
-### `@export`: Edit in the Inspector
-
-Think about Dragon Quest's towns. Every NPC shares the same basic behavior (stand in place, say a line of dialogue when you talk to them) but each one says something different. Without `@export`, you would need a separate script for every NPC: `guard_npc.gd`, `baker_npc.gd`, `child_npc.gd`, dozens of nearly identical files that differ only in their dialogue text. With `@export`, you write one `npc.gd` script and set each NPC's dialogue, name, and portrait directly in the editor. One script, dozens of unique characters.
-
-`@export` exposes a variable in the Inspector panel, so you can tweak it per-instance without editing code:
+Think about Dragon Quest's towns. Every villager shares the same basic script (stand around, turn toward the hero, open dialogue on interact), yet each villager needs a different name, sprite, and script line. Without `@export`, you'd maintain dozens of near-identical `.gd` files. With `@export`, you write one reusable script and configure each instance in the **Inspector** (just like passing props to a React component):
 
 ```gdscript
 @export var speed: float = 200.0
 @export var player_name: String = "Aiden"
 ```
 
-After adding these, select the node in the editor and look at the Inspector. You'll see `Speed` and `Player Name` as editable fields. This is how we'll customize NPCs, items, and other game objects without writing separate scripts for each one.
+Select the node in the Scene dock and check the Inspector: **Speed** and **Player Name** appear right at the top as editable fields.
 
-### `@onready`: Cache Node References
+### `@onready`: Cache Child Lookups Safely
 
-In a JRPG battle scene like Chrono Trigger's, you might update the HP bar, the character sprite, and the status icons every single frame, potentially hundreds of node lookups per second. Each `get_node()` call walks the scene tree by name, which is slow compared to using a cached reference. `@onready` grabs the reference once when the node loads and stores it in a variable, so every subsequent access is instant. It also guarantees the reference is valid; without it, you might try to grab a child node before it exists and get a null crash at startup.
-
-`@onready` initializes a variable when `_ready()` is called, which is when the node tree is guaranteed to be built:
+In a JRPG battle like Chrono Trigger's, UI bars and character sprites update continuously. Calling `get_node()` every frame walks the scene tree by string path over and over. `@onready` defers initialization until `_ready()` runs, caching child references once when the subtree is guaranteed to exist:
 
 ```gdscript
 @onready var sprite: Sprite2D = $Sprite2D
 @onready var health_bar: ProgressBar = $UI/HealthBar
 ```
 
-The `$` operator is shorthand for `get_node()`. `$Sprite2D` means "find the child node named Sprite2D." `$UI/HealthBar` means "find the child named UI, then find its child named HealthBar."
+The `$` operator is shorthand for `get_node()`: `$UI/HealthBar` resolves child `UI`, then its child `HealthBar`.
 
-> **Warning:** If you try to access `$Sprite2D` in a plain `var` declaration (outside `@onready`), it will fail because the node tree hasn't been built yet when `var` initializers run. Always use `@onready` for node references.
+> **Warning:** Plain member initializers (`var sprite = $Sprite2D` without `@onready`) evaluate during `_init()`, *before* the node enters the tree or has children. That causes an immediate null crash at startup. Always mark `$Child` fields with `@onready`.
 
 ```mermaid
 graph TD
@@ -284,58 +270,54 @@ graph TD
     style GameLoop fill:#2ecc71,color:#fff
 ```
 
-There's also `%UniqueName`. Mark a node as a **Scene Unique Name** and you can grab it from anywhere in that scene without spelling out its path. We'll lean on this later for UI elements you need to reach from all over.
+There's also `%UniqueName` for reaching deeply nested nodes without brittle relative paths like `../../../VBox/Label`. Right-click any node in the Scene dock and enable **Access as Unique Name** (a `%` badge appears next to it), then grab it anywhere **inside that same scene** with `%Label`.
 
 ## Input: Making Things Move
 
-Now for the fun part: making our sprite respond to keyboard input.
-
 ### The Input Map
 
-When Undertale launched, players immediately wanted to rebind controls. Some preferred WASD, others used gamepads, and accessibility needs varied. If Toby Fox had hard-coded "check if the Z key is pressed" throughout the codebase, adding gamepad support would have meant hunting down every key check and adding a parallel gamepad check beside it. Input actions solve this by putting a name between your code and the physical keys.
+When Undertale shipped, players immediately wanted WASD, arrow keys, or controller bindings. Hard-coding `KEY_Z` or `KEY_RIGHT` across dozens of scripts makes rebinding painful. Godot puts a semantic **action name** between hardware keys and your gameplay code.
 
-Godot doesn't check for raw key codes directly (though it can). Instead, it uses **actions**, named inputs that can be mapped to multiple keys, buttons, or axes. This means your game automatically works with both keyboard and gamepad without extra code.
+Every new project starts with built-in UI actions mapped to keyboard and gamepad inputs:
 
-The default project includes several built-in actions:
+| Action | Default Keyboard | Default Gamepad |
+|--------|------------------|-----------------|
+| `ui_up` | Arrow Up | D-pad Up, Left Stick Up |
+| `ui_down` | Arrow Down | D-pad Down, Left Stick Down |
+| `ui_left` | Arrow Left | D-pad Left, Left Stick Left |
+| `ui_right` | Arrow Right | D-pad Right, Left Stick Right |
+| `ui_accept` | Enter, Keypad Enter, Space | Face Button Bottom (A / Cross) |
+| `ui_cancel` | Escape | Face Button Right (B / Circle) |
 
-| Action | Default Keys |
-|--------|-------------|
-| `ui_up` | Arrow Up |
-| `ui_down` | Arrow Down |
-| `ui_left` | Arrow Left |
-| `ui_right` | Arrow Right |
-| `ui_accept` | Enter, Space |
-| `ui_cancel` | Escape |
+Inspect or edit these under **Project → Project Settings → Input Map**.
 
-You can view and edit these in **Project → Project Settings → Input Map**.
+> **Note:** `ui_*` actions do **not** bind WASD by default. To add WASD now: open **Project → Project Settings → Input Map**, click the **+** next to `ui_up`, press `W`, and click **OK**. Repeat for `ui_down` (`S`), `ui_left` (`A`), and `ui_right` (`D`).
 
-> **Note:** The `ui_*` actions only map to arrow keys by default; WASD is **not** included. To add WASD support: open **Project → Project Settings → Input Map**, find `ui_up`, click the **+** button next to it, press **W**, and click **OK**. Repeat for `ui_down` (S), `ui_left` (A), and `ui_right` (D). Now both arrow keys and WASD will work.
+> **Note:** `Input` is a built-in C++ **engine singleton** globally available in every script. In **Module 7**, we'll build our own project **autoload** (`SceneManager`), which is a GDScript node mounted under `/root` that persists across scene swaps.
 
-> **Note:** `Input` is a Godot-provided global singleton. In Module 7, we will create our own project autoload, which is a script or scene Godot registers under `/root` for the lifetime of the game. Both are globally accessible by name, but engine singletons and project autoloads are different mechanisms.
+### Polling Input in Code
 
-### Checking Input
-
-There are several ways to check input. The most common:
+For continuous movement, poll the `Input` singleton each frame:
 
 ```gdscript
-# Is the action currently held down? (returns true every frame it's held)
+# True every frame the action is held down
 Input.is_action_pressed("ui_up")
 
-# Was the action just pressed this frame? (returns true for one frame only)
+# True only on the single frame the action was pressed
 Input.is_action_just_pressed("ui_accept")
 
-# Was the action just released this frame?
+# True only on the frame released
 Input.is_action_just_released("ui_accept")
 
-# Get a value between -1 and 1 for an axis (useful for analog sticks)
+# Returns -1.0 to 1.0 across two opposing actions (supports analog sticks)
 Input.get_axis("ui_left", "ui_right")
 ```
 
-> **See:** [Input examples](https://docs.godotengine.org/en/stable/tutorials/inputs/input_examples.html), the official tutorial covering input handling patterns.
+> **See:** [Input examples](https://docs.godotengine.org/en/stable/tutorials/inputs/input_examples.html), covering polling and event-driven input patterns.
 
 ### Moving the Sprite
 
-Replace the contents of `sprite_2d.gd` with:
+Replace `res://sprite_2d.gd` with this movement script:
 
 ```gdscript
 extends Sprite2D
@@ -344,172 +326,161 @@ extends Sprite2D
 
 
 func _process(delta: float) -> void:
-    var direction := Vector2.ZERO
+	var direction := Vector2.ZERO
 
-    if Input.is_action_pressed("ui_right"):
-        direction.x += 1.0
-    if Input.is_action_pressed("ui_left"):
-        direction.x -= 1.0
-    if Input.is_action_pressed("ui_down"):
-        direction.y += 1.0
-    if Input.is_action_pressed("ui_up"):
-        direction.y -= 1.0
+	if Input.is_action_pressed("ui_right"):
+		direction.x += 1.0
+	if Input.is_action_pressed("ui_left"):
+		direction.x -= 1.0
+	if Input.is_action_pressed("ui_down"):
+		direction.y += 1.0
+	if Input.is_action_pressed("ui_up"):
+		direction.y -= 1.0
 
-    # Normalize to prevent faster diagonal movement
-    if direction != Vector2.ZERO:
-        direction = direction.normalized()
+	# Normalize so diagonal movement isn't ~41% faster than cardinal movement
+	if direction != Vector2.ZERO:
+		direction = direction.normalized()
 
-    position += direction * speed * delta
+	position += direction * speed * delta
 ```
 
-Here's what each part does:
+Let's unpack what's happening:
+1. Using four independent `if` checks (rather than `elif`) lets opposite keys cancel out and perpendicular keys combine into diagonals.
+2. Calling `direction.normalized()` scales a diagonal vector like `(1, 1)` (length $\sqrt{2} \approx 1.414$) back down to unit length `1.0` so diagonal movement isn't 41% faster.
+3. `position += direction * speed * delta` integrates velocity into pixels moved for this frame.
 
-1. **`var direction := Vector2.ZERO`**: We start with no movement. `Vector2.ZERO` is `Vector2(0, 0)`.
-2. **Input checks**: We check each direction independently. Using `if` (not `elif`) allows diagonal movement.
-3. **`direction.normalized()`**: Without this, moving diagonally would be ~41% faster than moving horizontally or vertically (because the diagonal of a unit square is √2 ≈ 1.414). Normalizing makes the vector length exactly 1 in all directions.
-4. **`position += direction * speed * delta`**: Move the sprite by `speed` pixels per second in the input direction, scaled by `delta` for frame-rate independence.
+Save (`Ctrl+S` / `Cmd+S`) and press **F5** (`Cmd+B` on macOS). Use arrow keys (or WASD if bound) to slide the Godot icon around the viewport.
 
-Save the script and press F5. Use the arrow keys to move the sprite around (or WASD if you added those bindings above). The Godot icon slides smoothly across the screen.
+> **Note:** This smooth, pixel-level motion is "free movement." Some JRPGs use tile-snapped grid movement instead. We'll build free movement for Crystal Saga in Part II so towns and forests feel fluid and responsive.
 
-> **JRPG Pattern:** This is "free movement," where the character moves smoothly in any direction. Some JRPGs use "grid-based movement" instead, where the character snaps from tile to tile. We'll discuss this tradeoff in Module 6 and implement free movement for Crystal Saga.
+## Debugging: `print()`, Breakpoints, and the Remote Scene Tree
 
-## `print()` Debugging
+**Module 1** mentioned that **Output** is your primary console until breakpoints come into play. Let's put all three layers of Godot's debugging toolkit in your hands right now.
 
-The simplest debugging tool is `print()`. It outputs to the **Output** panel at the bottom of the editor.
+### 1. Structured Logging
 
 ```gdscript
 func _ready() -> void:
-    print("Game started!")
-    print("Speed is: ", speed)
-    print("Position: ", position)
-
-func _process(delta: float) -> void:
-    # This will flood the output, so use sparingly!
-    # print("Frame! Delta: ", delta)
-    pass
+	print("Game started! Position: ", position)
+	push_warning("Low HP test warning")   # Yellow warning in Debugger -> Errors
+	push_error("Invalid item test error")  # Red error (logged without crashing)
 ```
 
-Other useful output functions:
+> **Warning:** Avoid leaving `print()` inside `_process()` or `_physics_process()` once you finish diagnosing an issue. Flooding the Output panel 60 times a second slows down the editor.
 
-```gdscript
-print("Normal message")              # Normal message in the Output panel
-push_warning("Something seems off")  # Yellow warning
-push_error("Something broke!")        # Red error (doesn't crash)
-printerr("Also an error")            # Error output
-```
+### 2. Breakpoints and the Debugger Panel
 
-> **Warning:** Don't leave `print()` calls inside `_process()` in production code. Printing 60+ messages per second will slow your game down. Use them for debugging, then remove them.
+Because GDScript is integrated into the editor, you get a real step-through debugger:
 
-## The Script Editor
+1. In the **Script** workspace, click the left margin gutter next to a line number inside `_process()` (a red dot appears), press **F9** (`Cmd+Shift+B` on macOS), or temporarily write the `breakpoint` keyword on its own line.
+2. Run the project (**F5** / `Cmd+B`). Execution pauses the instant that line is reached, and a green arrow marks the active line.
+3. Open the **Debugger** panel at the bottom of the editor. Under the **Debugger** tab, inspect **Stack Frames** on the left and **Locals / Members** on the right (including `direction`, `delta`, and `position`).
+4. Use the toolbar buttons (**Step Over**, **Step Into**, **Continue**, or **Break**) to step line by line, then click the red gutter dot to remove the breakpoint.
 
-A few tips for working in Godot's built-in script editor:
+### 3. The Remote Scene Tree
 
-- **Ctrl+Click** on a function or variable name to jump to its definition.
-- **F1** opens the built-in documentation search. Type any class name to see its full API.
-- **Ctrl+Shift+D** duplicates the current line.
-- **Ctrl+/** toggles comment on the selected lines.
-- **Ctrl+Space** triggers autocompletion.
+While the game is running (without even pausing at a breakpoint), look at the top of the **Scene** dock on the left and click the **Remote** tab:
 
-The built-in docs (F1) are very thorough. When you look up `Sprite2D`, you'll see every property, method, and signal the class has. We'll refer to these frequently.
+- You see the *live* runtime hierarchy (`root` → `Main` → `Sprite2D`).
+- Click `Sprite2D` under **Remote** and watch its `Position` update in real time in the Inspector as you move around the game window.
 
-## Common Gotchas
+You'll rely on **Remote** constantly once we spawn enemies, UI overlays, and autoloads dynamically.
 
-If you're coming from another language, watch for these:
+> **See:** [Overview of debugging tools](https://docs.godotengine.org/en/stable/tutorials/scripting/debug/overview_of_debugging_tools.html), covering breakpoints, the Debugger panel, and the Remote Scene Tree.
+
+## Essential Script Editor Shortcuts
+
+A few default Godot 4.6 editor shortcuts save huge amounts of time:
+
+- **Ctrl+Click** (`Cmd+Click` on macOS) on any symbol: jump to its declaration.
+- **F1**: open Godot's built-in offline API docs for any class, property, or method.
+- **Ctrl+Space**: trigger autocompletion.
+- **Ctrl+K** (`Cmd+K` on macOS): toggle line comment (`#`).
+- **Ctrl+Alt+Down** (`Cmd+Shift+Down` on macOS): **Duplicate Lines** (`Ctrl+Shift+D` / `Cmd+Shift+C` duplicates only the active selection).
+- **F9** (`Cmd+Shift+B` on macOS): toggle breakpoint on the current line.
+
+## Language Gotchas for Experienced Engineers
 
 ### From Python
-- GDScript is **not Python**. Many things look similar but work differently under the hood.
-- GDScript has a `self` keyword, but you rarely need it. Member variables are accessed directly without it (`health`, not `self.health`). `self` exists for disambiguation when a local variable shadows a member variable.
-- Dictionaries use `{"key": value}` syntax (with colons), not `{key: value}` without quotes (though GDScript also supports the `{key = value}` form).
+- **GDScript is not Python:** No list comprehensions, `self` is optional (only needed to disambiguate shadowed local variables), and `for`/`if` blocks use tabs by default.
+- **Dictionaries:** Prefer JSON/Python style `{"key": value}` (with quotes on string keys). Godot also supports Lua-style `{key = value}` shorthand without quotes, though mixing the two styles gets confusing fast.
 
-### From JavaScript/TypeScript
-- **Indentation matters.** Inconsistent tabs/spaces will cause errors.
-- No semicolons. No braces for blocks.
-- `null` is called `null` (same as JS), but types often use specific "empty" values like `Vector2.ZERO` or `""`.
+### From JavaScript / TypeScript
+- **Indentation is syntax:** Tabs and spaces cannot be mixed on the same block. No braces, no semicolons.
+- **`null` vs zero values:** Unassigned object references are `null`, while value types like `Vector2`, `int`, and `String` are never `null` (`Vector2.ZERO`, `0`, `""`).
 
-### From C#/Java
-- No class declarations; each `.gd` file is implicitly a class.
-- `extends` instead of `: BaseClass` or `extends BaseClass`.
-- No access modifiers (`public`, `private`). By convention, prefix private members with `_` (e.g., `_internal_var`).
-- Arrays and dictionaries are dynamic, with no generics syntax (though typed arrays exist: `Array[int]`).
+### From C# / Java
+- **Implicit file classes:** You don't wrap a file in `class MyClass { ... }`: every `.gd` script is implicitly a class. When you *do* want a globally named type (as we will for custom `Resource` schemas in **Module 9**), add `class_name ItemData` at the top of the file; GDScript also supports nested `class Helper:` blocks inside a file.
+- **Access & collections:** There are no `public`/`private` keywords; prefix internal helpers and fields with `_` by convention. Alongside typed arrays (`Array[int]`), Godot 4.4+ also supports typed dictionaries (`Dictionary[String, int]`), though plain `Dictionary` remains the go-to for mixed-type payloads.
 
-### Universal
-- **Tabs for indentation**, not spaces. Godot enforces this by default.
-- **Double quotes** for strings (single quotes work but double is convention).
-- **Two blank lines** between functions. One blank line between logical sections within a function.
+> **See:** [GDScript style guide](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_styleguide.html), the official formatting, naming, and ordering conventions.
 
-> **See:** [GDScript style guide](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_styleguide.html), the official style conventions for GDScript code.
+## Putting It Together: A Clean First Script
 
-## Putting It Together: A Complete First Script
-
-Replace our movement code with a cleaner version. Copy this complete script into `sprite_2d.gd`, **replacing everything** that was there:
+Replace the contents of `res://sprite_2d.gd` with this refactored version:
 
 ```gdscript
 extends Sprite2D
-## A simple movable sprite, our first step toward a player character.
+## A simple movable sprite, our Part I sandbox for testing input and delta time.
 
 @export var speed: float = 200.0
 
 
 func _ready() -> void:
-    print("Crystal Saga: sprite loaded at ", position)
+	print("Crystal Saga: sprite loaded at ", position)
 
 
 func _process(delta: float) -> void:
-    var direction := _get_input_direction()
+	var direction := _get_input_direction()
 
-    if direction != Vector2.ZERO:
-        direction = direction.normalized()
+	if direction != Vector2.ZERO:
+		direction = direction.normalized()
 
-    position += direction * speed * delta
+	position += direction * speed * delta
 
 
 func _get_input_direction() -> Vector2:
-    return Vector2(
-        Input.get_axis("ui_left", "ui_right"),
-        Input.get_axis("ui_up", "ui_down"),
-    )
+	return Vector2(
+		Input.get_axis("ui_left", "ui_right"),
+		Input.get_axis("ui_up", "ui_down"),
+	)
 ```
 
-Notice two improvements:
+Let's unpack the three upgrades in this listing:
 
-1. **`Input.get_axis()`**: This is a cleaner way to get directional input. It returns a float between -1 and 1, handling both keyboard and analog sticks automatically. We replaced four `if` blocks with a single `Vector2`.
+1. **`##` doc comments:** Unlike `#` regular comments, `##` attaches documentation directly to the class or variable below it. Press **F1** and search or hover over `speed` in the Inspector and Godot displays your `##` description automatically.
+2. **`Input.get_axis()`:** Replaces four `is_action_pressed` branches with two opposing-action axes returning `-1.0` to `1.0`, handling both digital keys and analog sticks cleanly.
+3. **`_get_input_direction()` helper:** Isolates input reading behind a `_`-prefixed private method, keeping `_process()` readable at a glance.
 
-2. **Extracted `_get_input_direction()`**: The input logic is now in its own function. The `_` prefix signals that it's a private helper. This is a habit worth building early; small functions with clear names make your code much easier to read and modify.
+> **Note:** Godot 4 also provides an even shorter one-liner that combines both axes, deadzone filtering, and circular length clamping in one call: `Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")`. Learning `get_axis()` + `.normalized()` first makes what `get_vector()` does under the hood transparent, and both patterns are idiomatic in Godot 4.6.
 
-> **See:** [InputEvent](https://docs.godotengine.org/en/stable/tutorials/inputs/inputevent.html), a deep dive into Godot's input event system, including how events propagate through the scene tree.
-
-## What We've Learned
-
-- **GDScript** is Godot's scripting language, with Python-like syntax designed for game development.
-- **Static typing** (`var x: int = 5`) catches bugs early and enables better autocompletion.
-- **`_ready()`** runs once when the node enters the scene. **`_process(delta)`** runs every frame.
-- **`delta`** makes movement frame-rate independent. Always multiply speed by `delta`.
-- **Input actions** abstract away raw keys. `Input.is_action_pressed("ui_right")` works with keyboard and gamepad.
-- **`Input.get_axis()`** is a clean way to get -1/0/1 directional input.
-- **`@export`** exposes variables in the Inspector. **`@onready`** caches node references safely.
-- **`$NodeName`** finds child nodes by path.
-- **`print()`** is your basic debugging tool.
+> **See:** [InputEvent](https://docs.godotengine.org/en/stable/tutorials/inputs/inputevent.html), explaining how discrete input events propagate through the scene tree (which we'll use for dialogue and menus in Part III).
 
 ## Engineering Contract
 
-- **New artifact:** `res://sprite_2d.gd`
-- **Public editor surface:** exported `speed: float`
-- **Runtime contract:** `_process(delta)` moves the sprite by pixels per second, not pixels per frame
-- **Failure behavior:** bad node paths and type mismatches surface in the editor or Output panel
-- **Boundary rule:** input is read through named actions, not raw key codes
+`res://sprite_2d.gd` extends `Sprite2D`, exposes `@export var speed: float = 200.0` in the Inspector, and updates `position` in pixels per second inside `_process(delta)` using named `ui_*` input actions rather than hard-coded keys. Bad node paths or type mismatches surface immediately in the editor or Debugger panel.
 
 ## Engine Gotcha
 
-`@onready` variables are initialized during `_ready()`. Plain member variable initializers run earlier, before child nodes are guaranteed to exist, so do not cache `$ChildNode` references without `@onready`.
+`@onready` variables are populated right before `_ready()` fires, once all child nodes exist. Plain member initializers run earlier during `_init()`, so writing `var sprite = $Sprite2D` without `@onready` will always fail with a null reference at startup.
+
+## What We've Learned
+
+- **GDScript** combines Python-like syntax with static typing (`: Type`, `:=`), `-> void` contracts, and engine annotations (`@export`, `@onready`).
+- **Node lifecycle order:** `_init()` allocates the object, `_enter_tree()` walks top-down (parent before child), and `_ready()` walks bottom-up (children before parent).
+- **`_process(delta)`** ticks per rendered frame; multiplying speed by `delta` keeps motion frame-rate independent.
+- **Input Map actions** (`ui_*`) abstract keyboard and gamepad hardware behind semantic names (`Input.get_axis()`, `Input.get_vector()`).
+- **`%UniqueName`** (via **Access as Unique Name**) reaches any tagged node inside the same scene without brittle relative paths.
+- **Breakpoints (`F9` / `Cmd+Shift+B`), the Debugger panel, and the Remote Scene Tree** let you inspect live runtime state alongside `print()`.
 
 ## What You Should See
 
-When you press F5:
-- The sprite responds to arrow keys (and WASD if you added those bindings)
-- Movement is smooth and consistent
-- Diagonal movement is the same speed as cardinal movement (thanks to `normalized()`)
-- The Output panel shows the startup print message
+When you press **F5** (`Cmd+B` on macOS):
+- The Godot icon moves smoothly in all 8 directions with arrow keys (and WASD if bound)
+- Diagonal speed matches horizontal and vertical speed
+- The **Output** panel logs `Crystal Saga: sprite loaded at (320, 180)`
+- Switching to the **Remote** tab in the Scene dock shows `Sprite2D`'s live `Position` updating as you move
 
 ## Next Module
 
-We have a moving sprite, but it's just a floating icon. In **Module 3: Thinking in Scenes**, we'll build a proper Player scene with collision physics, learn when to use `CharacterBody2D` vs other body types, and understand scene composition, the architectural principle that makes complex games manageable.
+Right now our sprite slides across an empty void with no walls or collision. In **Module 3: Thinking in Scenes**, we'll replace this throwaway test sprite with a proper, reusable `Player` scene built on `CharacterBody2D`, switch to fixed-timestep `_physics_process()`, and connect our first signal through Godot 4.6's **Signals** dock.

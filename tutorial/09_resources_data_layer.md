@@ -14,46 +14,65 @@ This might seem like a detour from "making the game," but it's not. Every system
 
 Every RPG you have ever played runs on a hidden spreadsheet. When the original Final Fantasy team designed their game in 1987, they kept binders full of handwritten tables: which weapon gives +5 attack, which spell costs 8 MP, which enemy has 120 HP. The game code didn't contain those numbers directly; it read them from data tables. This separation of data from code is what let the designers tune balance without rewriting programs. Godot's Resource system is the modern version of those binders: a structured, editor-friendly way to define game data that your code reads at runtime.
 
-A **Resource** is Godot's universal data container. You've already used several:
+A **Resource** is Godot's universal data container. You've already used several without thinking about it:
 
-- The `SpriteFrames` you created in Module 6 is a Resource
+- The `SpriteFrames` you built in Module 6 is a Resource
 - The `TileSet` from Module 5 is a Resource
-- The `RectangleShape2D` on your CollisionShape2D is a Resource
+- The `RectangleShape2D` on your `CollisionShape2D` is a Resource
 - Even GDScript files (`.gd`) are Resources
 
-Resources are **data objects**: they hold information but don't have behavior tied to the scene tree. Unlike Nodes, they:
+Notice where `Resource` sits in Godot's class hierarchy: it inherits from **`RefCounted`**, not `Node`. Like smart pointers (`shared_ptr` in C++ or reference-counted objects in Swift/Python), a `Resource` is automatically freed when nothing holds a reference to it, so you never call `queue_free()` on one. Unlike Nodes, Resources:
 
-- Are not part of the scene tree
-- Can be shared across multiple nodes (the same TileSet used by four TileMapLayers)
-- Can be saved to disk as `.tres` files (text) or `.res` files (binary)
-- Can be loaded and unloaded at any time
-- Can be created and edited in the Inspector
+- Are not part of the scene tree and have no `_ready()` or `_process()` lifecycle
+- Can be shared across multiple nodes (the same `TileSet` used by four `TileMapLayer`s)
+- Can be saved to disk as `.tres` files (human-readable text) or `.res` files (binary)
+- Can be loaded and unloaded at any time, and edited directly in the Inspector
 
 ```mermaid
 graph TD
     Obj["Object\n(base of everything)"]
-    Node["Node\n🌳 In scene tree\n_ready(), _process()"]
+    Node["Node\n🌳 In scene tree\n_ready(), _process(), queue_free()"]
+    Ref["RefCounted\n♻️ Reference-counted\nAuto-freed when unreferenced"]
     Res["Resource\n📦 Data container\nSaved as .tres"]
     
     Obj --> Node
-    Obj --> Res
+    Obj --> Ref
+    Ref --> Res
     
     Node --> N2D["Node2D, Control,\nCharacterBody2D..."]
     Res --> Custom["ItemData, CharacterData,\nNPCData, TileSet..."]
     
     style Node fill:#3498db,color:#fff
+    style Ref fill:#16a085,color:#fff
     style Res fill:#e67e22,color:#fff
     style N2D fill:#2980b9,color:#fff
     style Custom fill:#d35400,color:#fff
 ```
 
+> **Spiral:** Remember `SpriteFrames` (Module 6) and `TileSet` (Module 5)? Those were your first Resources: pure data containers plugged into Nodes (`AnimatedSprite2D` and `TileMapLayer`) that know how to render them.
+
 > **See:** [Resources](https://docs.godotengine.org/en/stable/tutorials/scripting/resources.html), the official guide to Godot's Resource system.
 
 > **See:** [Resource class](https://docs.godotengine.org/en/stable/classes/class_resource.html), the full API reference.
 
+## Why Resources Over Dictionaries
+
+Before we write our first custom Resource class, a natural question comes up for any software engineer: "Why not just use a `Dictionary` (or JSON) for item stats?" You certainly can, and many tutorials do. Think of a custom `Resource` class as a **typed dataclass or protobuf schema** that also ships with a built-in editor UI and serialization format:
+
+| Feature | Dictionary | Resource |
+|---------|-----------|----------|
+| Editor integration | None (must edit in code) | Full Inspector UI |
+| Type safety | None (any key, any value) | Typed `@export` properties |
+| Autocompletion | None | Full IDE support |
+| Reference & caching | Reference type (manual sharing) | Reference type + global `ResourceLoader` path cache |
+| Saving to disk | Manual JSON serialization | Built-in `.tres`/`.res` format |
+| Validation | Manual checking | Editor validates types and enum values |
+
+Both `Dictionary` and `Resource` are passed by reference in GDScript, so neither copies on assignment. What `Resource` adds is schema enforcement, IDE autocompletion, Inspector dropdowns, and automatic disk serialization. Game designers (including future you) can tune item stats, enemy HP, and quest rewards in the Inspector without touching code.
+
 ## Custom Resource Classes
 
-Godot lets you define your own Resource types. This is very useful for game data. Instead of using raw dictionaries, you define structured data types with named, typed fields that the editor understands.
+Let's turn that schema idea into concrete data types for Crystal Saga. Instead of packing raw dictionaries into scripts, we'll define structured Resource classes with named, typed fields that both GDScript and the Godot editor understand.
 
 ### Defining a Resource Class
 
@@ -90,40 +109,24 @@ enum EquipSlot { NONE, WEAPON, ARMOR, ACCESSORY }
 @export var sell_price: int = 0
 ```
 
-Here's what's going on:
+Save this script, and Godot immediately registers `ItemData` globally via `class_name ItemData`, making it appear as a native type in type hints, autocompletion, and the "Create New Resource" dialog. Every `@export` property becomes a typed Inspector field: `@export_group("...")` organizes related fields under collapsible headers with zero runtime cost, `@export_multiline` swaps in a multiline text box for descriptions, and exported `enum` fields render as dropdown menus so typos are impossible.
 
-### `class_name ItemData`
-
-This registers the class globally. After saving this file, `ItemData` becomes a recognized type everywhere in the project: in other scripts, in the Inspector, in the "Create New Resource" dialog.
-
-### `@export` Properties
-
-Every `@export` property appears as an editable field in the Inspector when you select a `.tres` file of this type. This is the key advantage over dictionaries: your data is **self-documenting and validated by the editor**.
-
-### `@export_group("...")`
-
-Groups `@export` properties under collapsible headers in the Inspector. Purely organizational, no runtime effect.
-
-### `@export_multiline`
-
-Shows a multiline text editor in the Inspector instead of a single-line field. Perfect for descriptions.
-
-### Enums as Export Types
-
-When you `@export` an enum variable, the Inspector shows a dropdown menu with the enum values. No typos, no invalid values.
+> **See:** [GDScript exports](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_exports.html), covering `@export`, `@export_group`, `@export_multiline`, and enum exports.
 
 ## A Warning About Resources and Shared References
 
-Resources are **shared by reference**. If you load the same `.tres` file in two places, both get the **same object in memory**. If one script modifies a field (e.g., `item.hp_restore = 99`), the other script sees the change too.
+Because Resources are reference-counted objects backed by **`ResourceLoader`'s path cache**, loading the same `.tres` file in two places returns the **exact same object pointer in memory**. Godot caches loaded resources by `resource_path` so 50 goblins don't allocate 50 duplicate copies of the same texture or config. If one script mutates a field on a cached Resource (e.g., `item.hp_restore = 99`), every other holder of that `.tres` sees `99` too.
 
-This is powerful for data that should be consistent everywhere (like item definitions). But it's dangerous for data that should be independent (like two characters each equipping the same sword). If you need an independent copy, call `resource.duplicate()`:
+This is ideal for read-only definitions (item stats, enemy templates), and dangerous for per-instance mutable state (two party members leveling up or equipping gear independently). When you need an independent copy in code, call `resource.duplicate()`:
 
 ```gdscript
 var my_copy: ItemData = shared_item.duplicate()
 my_copy.hp_restore = 99  # Only affects my_copy, not the original
 ```
 
-At runtime, never modify a Resource you loaded from a `.tres` unless you want the change to be visible everywhere. We'll revisit this pattern starting in Module 22 (and again in Module 25) when we need a fresh copy of CharacterData that bypasses the shared cache.
+Keep one nuance in mind as our data model grows: `duplicate()` (default `subresources = false`) performs a **shallow copy**. Scalar fields (`int`, `String`) are independent, while nested `Array`, `Dictionary`, or sub-resource properties still point to the same underlying containers unless you pass `duplicate(true)` (or `duplicate_deep()` for nested sub-resources). Also, if you ever attach a custom Resource directly inside a `.tscn` scene and want each scene instance to own its own copy, enable **Resource → Local to Scene** (`resource_local_to_scene`) in the Inspector.
+
+At runtime, treat `.tres` definitions as immutable unless you intentionally want a global edit. We'll revisit `ResourceLoader`'s path cache starting in Module 22 (and again in Module 25) when we bypass the cache with `ResourceLoader.CACHE_MODE_IGNORE` to give a New Game or loaded save a pristine `CharacterData` instance.
 
 ## Creating `.tres` Files
 
@@ -154,7 +157,7 @@ potion.sell_price = 10
 
 ### Crystal Saga Items
 
-Create these `.tres` files in `res://data/items/`:
+Let's create four starter items in `res://data/items/`: two consumables (for the inventory system in Module 12) and two pieces of gear (for shops and equipment in Module 21). Right-click `res://data/items/` → **New Resource** → `ItemData` for each:
 
 **`potion.tres`** (ItemData)
 - id: "potion"
@@ -223,9 +226,9 @@ There are two ways to load resources in code:
 const POTION := preload("res://data/items/potion.tres")
 ```
 
-- Loads at **compile time**: the resource is embedded in the script.
+- Loads at **parse/compile time**: Godot loads the resource when compiling the script and holds a reference to it (it doesn't inline raw bytes into the `.gd` text file).
 - The path must be a **string literal** (no variables).
-- **Fast** at runtime because it's already loaded.
+- **Fast** at runtime because the resource is already in memory before the script executes.
 - Use for resources you always need: UI textures, commonly used items, sound effects.
 
 ### `load()`
@@ -236,12 +239,12 @@ var item: ItemData = load("res://data/items/" + item_id + ".tres") as ItemData
 
 - Loads at **runtime**: the resource is read from disk when the line executes.
 - The path can be a **variable** (dynamic paths).
-- Slightly slower the first time (Godot caches after the first load).
+- Slightly slower the first time (`ResourceLoader` caches it by path after the first load).
 - Use for resources loaded dynamically: items based on player inventory, enemies based on encounter data.
 
 ### The Null-Check Pattern
 
-`load()` can fail if the path is wrong. Always check:
+`load()` returns `null` if the path is wrong, and GDScript's `as ItemData` safe cast also evaluates to `null` if the file exists but holds the wrong Resource type (without `as`, assigning a mismatched type raises a runtime type error). Always guard the result:
 
 ```gdscript
 var item: ItemData = load(path) as ItemData
@@ -250,9 +253,9 @@ if item == null:
     return
 ```
 
-This pattern prevents crashes from typos in file paths. Get in the habit of checking `load()` results. You'll thank yourself when a missing file doesn't crash the game but instead prints a clear error message.
+This pattern turns missing paths or mistyped `.tres` files into a clear error log instead of a null-dereference crash.
 
-> **Note:** `preload()` will cause a compile-time error if the path is wrong, so it doesn't need a null check. `load()` fails silently (returns `null`), so always check.
+> **Note:** `preload()` produces a compile-time error if the path is wrong, so it doesn't need a null check. `load()` fails silently (returns `null`), so always check.
 
 ## CharacterData Resource
 
@@ -293,7 +296,7 @@ Save this as `res://resources/character_data.gd`.
 
 These last three variables are intentionally **not** `@export` values. They are runtime state, not authoring data. You still set Aiden's starting stats in the Inspector, but the game tracks "how much HP does Aiden have right now?" and "how much XP has he earned toward the next level?" in these plain variables while the game is running. A value of `0` means "not initialized yet"; later modules will treat that as "start at max HP/MP" for a fresh run.
 
-> **Important:** Always set the `id` field on every `.tres` file. The inventory system (Module 12) uses `id` to match and stack items. If two items have the same `id` (or both are left empty), they'll be treated as identical.
+> **Warning:** Always set the `id` field on every `.tres` file. The inventory system (Module 12) uses `id` to match and stack items. If two items share an `id` (or both are left empty), they'll stack together as the same item.
 
 Create the hero's data at `res://data/characters/aiden.tres`:
 - id: "aiden"
@@ -326,36 +329,32 @@ Save as `res://resources/npc_data.gd`.
 
 This is a simple version. We'll replace `dialogue_lines: Array[String]` with a proper `DialogueLine` Resource in Module 11. When we do, you'll need to re-edit the NPC `.tres` files to use the new dialogue format, so keep your text values handy. But even this simple version is better than hardcoding NPC names and text in each scene.
 
-## The Three-File Pattern
+> **Spiral:** We'll upgrade `NPCData` in Module 11 by replacing `dialogue_lines: Array[String]` with an array of custom `DialogueLine` Resources, nesting one Resource inside another.
 
-This pattern exists because RPGs are content-heavy games. Dragon Quest XI has over 300 items, 200 monsters, and dozens of characters, all sharing the same underlying structure but with different values. If every Potion required its own function and every Slime required its own script, the codebase would be unmanageable. By separating structure, data, and consumer, a designer can add a new healing herb by creating one data file. No code changes needed.
+## The Three-File Pattern & Data-Driven Mindset
 
-Resources follow a consistent pattern across the project:
+RPGs are content-heavy systems. Dragon Quest XI has over 300 items, 200 monsters, and dozens of characters sharing the same rules with different stats. If every Potion needed its own function and every Slime needed its own script, the codebase would drown in special cases. Separating schema, data, and consumer lets a designer add a new healing herb by creating one `.tres` file with zero code changes:
 
 ```
-1. Resource Class (.gd)     →  defines the structure
+1. Resource Class (.gd)     →  defines the schema
 2. Data Instance (.tres)    →  holds specific values
-3. Consumer Script (.gd)    →  uses the data at runtime
+3. Consumer Script (.gd)    →  executes logic against the schema
 ```
 
 For items:
 ```
-resources/item_data.gd     →  defines what an item IS (name, type, stats)
-data/items/potion.tres     →  a specific item (Potion, 50 HP, 25 gold)
-autoloads/inventory.gd     →  manages the player's collection of items
+resources/item_data.gd        →  defines what an item IS (name, type, stats)
+data/items/potion.tres        →  a specific item (Potion, 50 HP, 25 gold)
+autoloads/inventory_manager.gd →  manages the player's collection of items (Module 12)
 ```
 
 For characters:
 ```
-resources/character_data.gd  →  defines what a character IS (stats, growth)
-data/characters/aiden.tres   →  a specific character (Aiden, 120 HP, sword user)
-player/player.gd             →  uses the data for movement speed, battle stats
+resources/character_data.gd   →  defines what a character IS (stats, growth)
+data/characters/aiden.tres    →  a specific character (Aiden, 120 HP, sword user)
+resources/battler_data.gd     →  wraps CharacterData for battle stats (Module 14)
+autoloads/party_manager.gd    →  tracks the party roster and progression (Module 21)
 ```
-
-This separation keeps your code clean:
-- **Resource classes** change rarely (only when you add new fields)
-- **Data instances** change often (tuning balance, adding content)
-- **Consumer scripts** don't care about specific data values (they work with any ItemData, any CharacterData)
 
 ```mermaid
 graph TD
@@ -377,26 +376,7 @@ graph TD
     style CS fill:#2ecc71,color:#fff
 ```
 
-## Why Resources Over Dictionaries
-
-You might be thinking: "I could just use a Dictionary for all this." You're right, and many tutorials do. But Resources have clear advantages:
-
-| Feature | Dictionary | Resource |
-|---------|-----------|----------|
-| Editor integration | None (must edit in code) | Full Inspector UI |
-| Type safety | None (any key, any value) | Typed `@export` properties |
-| Autocompletion | None | Full IDE support |
-| Sharing | Copy by reference (dangerous) | Explicit sharing via `.tres` files |
-| Saving to disk | Manual JSON serialization | Built-in `.tres`/`.res` format |
-| Validation | Manual checking | Editor validates types and enum values |
-
-The editor integration alone is worth it. Game designers (including future you) can tweak item stats, enemy HP, and quest rewards without touching code.
-
-### The Data-Driven Mindset
-
-Resources aren't just a convenience. They represent a fundamental design philosophy: **separate your data from your logic.** This is the single most important architectural pattern in RPG development.
-
-Consider two ways to define a Potion:
+In practice, that separation looks like this:
 
 ```gdscript
 # Logic-driven (data baked into code):
@@ -410,11 +390,7 @@ func use_item(item: ItemData, target: CharacterData) -> void:
     print("Restored " + str(item.hp_restore) + " HP!")
 ```
 
-The first version requires a new function for every item. The second version works for *any* healing item: Potion (50 HP), Hi-Potion (150 HP), Elixir (full HP). One function, infinite items. The data (`hp_restore`) drives the behavior. Note that `current_hp` is runtime state on `CharacterData`, not part of the `.tres` file. Module 14 first reads it to seed battle HP/MP, and from Module 18 on we carry it forward between scenes.
-
-This pattern scales across your entire RPG. Enemies, abilities, quests, dialogue, shops, encounter tables: all of them should be **data that code acts upon**, not **code that contains data**. When you find yourself writing a `match` statement with dozens of cases for specific item names or enemy types, that's a signal to push the differences into data.
-
-Every system we build from here on will follow this principle. The three-file pattern (class → data → consumer) is how we enforce it.
+The first version needs a new function for every item; the second works for Potion (50 HP), Hi-Potion (150 HP), or Elixir alike because `hp_restore` drives the behavior. Note that `current_hp` is runtime state on `CharacterData`, not serialized in `.tres`: Module 14 reads it to seed battle HP/MP, and from Module 18 onward we carry it forward between scenes. Whenever you catch yourself writing a giant `match` statement on item names or enemy types, that's your cue to push those differences into a Resource field.
 
 ## Project Organization
 
@@ -454,26 +430,19 @@ Notice the pattern: `resources/` holds class definitions, `data/` holds instance
 
 ## Engineering Contract
 
-- **Global state:** None yet; Resources are data definitions loaded by later systems.
-- **Public surface:** `ItemData`, `CharacterData`, and `NPCData` classes plus `.tres` instances under `res://data/`.
-- **Invariant:** IDs and resource paths are stable because later inventory, party, quest, and save systems reference them.
-- **Failure behavior:** A failed `load()` should be treated as missing content and handled before dereferencing.
-- **Copy semantics:** Resource instances loaded normally are cached and shared; mutable runtime copies need explicit duplication or cache-bypass loading later.
+In this module, the data layer owns the schemas (`ItemData`, `CharacterData`, `NPCData`) and `.tres` definitions under `res://data/`, exposing stable string IDs and paths that inventory, dialogue, party, quest, and save systems depend on. Because `ResourceLoader` caches loaded `.tres` files by path, every caller receives a shared `RefCounted` object: read definitions freely, call `duplicate()` or bypass the cache later for per-instance mutable copies, and always guard `load()` with a null check before dereferencing.
 
 ## Engine Gotcha
 
-Godot Resources are reference types. If you mutate a cached Resource at runtime, every holder of that same loaded instance can observe the mutation.
+If you mutate a cached `.tres` Resource at runtime (like changing `potion.hp_restore` or leveling up a cached `aiden.tres` directly), every system holding that loaded resource sees the change, and those edits even survive scene swaps until the resource is unloaded or reloaded with `CACHE_MODE_IGNORE`.
 
 ## What We've Learned
 
-- **Resources** are Godot's data containers: type-safe, editor-friendly, saveable to disk.
-- **Custom Resource classes** use `class_name` and `@export` to define structured data types.
-- **`.tres` files** are Resource instances you create and edit in the Inspector.
-- **`preload()`** loads at compile time (fast, constant paths only). **`load()`** loads at runtime (dynamic paths, must null-check).
-- The **null-check pattern** (`if resource == null: push_error(...)`) prevents crashes from missing files.
-- The **three-file pattern** separates structure (`.gd`), data (`.tres`), and behavior (consumer `.gd`).
-- Resources are superior to dictionaries for game data: type safety, editor integration, autocompletion, and validation.
-- **`@export_group()`** organizes Inspector fields. **`@export_multiline`** provides multiline text editing. Enum exports create dropdown menus.
+- **Resources** inherit from `RefCounted` (not `Node`), so they are reference-counted data containers outside the scene tree with Inspector UI and `.tres` serialization.
+- **Custom Resource classes** use `class_name` and `@export` (`@export_group()`, `@export_multiline`, enums) to give you typed, editor-validated data schemas.
+- **`ResourceLoader` caches by `resource_path`**, so `duplicate()` (shallow) or `duplicate(true)` / `CACHE_MODE_IGNORE` is required whenever runtime state shouldn't leak across holders.
+- **`preload()`** resolves at compile time (string literals only); **`load()`** resolves dynamically at runtime and pairs with `as Type` plus a null check.
+- The **three-file pattern** separates schema (`.gd`), data (`.tres`), and behavior (consumer `.gd`).
 
 ## What You Should See
 

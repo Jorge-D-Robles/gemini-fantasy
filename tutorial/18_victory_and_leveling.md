@@ -23,7 +23,7 @@ var current_hp: int = 0  # Tracks HP between battles
 var current_mp: int = 0  # Tracks MP between battles
 ```
 
-> **Why both CharacterData and BattlerData have HP/MP:** BattlerData holds HP/MP *during* a battle (it's temporary, created fresh each fight). CharacterData holds HP/MP *between* battles (persistent across scenes). At battle start, `BattlerData.initialize_from_character()` copies from CharacterData. At battle end, we sync back.
+> **Note:** BattlerData holds HP/MP *during* a battle (it's temporary, created fresh each fight), while CharacterData holds HP/MP *between* battles (persistent across scenes). At battle start, `BattlerData.initialize_from_character()` copies from CharacterData. At battle end, we sync back.
 
 ### The XP Curve
 
@@ -80,7 +80,7 @@ static func xp_for_level(level: int) -> int:
 
 This is `base_xp=10, exponent=2`. Early levels come fast (10 XP for level 2), later levels take real effort (1,000 XP for level 11). If playtesting reveals that leveling feels too slow or too fast, change the `10` multiplier first, then consider adjusting the exponent.
 
-> **Tuning tip:** Print the XP table for your expected level range (1-15 for Crystal Saga) and compare it against enemy XP rewards. If a single battle gives enough XP to level up, your curve is too shallow. If the player needs 50+ fights to level, it's too steep. Aim for 4-8 fights per level in the mid-game.
+> **Note:** Print the XP table for your expected level range (1–15 for Crystal Saga) and compare it against enemy XP rewards. If a single battle gives enough XP to level up, your curve is too shallow. If the player needs 50+ fights to level, it's too steep. Aim for 4–8 fights per level in the mid-game.
 
 ```mermaid
 xychart-beta
@@ -133,8 +133,8 @@ func level_up() -> Dictionary:
     var old_max_mp: int = max_mp
     max_hp += gains.hp
     max_mp += gains.mp
-    current_hp = min(current_hp + (max_hp - old_max_hp), max_hp)
-    current_mp = min(current_mp + (max_mp - old_max_mp), max_mp)
+    current_hp = mini(current_hp + (max_hp - old_max_hp), max_hp)
+    current_mp = mini(current_mp + (max_mp - old_max_mp), max_mp)
     attack += gains.attack
     defense += gains.defense
     speed += gains.speed
@@ -179,22 +179,22 @@ Now that the data layer is ready, update the Victory battle state (`res://system
 graph TD
     Start["Victory state enters"]
     Sum["Sum enemy XP, gold, and drops"]
+    Sync["Sync battle HP/MP back to CharacterData"]
     Split["Split XP across alive party members"]
     Grant["CharacterData.grant_xp()"]
     Level{"Enough XP to level up?"}
-    Grow["Apply stat growth\nand report gains"]
-    Sync["Sync battle HP/MP back to CharacterData"]
+    Grow["Apply stat growth\nand add HP/MP delta"]
     Loot["InventoryManager adds gold and drops"]
     Return["SceneManager.return_from_battle()"]
 
     Start --> Sum
-    Sum --> Split
+    Sum --> Sync
+    Sync --> Split
     Split --> Grant
     Grant --> Level
     Level -->|yes| Grow
     Grow --> Level
-    Level -->|no| Sync
-    Sync --> Loot
+    Level -->|no| Loot
     Loot --> Return
 
     style Grant fill:#3498db,color:#fff
@@ -222,13 +222,15 @@ func enter(_context: Dictionary = {}) -> void:
             if enemy.enemy_data.drop_item and randf() < enemy.enemy_data.drop_chance:
                 dropped_items.append(enemy.enemy_data.drop_item)
 
-    # Distribute XP to party members
-    var xp_per_member: int = total_xp / max(1, battle_manager.get_alive_party().size())
-    for battler in battle_manager.get_alive_party():
-        _apply_xp(battler, xp_per_member)
-
-    # Sync battle HP/MP back to CharacterData for persistence
+    # Sync battle HP/MP BEFORE granting XP so level-up HP/MP delta gains
+    # on CharacterData aren't overwritten by pre-level-up battle values.
     battle_manager.sync_party_to_character_data()
+
+    # Distribute XP to alive party members
+    var alive_party := battle_manager.get_alive_party()
+    var xp_per_member: int = total_xp / maxi(1, alive_party.size())
+    for battler in alive_party:
+        _apply_xp(battler, xp_per_member)
 
     # Grant gold
     InventoryManager.add_gold(total_gold)
@@ -243,6 +245,8 @@ func enter(_context: Dictionary = {}) -> void:
 
     # Wait for player to acknowledge
     await get_tree().create_timer(2.0).timeout
+    if not is_inside_tree():
+        return
     # Return to overworld
     SceneManager.return_from_battle()
 
@@ -260,11 +264,18 @@ func _apply_xp(battler: BattlerData, xp: int) -> void:
               ", DEF +" + str(gains.defense))
 ```
 
+Notice two important details in `victory_state.gd`:
+
+- **Sync before XP, never after:** Calling `sync_party_to_character_data()` first writes each battler's remaining combat HP/MP back to `CharacterData`. Then `grant_xp()` runs `level_up()`, adding the max HP/MP delta on top of those synced values. Flipping the order would erase the level-up bonus on the spot.
+- **Integer division and multi-level loops:** `total_xp / maxi(1, alive_party.size())` uses integer division (safe against divide-by-zero), and `grant_xp()`'s `while` loop handles fights that grant enough XP to cross two or more levels at once.
+
 Item drops turn every battle into a small gamble. In Pokemon, rare wild encounters might hold rare items; in Final Fantasy, stealing from bosses yields unique equipment. The probability doesn't need to be high; even a 10% chance of a rare drop creates a "did I get it?" moment after every fight. Drops should complement shop inventory, not replace it: shops sell reliable basics, drops reward persistence with something special.
 
 ## The Defeat Flow
 
-When the party is wiped, replace the body of `res://systems/battle/states/defeat_state.gd` (the Module 14 stub) with:
+Every JRPG needs a clean failure path when the party wipes so the player isn't left staring at an empty battle scene. For now, we preserve the defeated state, emit `battle_lost`, and reload Willowbrook after a short pause.
+
+Save as `res://systems/battle/states/defeat_state.gd` (replacing the Module 14 stub):
 
 ```gdscript
 extends BattleState
@@ -278,13 +289,15 @@ func enter(_context: Dictionary = {}) -> void:
     battle_manager.battle_lost.emit()
 
     await get_tree().create_timer(2.0).timeout
+    if not is_inside_tree():
+        return
 
     # Return to title screen (or last save point)
     # For now, just reload the main scene
     SceneManager.change_scene("res://scenes/willowbrook/willowbrook.tscn", "default")
 ```
 
-Module 25 replaces this with a proper Game Over screen with options (load save, return to title).
+Module 25 replaces that temporary Willowbrook reload with a dedicated Game Over choice screen (Load Save or Return to Title).
 
 ## Post-Battle State Restoration
 
@@ -308,7 +321,9 @@ Two things make that helper matter:
 
 For now, since we don't have a formal PartyManager yet (Module 21), the CharacterData resource at `res://data/characters/aiden.tres` is loaded via `load()`, which caches it. All code that loads the same path gets the same object during the current run, which is what lets battle results persist across scenes. In Module 22 and Module 25, we'll start loading **fresh runtime copies** for save/load and New Game so a brand-new run always starts from pristine base data on disk.
 
-> **JRPG Pattern:** After normal battles, HP/MP carry over (no free heals). Save points and inns restore them. This creates a resource management game: do you use that Potion now or save it for the boss?
+> **Spiral:** Remember from Module 9 that `load()` caches Resources by path and returns the same in-memory instance across scenes, and from Module 17 that `sync_party_to_character_data()` is the shared exit helper used by flee, victory, and defeat alike.
+
+> **Note:** After normal battles, HP/MP carry over (no free heals). Save points and inns restore them. This creates a resource management game: do you use that Potion now or save it for the boss?
 
 > **See:** [Resource](https://docs.godotengine.org/en/stable/classes/class_resource.html). Resources loaded with `load()` are cached and shared by reference. Runtime changes to exported properties persist in memory but don't write back to the `.tres` file.
 
@@ -316,15 +331,11 @@ For now, since we don't have a formal PartyManager yet (Module 21), the Characte
 
 ## Engineering Contract
 
-- **Global state:** Victory writes XP into each member's CharacterData via `grant_xp()` and gold/items into InventoryManager through their public APIs. (Module 21 routes the same flow through PartyManager.)
-- **Public surface:** XP gain, level-up, reward calculation, loot rolls, and post-battle HP/MP sync.
-- **Invariant:** Level-up max HP/MP gains also increase current HP/MP by the same delta, capped at the new max.
-- **Failure behavior:** Dead party members do not receive XP in the base tutorial flow.
-- **Copy semantics:** Battle HP/MP lives on BattlerData until a battle exit syncs it back to CharacterData.
+`Victory` routes XP into each alive member's `CharacterData` via `grant_xp()` (and Module 21 later wraps this through `PartyManager`), while gold and item drops go straight to `InventoryManager`. Battle HP/MP live on `BattlerData` until `sync_party_to_character_data()` copies them back *before* `grant_xp()` applies any level-up max HP/MP delta, and knocked-out party members do not receive XP in the base tutorial flow.
 
 ## Engine Gotcha
 
-Resource mutation is now intentional: party CharacterData is runtime state. New Game and load flows must avoid reusing mutated cached Resources when they need pristine base data.
+**Mutating cached `.tres` Resources persists for the whole process:** Because `load()` shares one `CharacterData` object in memory, leveling up or taking damage updates Aiden across every scene in the current run. That's great mid-playthrough, but New Game and Save/Load flows (Modules 22 and 25) must explicitly bypass the cache with `ResourceLoader.CACHE_MODE_IGNORE` instead of reusing a mutated instance.
 
 ## What We've Learned
 

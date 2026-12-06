@@ -67,7 +67,15 @@ func award_xp_to_party(xp_per_member: int) -> void:
                   ", DEF +" + str(gains.defense))
 ```
 
-Register as autoload `PartyManager`.
+Register as autoload `PartyManager` (**Project → Project Settings → Globals → Autoload**).
+
+Notice how `PartyManager` stays lean by delegating:
+
+- **Starter roster in `_ready()`:** Loads `aiden.tres` at startup so single-area testing works immediately (Module 25's New Game flow will replace this cached instance with a fresh cache-bypassed load).
+- **Defensive array copy:** `get_members()` returns `members.duplicate()`, so callers can iterate or inspect the roster without accidentally mutating `PartyManager`'s array, while each element still points to the live `CharacterData` object.
+- **Shared XP pipeline:** `award_xp_to_party()` loops over `members` and hands the math to `CharacterData.grant_xp()`.
+
+> **Spiral:** Remember `CharacterData.grant_xp()` from Module 18? Both `victory_state.gd` (combat XP) and `PartyManager.award_xp_to_party()` (quest XP) now flow through that single helper so leveling rules never drift.
 
 ### Finishing Quest XP Integration
 
@@ -111,7 +119,7 @@ Create Lira's character data: right-click `res://data/characters/` → **New Res
 - `attack`: 6, `defense`: 5, `speed`: 9
 - `hp_growth`: 8, `mp_growth`: 8, `attack_growth`: 1, `defense_growth`: 1, `speed_growth`: 2
 
-> **Important:** The `id` field must be `"lira"` exactly. `PartyManager.get_member_by_id("lira")` uses this to find her. All growth rate fields must be non-zero or she won't gain stats on level-up (see Module 18).
+> **Warning:** The `id` field must be `"lira"` exactly. `PartyManager.get_member_by_id("lira")` uses this to find her. All growth rate fields must be non-zero or she won't gain stats on level-up (see Module 18).
 
 Lira is a mage: lower HP and attack, higher MP and speed.
 
@@ -124,7 +132,7 @@ Create the overworld NPC the same way you created the other Willowbrook NPCs:
 1. Right-click `res://data/npcs/` → **New Resource** → search `NPCData` → **Create** → name it `lira.tres`. Set `id` to `"lira"`, `display_name` to `"Lira"`, and assign a `SpriteFrames` so she has an idle animation.
 2. Drag `res://npcs/npc.tscn` into Willowbrook's **YSortGroup** node so she sorts by Y position alongside the player. Rename the instance to `Lira`.
 3. In the Inspector, assign `res://data/npcs/lira.tres` to the instance's `npc_data` export.
-4. Confirm the instance is in the `"npcs"` group (the `npc.tscn` root already joins it, the same group the interaction handler scans).
+4. Confirm the instance is in the `"npcs"` group in the **Groups** dock (the `npc.tscn` root already joins it, the same group the interaction handler scans).
 
 `_on_npc_interacted()` matches on the `id` of this `NPCData` to decide whether to run the recruitment branch, so it has to read `"lira"` exactly.
 
@@ -172,18 +180,32 @@ Willowbrook has gotten busy. The shopkeeper, the innkeeper, Fynn, and now Lira a
 
 ```gdscript
 func _on_npc_interacted(npc: NPC) -> void:
+    if not npc.npc_data:
+        return
+
+    var player := get_tree().get_first_node_in_group("player")
+
     # Shopkeeper and innkeeper open modal UI instead of plain dialogue.
     if npc.npc_data.id == "shopkeeper":
         var shop_data: ShopData = load("res://data/shops/willowbrook_shop.tres")
         if shop_data:
+            if player and player.has_method("start_interaction"):
+                player.start_interaction()
             _open_shop(shop_data)
         return
     if npc.npc_data.id == "innkeeper":
+        if player and player.has_method("start_interaction"):
+            player.start_interaction()
         _handle_inn(npc)
         return
 
     # Everyone else gets flag-aware dialogue (the Module 20 dispatcher).
     var lines := _get_dialogue_for_npc(npc)
+    if lines.is_empty():
+        return
+
+    if player and player.has_method("start_interaction"):
+        player.start_interaction()
     _dialogue_box.start_dialogue(lines)
 
     # Arm per-NPC one-shot follow-ups that fire when the dialogue closes.
@@ -195,11 +217,18 @@ func _on_npc_interacted(npc: NPC) -> void:
 
 func _recruit_lira() -> void:
     GameManager.set_flag("lira_joined")
-    var lira: CharacterData = load("res://data/characters/lira.tres")
+    var lira := ResourceLoader.load(
+        "res://data/characters/lira.tres", "", ResourceLoader.CACHE_MODE_IGNORE,
+    ) as CharacterData
     if lira:
+        lira.current_hp = lira.max_hp
+        lira.current_mp = lira.max_mp
+        lira.current_xp = 0
         PartyManager.add_member(lira)
         print("Lira joined the party!")
 ```
+
+Notice two subtle safeguards in `_recruit_lira()`. First, loading `lira.tres` with `ResourceLoader.CACHE_MODE_IGNORE` gives this run a fresh runtime copy of Lira instead of sharing the global cache (so if the player later starts a New Game in Module 25, Run 1's leveled-up Lira won't leak into Run 2). Module 22 unpacks `CACHE_MODE_IGNORE` in depth when we build save/load. Second, initializing `current_hp` and `current_mp` to her max stats avoids starting her at the `0` uninitialized sentinel.
 
 None of Lira's flag-gated lines will ever show up unless the Module 20 dispatcher can reach `_get_lira_dialogue()`. Add a `"lira"` case to `_get_dialogue_for_npc()` next to the existing `"elder_maren"` and `"fynn"` cases:
 
@@ -223,7 +252,7 @@ for char_data in PartyManager.get_members():
 SceneManager.start_battle({party = party_battlers, enemies = enemy_battlers})
 ```
 
-Apply this same change to the boss trigger (`boss_trigger.gd`) and any other script that calls `SceneManager.start_battle()`.
+Apply this same change to the boss trigger (`boss_trigger.gd`, keeping `can_flee = false` in its battle dictionary from Module 17) and any other script that calls `SceneManager.start_battle()`.
 
 ## Equipment System
 
@@ -243,6 +272,7 @@ var equipped_accessory: ItemData = null
 
 func get_effective_attack() -> int:
     var bonus: int = equipped_weapon.attack_bonus if equipped_weapon else 0
+    bonus += equipped_accessory.attack_bonus if equipped_accessory else 0
     return attack + bonus
 
 
@@ -290,6 +320,8 @@ func unequip(slot: ItemData.EquipSlot) -> ItemData:
     return item
 ```
 
+Each slot stores a reference to an `ItemData` Resource rather than an item ID string, which lets `get_effective_*()` read bonuses directly without an inventory lookup. Notice `equip()` returns whatever `ItemData` used to occupy that slot (`null` if empty) so the caller never drops or overwrites the player's old gear, and `unequip()` gives UI handlers a clean way to clear a slot and hand the item back.
+
 ### Creating Equipment Items
 
 We need equipment the player can actually wear. If you created `iron_sword.tres` and `leather_armor.tres` back in Module 9, open them now and verify the equipment-specific fields match the values below. If you don't have them yet, create them now (right-click `res://data/items/` → New Resource → ItemData):
@@ -332,7 +364,23 @@ All flat bonuses are summed first, then all percentage multipliers are applied t
 
 Each modifier gets a **unique ID**. This solves the stacking problem: two different +5 ATK swords stack (different IDs), but casting the same buff spell twice doesn't (same ID overwrites the previous instance).
 
-We won't build this system for Crystal Saga; the simple `get_effective_*()` approach is sufficient. But if you later add status effects (Module 26 roadmap), buff/debuff spells, or set bonuses, the modifier system is the right abstraction. It lets equipment, spells, status effects, and passive abilities all feed into the same stat calculation through one unified mechanism.
+We won't build this system for Crystal Saga; the simple `get_effective_*()` approach is sufficient. But if you later add status effects (Module 26 roadmap), buff/debuff spells, or set bonuses, here is what the core `Modifier` shape looks like in GDScript:
+
+```gdscript
+# Sketch for future buff/debuff/gear scaling (not needed for Crystal Saga)
+var _modifiers: Dictionary = {}  # id -> {stat: "attack", add: 5, mult: 0.25}
+
+func compute_stat(stat_name: String, base_value: int) -> int:
+    var add_sum: float = 0.0
+    var mult_sum: float = 0.0
+    for mod in _modifiers.values():
+        if mod.stat == stat_name:
+            add_sum += mod.add
+            mult_sum += mod.mult
+    return int((base_value + add_sum) * (1.0 + mult_sum))
+```
+
+It lets equipment, spells, status effects, and passive abilities all feed into the same stat calculation through one unified mechanism.
 
 ```mermaid
 graph TD
@@ -365,40 +413,56 @@ func initialize_from_character() -> void:
     current_speed = character_data.get_effective_speed()
 ```
 
-> **Important:** This ensures HP/MP carries over between battles. Module 18's Victory state syncs `battler.current_hp` back to `character_data.current_hp` after each fight. Without this check, the party would heal to full after every battle.
+> **Note:** This ensures HP/MP carries over between battles. Module 18's Victory state syncs `battler.current_hp` back to `character_data.current_hp` after each fight. Without this check, the party would heal to full after every battle.
+
+> **Spiral:** Back in Module 14, `BattlerData.initialize_from_character()` read `character_data.attack` directly. Swapping those three lines to `get_effective_*()` connects the new equipment layer straight into turn order and combat math.
 
 Now equipping a better sword directly increases damage in battle.
 
 ### Equipment UI
 
+Like `QuestLog` in Module 20, `EquipmentPanel` will be instanced inside `Node2D` area maps that scroll with `Camera2D`, so wrap its `PanelContainer` in a `CanvasLayer` (`layer = 20`) to keep it anchored to the screen.
+
 Create `res://ui/equipment/equipment_panel.tscn`:
 
 ```
-EquipmentPanel (PanelContainer)
-└── VBox (VBoxContainer)
-    ├── NameLabel (Label)
-    ├── StatsLabel (RichTextLabel)
-    └── Slots (VBoxContainer)
-        ├── WeaponButton (Button: "Weapon: None")
-        ├── ArmorButton (Button: "Armor: None")
-        └── AccessoryButton (Button: "Accessory: None")
+EquipmentPanel (CanvasLayer, layer = 20)
+└── Panel (PanelContainer, centered)
+    └── VBox (VBoxContainer)
+        ├── Header (HBoxContainer)
+        │   ├── PrevButton (Button: "<")
+        │   ├── NameLabel (Label)
+        │   └── NextButton (Button: ">")
+        ├── StatsLabel (RichTextLabel)
+        └── Slots (VBoxContainer)
+            ├── WeaponButton (Button: "Weapon: None")
+            ├── ArmorButton (Button: "Armor: None")
+            ├── AccessoryButton (Button: "Accessory: None")
+            └── UnequipAllButton (Button: "Unequip All")
 ```
 
-Save the script as `res://ui/equipment/equipment_panel.gd`:
+Set `Panel`'s **Anchors Preset** to **Center** and give it a **Custom Minimum Size** such as `Vector2(360, 220)`.
+
+Save the script as `res://ui/equipment/equipment_panel.gd` and attach it to the `EquipmentPanel` root node:
 
 ```gdscript
-extends PanelContainer
+extends CanvasLayer
 ## Equipment management for a party member.
 
 signal equipment_changed
 
+var _members: Array[CharacterData] = []
+var _member_index: int = 0
 var _character: CharacterData
 
-@onready var _name_label: Label = $VBox/NameLabel
-@onready var _stats_label: RichTextLabel = $VBox/StatsLabel
-@onready var _weapon_button: Button = $VBox/Slots/WeaponButton
-@onready var _armor_button: Button = $VBox/Slots/ArmorButton
-@onready var _accessory_button: Button = $VBox/Slots/AccessoryButton
+@onready var _prev_button: Button = $Panel/VBox/Header/PrevButton
+@onready var _name_label: Label = $Panel/VBox/Header/NameLabel
+@onready var _next_button: Button = $Panel/VBox/Header/NextButton
+@onready var _stats_label: RichTextLabel = $Panel/VBox/StatsLabel
+@onready var _weapon_button: Button = $Panel/VBox/Slots/WeaponButton
+@onready var _armor_button: Button = $Panel/VBox/Slots/ArmorButton
+@onready var _accessory_button: Button = $Panel/VBox/Slots/AccessoryButton
+@onready var _unequip_all_button: Button = $Panel/VBox/Slots/UnequipAllButton
 
 
 func show_character(character: CharacterData) -> void:
@@ -407,6 +471,8 @@ func show_character(character: CharacterData) -> void:
 
 
 func _refresh() -> void:
+    if not _character:
+        return
     _name_label.text = _character.display_name + " (Lv. " + str(_character.level) + ")"
     _stats_label.text = (
         "HP: " + str(_character.max_hp) +
@@ -417,26 +483,33 @@ func _refresh() -> void:
     _weapon_button.text = "Weapon: " + (_character.equipped_weapon.display_name if _character.equipped_weapon else "(none)")
     _armor_button.text = "Armor: " + (_character.equipped_armor.display_name if _character.equipped_armor else "(none)")
     _accessory_button.text = "Accessory: " + (_character.equipped_accessory.display_name if _character.equipped_accessory else "(none)")
+    var multiple := _members.size() > 1
+    _prev_button.disabled = not multiple
+    _next_button.disabled = not multiple
 ```
 
 ### Slot Selection and Item Swapping
 
-When the player clicks a slot button, show equipable items from inventory and allow swapping. Connect the button signals and add the selection logic:
+When the player clicks a slot button, show equipable items from inventory and allow swapping. We also wire the `<` / `>` buttons so the player can switch between Aiden and Lira, plus an **Unequip All** button that exercises `CharacterData.unequip()` and returns gear to `InventoryManager`:
 
 ```gdscript
 func _ready() -> void:
     visible = false
     process_mode = Node.PROCESS_MODE_ALWAYS
+    _prev_button.pressed.connect(_cycle_member.bind(-1))
+    _next_button.pressed.connect(_cycle_member.bind(1))
     _weapon_button.pressed.connect(_on_slot_pressed.bind(ItemData.EquipSlot.WEAPON))
     _armor_button.pressed.connect(_on_slot_pressed.bind(ItemData.EquipSlot.ARMOR))
     _accessory_button.pressed.connect(_on_slot_pressed.bind(ItemData.EquipSlot.ACCESSORY))
+    _unequip_all_button.pressed.connect(_on_unequip_all_pressed)
 
 
 func open_from_pause() -> void:
-    var members := PartyManager.get_members()
-    if members.is_empty():
+    _members = PartyManager.get_members()
+    if _members.is_empty():
         return
-    show_character(members[0])
+    _member_index = clampi(_member_index, 0, _members.size() - 1)
+    show_character(_members[_member_index])
     visible = true
     get_tree().paused = true
     _weapon_button.grab_focus()
@@ -451,6 +524,24 @@ func _unhandled_input(event: InputEvent) -> void:
     if visible and event.is_action_pressed("ui_cancel"):
         close()
         get_viewport().set_input_as_handled()
+
+
+func _cycle_member(delta: int) -> void:
+    if _members.is_empty():
+        return
+    _member_index = posmod(_member_index + delta, _members.size())
+    show_character(_members[_member_index])
+
+
+func _on_unequip_all_pressed() -> void:
+    if not _character:
+        return
+    for slot in [ItemData.EquipSlot.WEAPON, ItemData.EquipSlot.ARMOR, ItemData.EquipSlot.ACCESSORY]:
+        var removed := _character.unequip(slot)
+        if removed:
+            InventoryManager.add_item(removed)
+    _refresh()
+    equipment_changed.emit()
 
 
 func _on_slot_pressed(slot: ItemData.EquipSlot) -> void:
@@ -480,11 +571,11 @@ func _on_slot_pressed(slot: ItemData.EquipSlot) -> void:
     equipment_changed.emit()
 ```
 
-> **Exercise:** For a more polished experience, replace the "equip first item" logic with a popup list showing all matching items, their stats, and the stat difference compared to the current equipment. The inventory grid pattern from Module 12 works well for this.
+> **Note:** For a more polished experience, replace the "equip first item" logic with a popup list showing all matching items, their stats, and the stat difference compared to the current equipment. The inventory grid pattern from Module 12 works well for this.
 
 We are not creating an accessory item in this module, so the new Accessory button will usually show `(none)` for now. That is expected. The point is to keep the teaching UI aligned with the `CharacterData` slot model you just added.
 
-After creating the scene, instance `equipment_panel.tscn` into each gameplay scene (`Willowbrook`, `Whisperwood`, and `CrystalCavern`) as a direct child of the root, set it hidden by default, and add each instance to the `equipment_panels` group. Module 25's PauseMenu will open it through `open_from_pause()`, the same pattern used for InventoryScreen and QuestLog.
+After creating the scene, instance `equipment_panel.tscn` into each gameplay scene (`Willowbrook`, `Whisperwood`, and `CrystalCavern`) as a direct child of the root, set it hidden by default, and add each instance to the `equipment_panels` group in the **Groups** dock (formerly the **Node** tab in older 4.x releases). Module 25's `PauseMenu` will open it through `open_from_pause()`, the same pattern used for `InventoryScreen` and `QuestLog`.
 
 ### Out-of-Battle Consumables
 
@@ -499,13 +590,24 @@ func use_item_on_member(item: ItemData, member: CharacterData) -> bool:
         return false
     if item.hp_restore <= 0 and item.mp_restore <= 0:
         return false
+
+    # Module 9 treats current_hp/current_mp == 0 as "uninitialized (start at max)".
+    var start_hp: int = member.current_hp if member.current_hp > 0 else member.max_hp
+    var start_mp: int = member.current_mp if member.current_mp > 0 else member.max_mp
+    var needs_hp: bool = item.hp_restore > 0 and start_hp < member.max_hp
+    var needs_mp: bool = item.mp_restore > 0 and start_mp < member.max_mp
+    if not needs_hp and not needs_mp:
+        return false
+
     if not remove_item(item):
         return false
 
-    member.current_hp = min(member.current_hp + item.hp_restore, member.max_hp)
-    member.current_mp = min(member.current_mp + item.mp_restore, member.max_mp)
+    member.current_hp = mini(start_hp + item.hp_restore, member.max_hp)
+    member.current_mp = mini(start_mp + item.mp_restore, member.max_mp)
     return true
 ```
+
+Notice that `start_hp` check! Because Module 9 uses `0` as the uninitialized sentinel for `current_hp` and `current_mp`, calling `min(member.current_hp + item.hp_restore, ...)` directly on a fresh hero before battle would overwrite full HP (`120`) down to `50`. Resolving the sentinel first—and bailing out if the target is already at max—keeps both fresh heroes and wounded veterans safe.
 
 For a polished UI, let the player pick the target from `PartyManager.get_members()`. For this tutorial slice, selecting the first party member is acceptable as long as the healing goes through `use_item_on_member()` instead of placeholder print logic.
 
@@ -673,6 +775,8 @@ func _refresh() -> void:
     if _item_list.get_child_count() > 0:
         await get_tree().process_frame
         _item_list.get_child(0).grab_focus()
+    elif _mode == "sell":
+        _buy_button.grab_focus()
 
 
 func _set_mode(mode: String) -> void:
@@ -715,6 +819,16 @@ func _sell_item(item: ItemData) -> void:
         _refresh()
 ```
 
+Let's unpack why `ShopUI` is structured this way:
+
+- **Pause-safe processing:** Setting `process_mode = Node.PROCESS_MODE_ALWAYS` lets buttons, `_unhandled_input()`, and `process_frame` continue working while `get_tree().paused = true` freezes enemies and the player.
+- **Atomic buy/sell transactions:** `_buy_item()` checks `spend_gold()` *before* calling `add_item()`, and `_sell_item()` checks `remove_item()` *before* `add_gold()`. Just like `_equip_item_on_character()`, ordering the debit before the credit guarantees you never mint free items or gold.
+- **Active tab state:** Disabling the currently active mode button (`_buy_button.disabled = _mode == "buy"`) gives a free visual indicator and prevents redundant refreshes. If Sell mode opens on an empty sellable inventory, focus jumps back to `_buy_button` so keyboard/gamepad players never get stranded on a disabled button.
+
+> **Note:** Notice our `CanvasLayer` layer budget across Crystal Saga: `10` for `DialogueBox`, `15` for `ShopUI`, `20` for `InventoryScreen` / `QuestLog` / `EquipmentPanel`, `30` for Module 22's `SaveSlotDialog`, `50` for Module 25's `PauseMenu`, and `100` for `SceneManager`'s fade overlay. Assigning explicit tiers prevents modal overlays from accidentally hiding behind each other.
+
+> **Spiral:** Remember `InventoryScreen` from Module 12? Both `ShopUI` and `EquipmentPanel` use the same `CanvasLayer` + `get_tree().paused = true` + `PROCESS_MODE_ALWAYS` contract so the world stays frozen behind every menu.
+
 ### Connecting the Shopkeeper
 
 The shopkeeper branch in `_on_npc_interacted()` above already routes to `_open_shop()`. Here is that helper plus the close-signal cleanup:
@@ -740,7 +854,8 @@ The innkeeper is simpler, just a dialogue choice that costs gold and heals the p
 
 ```gdscript
 func _handle_inn(npc: NPC) -> void:
-    var lines := _make_lines("Old Brennan", [
+    var speaker: String = npc.npc_data.display_name if npc.npc_data else "Innkeeper"
+    var lines := _make_lines(speaker, [
         "Rest for the night? That'll be 10 gold.",
     ])
     # Add a choice to the last line
@@ -749,21 +864,24 @@ func _handle_inn(npc: NPC) -> void:
     var choice: int = await _dialogue_box.choice_made
 
     if choice == 0:  # Yes
+        # Module 11's _on_choice_pressed() already closed the prompt (emitting
+        # dialogue_finished) before emitting choice_made, so re-hold INTERACT
+        # while the follow-up line plays.
+        var player := get_tree().get_first_node_in_group("player")
+        if player and player.has_method("start_interaction"):
+            player.start_interaction()
+
         if InventoryManager.spend_gold(10):
             for member in PartyManager.get_members():
                 member.current_hp = member.max_hp
                 member.current_mp = member.max_mp
-            _dialogue_box.start_dialogue(_make_lines("Old Brennan", ["Rest well, traveler."]))
+            _dialogue_box.start_dialogue(_make_lines(speaker, ["Rest well, traveler."]))
         else:
-            _dialogue_box.start_dialogue(_make_lines("Old Brennan", ["Seems you're a bit short."]))
-
-    # Release player control once the closing line finishes, the same way the
-    # shop does. Without this the player stays stuck in the INTERACT state.
-    await _dialogue_box.dialogue_finished
-    var player := get_tree().get_first_node_in_group("player")
-    if player and player.has_method("end_interaction"):
-        player.end_interaction()
+            _dialogue_box.start_dialogue(_make_lines(speaker, ["Seems you're a bit short."]))
+        await _dialogue_box.dialogue_finished
 ```
+
+Look closely at why `await _dialogue_box.dialogue_finished` lives *inside* `if choice == 0:`. Remember from Module 11 that `DialogueBox._on_choice_pressed()` closes the choice box and emits `dialogue_finished` *before* emitting `choice_made`. That means when the player picks `"No thanks"` (`choice == 1`), `dialogue_finished` has already fired (and `willowbrook.gd`'s `_on_dialogue_finished()` has already called `player.end_interaction()`). If we awaited `dialogue_finished` outside the `if`, `"No thanks"` would hang the coroutine waiting for a signal that already happened. Putting the follow-up `await` strictly inside `if choice == 0:` keeps both branches deadlock-free.
 
 > **See:** [Singletons (Autoload)](https://docs.godotengine.org/en/stable/tutorials/scripting/singletons_autoload.html). PartyManager is a new autoload. This guide covers the autoload pattern.
 
@@ -771,7 +889,7 @@ func _handle_inn(npc: NPC) -> void:
 
 > **See:** [Resources](https://docs.godotengine.org/en/stable/tutorials/scripting/resources.html). ShopData and CharacterData equipment slots both use the Resource pattern.
 
-## Autoload Reference Card (Updated)
+## Autoload Reference Card
 
 | Autoload | Module | Purpose |
 |----------|--------|---------|
@@ -795,6 +913,8 @@ graph TD
     Scene["Current gameplay scene\nswapped at runtime"]
 
     GM -->|"flag_changed"| QM
+    QM -->|"quest XP"| PM
+    QM -->|"gold & items"| IM
     PM -->|"provides roster to"| Scene
     SM -->|"transitions"| Scene
 
@@ -807,15 +927,11 @@ graph TD
 
 ## Engineering Contract
 
-- **Global state:** PartyManager owns the runtime party roster.
-- **Public surface:** `add_member()`, `remove_member()`, `get_members()`, `get_member_by_id()`, equipment APIs, shop open/buy flows.
-- **Invariant:** Equipping consumes the new item before mutating the character, then returns the old item to inventory.
-- **Failure behavior:** Failed inventory removal aborts equip instead of granting free gear.
-- **Copy semantics:** `get_members()` returns a defensive array copy; CharacterData members inside it are live runtime objects.
+`PartyManager` owns the runtime party roster (`members`), exposing `add_member()`, `remove_member()`, `get_members()`, `get_member_by_id()`, and `award_xp_to_party()`. Equipping always removes the new item from `InventoryManager` before mutating `CharacterData`, then returns any displaced item to inventory; if `remove_item()` fails, equipment stays unchanged so gear is never duplicated or created for free. `get_members()` returns a shallow copy of the roster array, while the `CharacterData` objects inside it remain live runtime instances.
 
 ## Engine Gotcha
 
-Pausing with `get_tree().paused = true` pauses most nodes. Shop and equipment UI that must keep responding while paused need `process_mode = Node.PROCESS_MODE_ALWAYS`.
+Pausing with `get_tree().paused = true` freezes all nodes whose `process_mode` is `Inherit` or `Pausable`. Shop and equipment UI roots (and any `CanvasLayer` modal that must respond while paused) need `process_mode = Node.PROCESS_MODE_ALWAYS`, and `await` coroutines driven by `DialogueBox.choice_made` must match the signal order of `DialogueBox._on_choice_pressed()` so a canceled branch never awaits a `dialogue_finished` that already fired.
 
 ## What We've Learned
 

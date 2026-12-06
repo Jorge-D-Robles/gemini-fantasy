@@ -12,12 +12,19 @@ If the series structure changes, update all three of these together in the same 
 
 ## Series Shape
 
-- Audience: software engineers learning Godot
+- Audience: software engineers learning Godot (`Godot 4.6.2`)
 - Format: one project built start to finish
 - Total modules: 27
 - Review modules: 6
 - Parts: 6
 - Core promise: every lesson builds on the previous one without hidden forward dependencies
+
+### Core SWE Fluency Pillars
+
+Across the 6 parts, every module reinforces practical engine fluency rather than copy-paste recipes:
+- **Scene tree & lifecycle:** Node ownership, `_init` / `_enter_tree` / `_ready` ordering, `Control` layout/focus, `CanvasLayer` layer budgets, and Remote Scene Tree / Profiler debugging.
+- **Data & mutability:** Immutable vs. mutable custom `Resource` definitions, `ResourceLoader` path caching vs. `CACHE_MODE_IGNORE`, and `user://` vs. read-only exported `res://`.
+- **Decoupled architecture:** "Call Down, Signal Up", autoload singletons vs. C++ Engine Singletons, enum vs. node state machines, and `process_mode` tree inheritance.
 
 ## Part I: Welcome to Godot
 
@@ -106,6 +113,8 @@ These are the series-level rules maintainers should preserve:
 - ShopUI is a modal buy/sell screen; `shop_closed` must return player control when opened from an NPC.
 - New Game and save reconstruction must use pristine character definitions, not duplicate a mutated cached runtime resource.
 - PauseMenu must open Inventory, Equipment, and Quest Log through the public APIs taught earlier in Modules 12, 21, and 20, and it must gate itself with `pause_allowed` instead of a broad scene-path prefix.
+- `MusicManager` must set `process_mode = Node.PROCESS_MODE_ALWAYS` and apply `user://settings.cfg` volumes on boot so music does not freeze on pause or blast at full volume on restart.
+- Modal overlays (`SettingsPanel`, `SaveSlotDialog`) must clean up wrapper containers and restore button focus on close/cancel; `Ending` and `Credits` must guard against duplicate `SceneManager.change_scene()` calls.
 - Game Over is a decision point (load last save or return to title), not an automatic return-to-title path.
 - "What You Should See" sections may only promise features the reader has already built by that point.
 - Review modules must mirror the current main modules, not a previous draft.

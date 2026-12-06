@@ -28,11 +28,11 @@ The result is the skeleton of a real JRPG: two connected areas you can walk betw
 
 ### Module 7: Connecting Worlds — Scene Transitions
 
-- Built a **SceneManager autoload** that wraps `get_tree().change_scene_to_file()` with fade-out/fade-in transitions using a CanvasLayer, ColorRect, and AnimationPlayer.
-- Learned what **autoloads** (singletons) are: nodes that load at startup, persist across scene changes, and are accessible by name from any script. Godot's built-in `Input`, `Engine`, and `Time` are autoloads; SceneManager is our first custom one.
-- Created **exit zones** (Area2D nodes with a script) that detect the player entering and call `SceneManager.change_scene()` with a target scene path and spawn point name.
-- Used **Marker2D nodes** in the `spawn_points` group as named spawn locations, so the SceneManager can place the player at the right spot after each transition.
-- Used **`await`** to write the async fade-out / scene-change / fade-in sequence as readable linear code instead of a chain of callbacks.
+- Built a **SceneManager autoload** that wraps `get_tree().change_scene_to_file()` with fade-out/fade-in transitions using a `CanvasLayer` (`Layer = 100`), a click-transparent `ColorRect` (`Mouse → Filter → Ignore`), and an `AnimationPlayer`.
+- Distinguished Godot's built-in **Engine Singletons** (`Input`, `Engine`, `Time`) from project **autoloads** (nodes like `SceneManager` registered under `/root` that load at startup and survive scene swaps).
+- Created **exit zones** (`Area2D` nodes with a reusable script) that detect the `"player"` group and trigger `SceneManager.change_scene()` with a target path and spawn point name.
+- Used **Marker2D nodes** in the `"spawn_points"` group as named arrival markers, resetting `Camera2D` smoothing after teleporting so the camera never pans across the map on spawn.
+- Used **`await`** on `SceneTree.scene_changed` to write the deferred transition sequence as readable linear code inside the persistent autoload.
 
 ## Key Concepts
 
@@ -46,10 +46,10 @@ graph TD
     AP["AbovePlayer\nTileMapLayer"]
 
     WB --> G
-    G --> D
-    D --> YS
+    WB --> D
+    WB --> YS
     YS --> Contents
-    Contents --> AP
+    WB --> AP
 
     style G fill:#4a7c3f,color:#fff
     style D fill:#8b6914,color:#fff
@@ -129,7 +129,7 @@ The full workflow for creating a tilemap from scratch:
    - In the TileSet panel, switch to the Paint tab, select Physics Layer 0, and click each tile that should be solid.
 
 ```
-Willowbrook (Node2D)
+Willowbrook (Node2D)              # Initial Module 5 stack (before YSortGroup in Module 6)
 ├── Ground (TileMapLayer)        (tileset: town_tileset.tres)
 ├── Detail (TileMapLayer)        (tileset: town_tileset.tres)
 ├── Objects (TileMapLayer)       (tileset: town_tileset.tres)
@@ -153,8 +153,9 @@ Willowbrook (Node2D)
 - Every instance of that tile gets collision automatically.
 
 **Painting tips:**
-- Right-click while painting erases.
-- Use **Ctrl+click** to eyedropper-pick a tile from the viewport.
+- **Right-click** while painting erases in any mode.
+- Use **Ctrl+click** (**Cmd+click** on macOS) to eyedropper-pick a tile from the viewport.
+- Toggle the **Random** (dice) button ON and **Shift+click** multiple tiles in the palette to paint randomized terrain variants.
 - Use Bucket Fill for the ground layer first, then paint paths over it.
 - Keep Detail sparse: a few flowers per area, not one on every tile.
 - Scroll wheel zooms, middle-click-drag pans.
@@ -190,7 +191,7 @@ Set walk animation FPS to 8-10. Names must be **exact** (all lowercase, undersco
 func _play_animation(action: String) -> void:
     var direction_name := _direction_to_string(facing_direction)
     var anim_name := action + "_" + direction_name
-    if sprite.sprite_frames.has_animation(anim_name):
+    if sprite.sprite_frames.has_animation(anim_name) and sprite.animation != anim_name:
         sprite.play(anim_name)
 ```
 
@@ -257,11 +258,10 @@ Y-sort makes children of a node render sorted by their Y position: higher on scr
 
 **Setup:**
 
-1. Create a Node2D child named `YSortGroup`.
-2. Enable **CanvasItem > Ordering > Y Sort Enabled** on it.
-3. Move the Objects TileMapLayer and the Player instance into `YSortGroup`.
-4. Enable **Y Sort Enabled** on the Objects TileMapLayer too (so individual tiles sort against the player, not the entire layer as a block).
-5. Set the Objects layer's **Y Sort Origin** to your tile height (e.g., `16`) so tiles sort by their bottom edge.
+1. Create a `Node2D` child named `YSortGroup` and enable **CanvasItem → Ordering → Y Sort Enabled** on it.
+2. Move `Objects` (`TileMapLayer`) and the `Player` instance inside `YSortGroup`.
+3. Enable **Y Sort Enabled** on the `Objects` `TileMapLayer` too (so individual tiles sort against the player instead of the whole layer rendering as one slab).
+4. Keep **Y Sort Origin** at `0` when using centered 16×16 player sprites (Godot 4 tiles already position at their center; use `+8` only when matching feet-anchored sprites).
 
 **Scene structure with Y-sort:**
 
@@ -270,16 +270,16 @@ Willowbrook (Node2D)
 ├── Ground (TileMapLayer)
 ├── Detail (TileMapLayer)
 ├── YSortGroup (Node2D, y_sort_enabled = true)
-│   ├── Objects (TileMapLayer, y_sort_enabled = true, y_sort_origin = 16)
+│   ├── Objects (TileMapLayer, y_sort_enabled = true, y_sort_origin = 0)
 │   └── Player (player.tscn instance)
 └── AbovePlayer (TileMapLayer)
 ```
 
-Ground and Detail are always behind everything. AbovePlayer is always on top. The YSortGroup handles the dynamic sorting between the player and objects.
+Ground and Detail are always behind everything. AbovePlayer is always on top. `YSortGroup` sorts direct children sharing `z_index = 0` dynamically.
 
 ### Scene Transitions and the SceneManager
 
-**The SceneManager autoload** handles fade-out, scene change, and fade-in as a single async sequence. It lives at `res://autoloads/scene_manager.tscn` and is registered in Project Settings > Autoload.
+**The SceneManager autoload** handles fade-out, scene change, and fade-in as a single async sequence. It lives at `res://autoloads/scene_manager.tscn` and is registered in Project Settings → Globals → Autoload.
 
 **Changing scenes from any script:**
 
@@ -289,7 +289,7 @@ SceneManager.change_scene("res://scenes/whisperwood/whisperwood.tscn", "from_tow
 
 The first argument is the scene file path. The second is the name of the Marker2D spawn point in the target scene. If omitted, it defaults to `"default"`.
 
-**How it works internally:**
+**Transition recipe (`res://autoloads/scene_manager.gd`):**
 
 ```gdscript
 func change_scene(scene_path: String, spawn_point: String = "default") -> void:
@@ -299,78 +299,51 @@ func change_scene(scene_path: String, spawn_point: String = "default") -> void:
     _target_scene_path = scene_path
     _target_spawn_point = spawn_point
 
+    var outgoing_player := get_tree().get_first_node_in_group("player")
+    if outgoing_player and outgoing_player.has_method("set_disabled"):
+        outgoing_player.set_disabled(true)
+
     transition_started.emit()
     _anim_player.play("fade_out")
     await _anim_player.animation_finished
 
-    get_tree().change_scene_to_file(_target_scene_path)
-    await get_tree().scene_changed
+    var err := get_tree().change_scene_to_file(_target_scene_path)
+    if err != OK:
+        push_error("SceneManager: failed to load '%s' (error %d)." % [_target_scene_path, err])
+        if outgoing_player and is_instance_valid(outgoing_player) and outgoing_player.has_method("set_disabled"):
+            outgoing_player.set_disabled(false)
+        _anim_player.play("fade_in")
+        await _anim_player.animation_finished
+        _is_transitioning = false
+        transition_finished.emit()
+        return
 
+    await get_tree().scene_changed
     _place_player_at_spawn()
 
     _anim_player.play("fade_in")
     await _anim_player.animation_finished
-
     _is_transitioning = false
     transition_finished.emit()
 ```
 
-**Spawn point placement:** the SceneManager finds Marker2D nodes in the `spawn_points` group and teleports the player to the one whose name matches:
+**Spawn point lookup (`_place_player_at_spawn()`):** searches `"spawn_points"` for `_target_spawn_point`, falls back to `"default"`, logs `push_warning("SceneManager: no spawn point '%s' and no 'default' in %s; player position unchanged." % [_target_spawn_point, _target_scene_path])` if neither exists, and calls `camera.reset_smoothing()` after moving `player.global_position`.
 
-```gdscript
-func _place_player_at_spawn() -> void:
-    var spawn_markers := get_tree().get_nodes_in_group("spawn_points")
-    for marker in spawn_markers:
-        if marker.name == _target_spawn_point:
-            var player := get_tree().get_first_node_in_group("player")
-            if player:
-                player.global_position = marker.global_position
-            return
-
-    # If no matching spawn point, fall back to "default"
-    for marker in spawn_markers:
-        if marker.name == "default":
-            var player := get_tree().get_first_node_in_group("player")
-            if player:
-                player.global_position = marker.global_position
-            return
-
-    # Neither the requested spawn nor a "default" exists; warn so it's debuggable
-    push_warning("No spawn point '%s' or 'default' found in scene." % _target_spawn_point)
-```
-
-**Exit zones** are Area2D nodes with this script:
-
-```gdscript
-extends Area2D
-## A zone that triggers a scene transition when the player enters.
-
-@export_file("*.tscn") var target_scene: String
-@export var target_spawn_point: String = "default"
-
-
-func _ready() -> void:
-    body_entered.connect(_on_body_entered)
-
-
-func _on_body_entered(body: Node2D) -> void:
-    if body.is_in_group("player"):
-        SceneManager.change_scene(target_scene, target_spawn_point)
-```
+**Exit zones** (`res://scenes/exit_zone.gd`) connect `body_entered` in `_ready()`, check `if body.is_in_group("player"):`, and invoke `SceneManager.change_scene(target_scene, target_spawn_point)`.
 
 ### Autoloads
 
-**What they are:** A scene or script that loads when the game starts, persists across all scene changes, and is accessible globally by name. Godot's built-in `Input`, `Engine`, and `Time` are autoloads. SceneManager is our first custom one.
+**What they are:** A `.tscn` scene or `.gd` script registered under `/root` that loads before the main scene, persists across all scene changes, and is accessible globally by name. (`Input`, `Engine`, and `Time` are C++ **Engine Singletons** outside the tree; `SceneManager` is our first custom **autoload**.)
 
 **How to register one:**
 
-1. Go to Project > Project Settings > Autoload.
+1. Go to **Project → Project Settings → Globals → Autoload**.
 2. Click the folder icon and select your `.tscn` or `.gd` file.
-3. The name auto-fills (e.g., `SceneManager`). Click Add.
+3. The name auto-fills (e.g., `SceneManager`). Click **Add**.
 
 **When to use them:** Systems that need to survive scene changes and be accessible from anywhere: scene management, inventory, audio, game state. If a system only matters within one scene, keep it local.
 
-**Signal lifecycle:** When a scene is freed (during a scene change), all signal connections from its nodes are cleaned up automatically. Autoload signals persist because autoloads are never freed. This is why cross-scene systems belong in autoloads.
+**Signal lifecycle:** When a scene is freed during a scene swap, named-method signal connections involving its nodes are cleaned up automatically. Autoload signals persist because autoloads are never freed (avoid anonymous lambdas capturing scene nodes on autoload signals).
 
 **Autoload reference card** (updated as we build more):
 
@@ -396,29 +369,28 @@ Player (CharacterBody2D)
 | Enabled | `true` | Makes this the active camera |
 | Position Smoothing > Enabled | `true` | Smooth follow instead of rigid tracking |
 | Position Smoothing > Speed | `5.0` | Balance between responsive and smooth (3-8 is the sweet spot) |
-| Limit > Left | `0` | Prevent showing empty space left of the map |
-| Limit > Top | `0` | Prevent showing empty space above the map |
-| Limit > Right | map width in pixels | e.g., `640` for a 40-tile-wide map with 16px tiles |
-| Limit > Bottom | map height in pixels | e.g., `480` for a 30-tile-tall map with 16px tiles |
+| Limit > Left / Top | `-10000000` (default) or `0` per map | Prevent showing empty space left/above the map (set per map, not hardcoded on `player.tscn`) |
+| Limit > Right / Bottom | `10000000` (default) or map width/height in px | e.g., `640×480` for Willowbrook via Editable Children or `Ground.get_used_rect()` |
 
 **Pixel-perfect checklist** (check all four if tiles look blurry or jittery):
 
-1. Project Settings > Rendering > Textures > Default Texture Filter: **Nearest**
+1. Project Settings > Rendering > Textures > Canvas Textures > Default Texture Filter: **Nearest**
 2. Project Settings > Display > Window > Stretch > Mode: **canvas_items**
-3. Camera2D Position Smoothing Speed: moderate (3-8)
-4. Tile sheet import settings: Filter set to **Nearest** (or Off)
+3. Camera2D Position Smoothing Speed: moderate (3–8)
+4. Tile sheet PNG Import > Compress > Mode: **Lossless**, and node **CanvasItem > Texture > Filter**: **Inherit** (or **Nearest**)
 
 ## Common Mistakes and Fixes
 
 | Mistake | Symptom | Fix |
 |---------|---------|-----|
 | TileSet tile size doesn't match the tile sheet grid | Grid overlay is misaligned; tiles are cut off or overlap | Set Tile Size in the TileSet resource **before** creating the atlas. Must match your sprite sheet's grid (e.g., 16x16). |
-| Collision set on the wrong layer | Player walks through walls, or can't walk on paths | Verify you added collision to the tile *definition* in the TileSet panel's Paint tab, not to a specific placed tile. Check that the physics layer index matches. |
+| Collision set on the wrong layer | Player walks through walls, or can't walk on paths | Verify you added collision to the tile *definition* in the TileSet panel's Paint tab, not to a specific placed tile. Check with **Debug → Visible Collision Shapes**. |
 | Animation name mismatch | Player freezes or plays the wrong animation | Names must be exact: `idle_down`, `walk_left`, etc. All lowercase, underscore separator. No spaces, no capitals. |
-| Player not in the `player` group | Exit zones don't trigger; SceneManager can't find the player | Select the Player root node, go to Node tab > Groups, type `player`, click Add. |
+| Player not in the `player` group | Exit zones don't trigger; SceneManager can't find the player | Select the Player root node, open the **Groups** dock next to Inspector, add `player`. |
 | Spawn point not in the `spawn_points` group | Player appears at (0, 0) after a scene transition | Select each Marker2D spawn point, add it to the `spawn_points` group. The marker's node name must match the spawn point string passed to `change_scene()`. |
-| Y-sort not enabled on the Objects TileMapLayer | Player is always in front of (or always behind) all objects | Enable Y Sort Enabled on both the YSortGroup Node2D **and** the Objects TileMapLayer. Set Y Sort Origin on the Objects layer to your tile height. |
-| Texture filter set to Linear | Tiles look blurry, pixel art is smeared | Project Settings > Rendering > Textures > Default Texture Filter: Nearest. Also check the import settings on each tile sheet PNG. |
+| `TransitionLayer/ColorRect` left on `Mouse → Filter: Stop` | Fades work, but every UI button later in the game ignores mouse clicks | Set `ColorRect` **Mouse → Filter** to **Ignore** (`MOUSE_FILTER_IGNORE`). |
+| Y-sort not enabled on the Objects TileMapLayer (or wrong `y_sort_origin`) | Player is always in front of/behind all objects, or sorts 1 tile off | Enable Y Sort Enabled on both `YSortGroup` **and** `Objects` TileMapLayer. Keep `y_sort_origin = 0` for centered 16×16 player sprites (`+8` only for feet-anchored sprites). |
+| Texture filter set to Linear or VRAM-compressed PNG | Tiles look blurry, pixel art is smeared | Project Settings > Rendering > Textures > Canvas Textures > Default Texture Filter: `Nearest`; PNG Import > Compress > Mode: `Lossless`; node CanvasItem > Texture > Filter: `Inherit` or `Nearest`. |
 | Exit zone collision shape missing or mis-sized | Walking to the map edge does nothing | Make sure the Area2D has a CollisionShape2D child with a shape (RectangleShape2D) that covers the exit area. Check that the Area2D's collision mask includes the player's layer. |
 
 ## Official Godot Documentation
@@ -476,6 +448,21 @@ Everything referenced in Part II, organized by category. Bookmark the ones you f
 - [@export_file](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_exports.html): export annotation that creates a filtered file picker in the Inspector
 - [Awaiting Signals](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_basics.html#awaiting-signals): how `await` pauses a function until a signal fires
 
+## Check Your Understanding
+
+Before moving into Part III's data layer, test your mental model with three quick questions:
+
+1. **Why can't `exit_zone.gd` itself run `await get_tree().scene_changed` and place the player in the next map?**
+   *Answer:* `change_scene_to_file()` frees the outgoing scene (`Willowbrook` and its `ExitZone`). An awaited coroutine on a freed node is orphaned and never resumes after `await`. `SceneManager` lives under `/root`, so its coroutine survives the swap.
+2. **Why does setting `TransitionLayer/ColorRect` `Mouse → Filter` to `Ignore` matter even when `Modulate.a == 0`?**
+   *Answer:* Alpha only affects rendering, not input hit-testing. `Control` nodes default to `MOUSE_FILTER_STOP`, so an invisible full-screen `ColorRect` on `CanvasLayer 100` intercepts every mouse event before UI layers below it ever see a click.
+3. **If your centered 16×16 player keeps drawing behind a 16×16 tree even when standing one tile south of it, what property should you check first?**
+   *Answer:* Check `Objects` `TileMapLayer.y_sort_enabled` (must be `true`) and `y_sort_origin` (`0` for centered 16×16 sprites—setting it to `16` pushes tiles 8px past their bottom edge while the player sorts at sprite center).
+
+## Try Extending It
+
+Write a small reusable `area_camera_bounds.gd` script (or attach one to `willowbrook.gd` / `whisperwood.gd`) that reads `$Ground.get_used_rect()` and `$Ground.tile_set.tile_size` in `_ready()` and automatically configures the active `Camera2D`'s `limit_left`, `limit_top`, `limit_right`, and `limit_bottom`. Test walking into every corner of both Willowbrook and Whisperwood and verify in the **Remote** Scene Tree that the camera never pans past the painted tiles!
+
 ## What's Next
 
-In Part III, we add interactivity. **Module 9: Resources, the Data Layer** introduces Godot's Resource system, where we build custom data types for items, characters, and NPCs. This data layer is what the dialogue, inventory, and combat systems all read from.
+Your two-area world is walkable, animated, Y-sorted, and connected—now it's time to populate it. In **Part III: Data and Dialogue**, **Module 9: Resources, the Data Layer** introduces Godot's `Resource` system, where you'll model items, characters, and NPC definitions as type-safe `.tres` assets that every system from dialogue to combat builds on.

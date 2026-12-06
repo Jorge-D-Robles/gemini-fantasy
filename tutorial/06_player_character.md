@@ -25,22 +25,15 @@ You have two options for the character sprite. **Option A** is fastest and works
 
 ### Option A: Godot Icon Fallback (recommended for first playthrough)
 
-Use the Godot `icon.svg` as your character sprite. This is the fastest way to keep moving. Set up AnimatedSprite2D with single-frame animations using the icon for all 8 animations (`idle_down`, `idle_up`, `idle_left`, `idle_right`, `walk_down`, `walk_up`, `walk_left`, `walk_right`). The walk animations won't visually animate, but the state machine code will work correctly, and you can swap in real art later.
-
-Skip ahead to the **"Adding Single-Frame Animations"** section below (search for that heading). You'll rejoin the main flow at **"The State Machine Pattern."** Here are the single-frame setup steps:
-
-1. In the SpriteFrames panel, rename the `default` animation to `idle_down`.
-2. Click "Add Animation" seven more times for: `idle_up`, `idle_left`, `idle_right`, `walk_down`, `walk_up`, `walk_left`, `walk_right`.
-3. For each animation, drag `icon.svg` from the FileSystem dock into the frames area.
-4. Set FPS to 8 and enable looping for the walk animations.
+Use Godot's built-in `icon.svg` as your character sprite. This is the fastest way to keep moving without downloading external art. You'll still complete the node swap, feet-only hitbox resize, and `SpriteFrames` setup right below, then follow the **"Adding Single-Frame Animations (Option A)"** subsection to populate all 8 animations (`idle_down`, `idle_up`, `idle_left`, `idle_right`, `walk_down`, `walk_up`, `walk_left`, `walk_right`) with `icon.svg`. The walk animations won't visually animate, but the state machine code works identically, and you can drop in real art later.
 
 ### Option B: Download a sprite sheet
 
-Download a free character sprite sheet from one of these sources:
+Download a free 4-direction character sprite sheet from one of these sources:
 
-1. Go to [kenney.nl/assets/tiny-town](https://kenney.nl/assets/tiny-town) (the same pack from Module 5). In the extracted ZIP, `tilemap_packed.png` contains small 16x16 character tiles in the lower portion of the sheet.
+1. Browse [kenney.nl/assets](https://kenney.nl/assets) for packs with character sheets such as **Tiny Dungeon** or **Roguelike Characters** (note that **Tiny Town** from Module 5 is environment-only and does not include animated walk cycles).
 
-2. Alternatively, search [opengameart.org](https://opengameart.org) for "JRPG character sprite sheet 16x16". Look for a sheet with **4 rows** (one per direction: down, left, right, up) and **3-4 columns** (frames per walk cycle).
+2. Alternatively, search [opengameart.org](https://opengameart.org) for "JRPG character sprite sheet 16x16". Look for a sheet with **4 rows** (one per direction: down, left, right, up) and **3–4 columns** (frames per walk cycle).
 
 > **Note:** If your sprite sheet has a different layout (e.g., 3 frames instead of 4, or rows in a different order like down/up/left/right), that's fine. Just adjust the frame selection when setting up animations below. The script we write works with any 4-direction animation names.
 
@@ -64,19 +57,32 @@ Player (CharacterBody2D)
 └── Camera2D
 ```
 
-In Module 5, we resized the collision shape to `Vector2(14, 10)` to fit tile corridors. That size was matched to the Godot icon, which is wider than a typical 16x16 character sprite. Now that we're using an actual character, shrink it to fit: set the shape's **Size** to roughly `Vector2(12, 8)` and the **CollisionShape2D** node's **Position** (under Transform) to `Vector2(0, 4)` so it covers just the character's feet. We'll discuss why this "feet-only" collision matters later in this module.
+In Module 5, we resized the collision shape to `Vector2(14, 10)` so the Godot icon could squeeze down 16-pixel corridors. Now that we're moving to a real character sprite, we'll tighten that hitbox into a **feet-only collision shape**: shorter than the sprite (roughly the bottom third) and shifted downward to sit over the character's feet. Almost every top-down JRPG uses feet-only collision so your head and torso can overlap slightly with walls, tables, and tree trunks above you, letting you stand right up against a counter instead of stopping a full character-width away.
+
+Select `CollisionShape2D` in `res://player/player.tscn` and update its footprint:
+- Set the `RectangleShape2D` **Size** to roughly `Vector2(12, 8)` (the Godot icon was wider than a typical 16×16 character sprite, so tightening from `Vector2(14, 10)` matches a character's stance).
+- Under **Node2D → Transform**, keep the `CollisionShape2D` node's **Position** at `Vector2(0, 4)` so the box covers just the feet.
 
 ### Creating a SpriteFrames Resource
 
-A SpriteFrames resource is the animation library for a character. In games like Pokemon, every character has a consistent set of animations (walk_up, walk_down, walk_left, walk_right, idle), and the game engine picks the right one based on the character's current state and direction. By storing these as named animations, you can swap an entire character's appearance just by assigning a different SpriteFrames: replace the hero's animations with a disguise, or reuse the same walking logic for every NPC by giving each one unique SpriteFrames with their own art.
+A SpriteFrames resource is the animation library for a character. Think of it like a named dictionary of frame sequences (`"walk_down"` → `[frame0, frame1, ...]`) decoupled from the movement logic. In games like Pokemon, every character implements the same animation keys, so you can swap a hero's outfit or reuse the same NPC controller script simply by assigning a different `SpriteFrames` resource in the Inspector.
 
-AnimatedSprite2D uses a **SpriteFrames** resource to define animations.
-
-1. Select the `Sprite` (AnimatedSprite2D) node.
+1. Select the `Sprite` (`AnimatedSprite2D`) node.
 2. In the Inspector, find **Sprite Frames** and click to create a **New SpriteFrames**.
-3. The SpriteFrames panel opens at the bottom of the editor.
+3. Click the new `SpriteFrames` resource if the bottom panel doesn't open automatically; the **SpriteFrames** panel appears at the bottom of the editor.
 
-### Adding Animations from a Sprite Sheet
+### Adding Single-Frame Animations (Option A)
+
+If you chose **Option A** (the `icon.svg` fallback), wire up the eight required animation keys right here, then skip past the sprite-sheet section below and rejoin the main flow at **The State Machine Pattern**:
+
+1. In the SpriteFrames panel, rename the `default` animation to `idle_down`.
+2. Click **Add Animation** seven more times for `idle_up`, `idle_left`, `idle_right`, `walk_down`, `walk_up`, `walk_left`, and `walk_right`.
+3. For each animation, drag `icon.svg` from the FileSystem dock into the frames list.
+4. Set **FPS** to `8` and enable looping (the circular arrow icon) for the four `walk_*` animations.
+
+Once all eight animations exist, jump directly to **The State Machine Pattern** below.
+
+### Adding Animations from a Sprite Sheet (Option B)
 
 In the SpriteFrames panel:
 
@@ -120,9 +126,9 @@ For each walk animation, set the **FPS** to 8-10 (the number field at the top of
 
 ### The Alternative: Sprite2D + AnimationPlayer
 
-There's another way to animate sprites in Godot: using a regular `Sprite2D` with an `AnimationPlayer` that keyframes the `frame` property or `region_rect`. This approach is more powerful (you can animate any property), but more complex to set up.
+There's another way to animate sprites in Godot: using a regular `Sprite2D` with an `AnimationPlayer` that keyframes the `frame` property or `region_rect`. Think of `AnimatedSprite2D` as a lightweight flipbook (frame list + FPS + loop), whereas `AnimationPlayer` is a multi-track timeline: it can animate any node property, invoke GDScript methods, trigger sound effects, and toggle hitbox shapes on exact frames.
 
-For character walk cycles, `AnimatedSprite2D` is simpler and perfectly adequate. We'll use `AnimationPlayer` later for UI animations and battle effects where we need to animate multiple properties simultaneously.
+For character walk cycles, `AnimatedSprite2D` is simpler and keeps our scene lean. We'll bring in `AnimationPlayer` starting in Module 7 for screen fades, and later for UI transitions and battle effects where multiple properties animate together.
 
 > **See:** [AnimationPlayer](https://docs.godotengine.org/en/stable/classes/class_animationplayer.html), for when you need to animate arbitrary properties.
 
@@ -174,6 +180,7 @@ stateDiagram-v2
     INTERACT --> IDLE : end_interaction()
     IDLE --> DISABLED : set_disabled(true)
     WALK --> DISABLED : set_disabled(true)
+    INTERACT --> DISABLED : set_disabled(true)
     DISABLED --> IDLE : set_disabled(false)
 ```
 
@@ -257,7 +264,7 @@ func _get_input_direction() -> Vector2:
 func _play_animation(action: String) -> void:
     var direction_name := _direction_to_string(facing_direction)
     var anim_name := action + "_" + direction_name
-    if sprite.sprite_frames.has_animation(anim_name):
+    if sprite.sprite_frames.has_animation(anim_name) and sprite.animation != anim_name:
         sprite.play(anim_name)
 
 
@@ -299,13 +306,31 @@ match current_state:
         _state_walk()
 ```
 
-The `match` statement routes to the correct state handler each frame. Each state is a separate function with a clear name. This is much cleaner than nested `if/elif` blocks.
+The `match` statement routes each `_physics_process()` tick to the active state handler, keeping every state's logic in its own small function rather than a web of nested `if/elif` flags.
 
-### Facing Direction
+### Continuous Input in `_physics_process()`
 
-`facing_direction` is a `Vector2` that remembers which way the player last moved. We use it to choose the correct animation even when standing still (idle_down, idle_left, etc.).
+```gdscript
+func _get_input_direction() -> Vector2:
+    return Vector2(
+        Input.get_axis("ui_left", "ui_right"),
+        Input.get_axis("ui_up", "ui_down"),
+    )
+```
 
-The `_direction_to_string()` function converts a Vector2 direction into "up", "down", "left", or "right" by checking which axis has the larger magnitude. This handles diagonal input gracefully: if you press right and slightly down, you face right.
+`Input.get_axis(negative, positive)` subtracts opposing actions cleanly (`-1.0` to `1.0`), so holding left and right together cancels to `0.0` instead of drifting. Polling continuous movement state inside `_physics_process()` is ideal because `CharacterBody2D.move_and_slide()` steps on the fixed 60 Hz physics tick. Discrete one-shot presses (like talking to an NPC or opening a menu) do **not** belong in `_physics_process()`, where a quick tap can miss or double-fire across tick boundaries; we'll handle discrete interaction events in `_unhandled_input()` in Module 10.
+
+> **Spiral:** In Module 3 we introduced `_physics_process()` and `move_and_slide()` for collision-safe movement. Notice how our state machine builds directly on that same fixed-tick loop, while delegating rendering interpolation to `AnimatedSprite2D` and `Camera2D` on render frames.
+
+### Facing Direction & Dynamic Animation Lookup
+
+`facing_direction` is a `Vector2` that remembers which way the player last moved so idle poses (`idle_down`, `idle_left`, etc.) keep facing the right way when input stops.
+
+`_direction_to_string()` maps a `Vector2` into `"up"`, `"down"`, `"left"`, or `"right"` by comparing `abs(direction.x) > abs(direction.y)`:
+- With an analog stick (or slight directional lean), whichever axis has larger magnitude wins.
+- On a keyboard, `Input.get_axis()` returns exact integers (`-1`, `0`, or `1`), so a 45-degree diagonal like Right+Down produces `Vector2(1, 1)` where `abs(x) == abs(y)`. Because `>` is false on a tie, the `else` branch wins and the player faces `"down"` (or `"up"`), matching classic top-down JRPGs where vertical facing takes priority on diagonals.
+
+`_play_animation()` then builds `action + "_" + direction_name`, verifies `sprite.sprite_frames.has_animation(anim_name)` so a typo never crashes at runtime, and checks `sprite.animation != anim_name` before calling `sprite.play()`. (Godot 4's `AnimatedSprite2D.play()` already avoids restarting an animation that's currently playing, but guarding `sprite.animation != anim_name` makes the intent explicit and skips redundant calls every physics tick.)
 
 ### Public Methods for External Control
 
@@ -342,9 +367,13 @@ graph TD
 
 ### Setting Up Y-Sort
 
+Before rearranging nodes in Willowbrook, keep two Godot Y-sorting rules in mind:
+1. **Direct children only:** Enabling `y_sort_enabled` on a `Node2D` sorts its *direct* children against each other. If a child is a `TileMapLayer`, that layer must *also* enable `y_sort_enabled` so Godot sorts individual tiles against sibling nodes instead of treating the entire layer as one flat slab.
+2. **Matching `z_index`:** Y-sorting only orders nodes that share the same `z_index` (default `0`). Any node with a higher or lower `z_index` always renders above or below the sorted group regardless of Y position.
+
 In the Willowbrook scene:
 
-> **Tip:** To reparent a node, drag it in the Scene dock and drop it onto the new parent node. The node moves in the tree hierarchy. You'll use this technique in the steps below.
+> **Note:** To reparent a node, drag it in the Scene dock and drop it onto the new parent node. The node moves in the tree hierarchy. You'll use this technique in the steps below.
 
 1. Add a new **Node2D** as a child of `Willowbrook`. Rename it to `YSortGroup`.
 2. In the Inspector, find **CanvasItem → Ordering → Y Sort Enabled** and turn it **on**.
@@ -354,10 +383,12 @@ In the Willowbrook scene:
 
 > **Warning:** This step is essential. Without `y_sort_enabled` on the `Objects` TileMapLayer itself, the individual tiles within the layer won't sort against the player. The entire layer renders as a single block, causing the player to appear always in front of or always behind all objects. If your trees and buildings are sorting incorrectly, this is the first thing to check.
 
-Now set the Y Sort Origin for the Objects layer so tiles sort by their bottom edge:
-1. With `Objects` still selected, find **Y Sort Origin** in the Inspector and set it to `16` (the tile height in pixels). This makes tiles sort based on their bottom edge rather than their top-left corner, which looks correct for trees, rocks, and buildings.
+Now let's check **Y Sort Origin** so tiles and the player compare matching vertical anchor points:
+- In Godot 4, each tile in a `TileMapLayer` is positioned at its **center** (`8` pixels down from the top of a 16×16 tile), **not** its top-left corner (`0`). `TileMapLayer.y_sort_origin` adds an integer pixel offset to that center.
+- Because `Player`'s `AnimatedSprite2D` also has `Centered` enabled at `(0, 0)`, the `Player` node's origin sits at the vertical center of the character sprite (`8` pixels above the bottom edge). Leaving `Objects` **Y Sort Origin** at `0` matches both centers directly! (If you ever set `y_sort_origin = 16`, Godot would sort 16×16 tiles at `8 + 16 = 24` pixels — a full 8 pixels *below* the tile's bottom edge, making the player walk behind trees even when standing south of them.)
+- When you later add tall 16×32 objects or shift a character's sprite upward by `(0, -8)` so the node origin sits at their feet, set **Y Sort Origin** to `+8` (half a 16px tile) on those tiles or layers so both anchors meet at ground level.
 
-The AbovePlayer layer should **not** be Y-sorted with the player; it should always draw on top. Keep it outside the Y-sorted group, or set its Z-index higher.
+The `AbovePlayer` layer should **not** be Y-sorted with the player; it should always draw on top. Keep it outside `YSortGroup`.
 
 > **See:** [CanvasItem](https://docs.godotengine.org/en/stable/classes/class_canvasitem.html), covering the `y_sort_enabled` property and how it affects rendering order.
 
@@ -368,25 +399,14 @@ Willowbrook (Node2D)
 ├── Ground (TileMapLayer)
 ├── Detail (TileMapLayer)
 ├── YSortGroup (Node2D, y_sort_enabled = true)
-│   ├── Objects (TileMapLayer, y_sort_origin adjusted)
+│   ├── Objects (TileMapLayer, y_sort_enabled = true, y_sort_origin = 0)
 │   └── Player (player.tscn instance)
 └── AbovePlayer (TileMapLayer)
 ```
 
-The `YSortGroup` node sorts the Objects layer tiles and the Player by their Y positions. Ground and Detail are always below everything. AbovePlayer is always on top.
+The `YSortGroup` node sorts the `Objects` layer tiles and the `Player` by their Y positions. `Ground` and `Detail` stay below everything, and `AbovePlayer` stays on top.
 
-## Adjusting the Collision Shape
-
-We already set the collision shape values earlier in this module when we added the AnimatedSprite2D. This section explains the *reasoning* behind feet-only collision, so you understand why we chose those specific values.
-
-With animated sprites, you want the collision shape to be:
-
-- **Shorter** than the sprite, roughly the bottom third or half. This represents the player's "feet" area.
-- **Offset downward** so it aligns with the feet, not the center of the sprite.
-
-Our values (`Vector2(12, 8)` size, `Vector2(0, 4)` offset) give the player a small collision "footprint" that feels natural. The player's head and torso can overlap with objects above, but their feet are blocked by solid tiles.
-
-> **JRPG Pattern:** Almost every JRPG uses "feet-only" collision. It's why you can walk close to a table and it looks like you're standing at the table, not being blocked a full character-width away.
+> **Spiral:** Notice how this builds on Module 5's four-layer stack without changing your painted tiles: moving `Objects` and `Player` under `YSortGroup` inserts the player dynamically between layers 3 and 4 at runtime.
 
 ## Grid-Based vs Free Movement
 
@@ -406,25 +426,24 @@ Grid-based movement is elegant for tile-heavy games but requires a different arc
 
 ## Engineering Contract
 
-- **Global state:** None; player movement lives on the player scene instance.
-- **Public surface:** The player exposes predictable movement/animation state through its state machine. The player will be registered in the `"player"` group in Module 7.
-- **Invariant:** Movement input produces one deterministic velocity per frame, then `move_and_slide()` resolves collisions.
-- **Failure behavior:** Unknown or missing input actions should result in no movement, not script errors.
-- **Copy semantics:** The player scene can be instanced in multiple maps; runtime state belongs to the instance.
+- **Ownership & state:** Player movement and animation state live locally on each `Player` scene instance; there is no global player state yet.
+- **Public API:** External systems (dialogue in Module 11, battles in Module 14) control the hero exclusively through `set_disabled()`, `start_interaction()`, and `end_interaction()` rather than mutating `current_state` directly. The player joins the `"player"` group in Module 7.
+- **Invariants & failure handling:** Each `_physics_process()` tick computes one normalized velocity and resolves wall/water collisions via `move_and_slide()`. Missing animations or unbound input actions produce safe no-ops rather than crashes.
+- **Copy semantics:** `player.tscn` can be instanced into every area scene; each instance owns its own runtime state.
 
 ## Engine Gotcha
 
-`CharacterBody2D` does not move by assigning `position` directly. Set `velocity`, call `move_and_slide()`, and let Godot resolve collision against the physics world during the physics frame.
+A common `CharacterBody2D` surprise is setting `position` directly or forgetting to call `move_and_slide()`: direct `position` writes teleport right through TileMap walls, and setting `velocity` without `move_and_slide()` leaves the player frozen. Always assign `velocity` in pixels per second and let `move_and_slide()` handle `delta` and sliding inside `_physics_process()`. Also watch out for Y-sorting mismatches: if your player pops behind a 16×16 tree even when standing south of it, check that `Objects.y_sort_origin` matches the player's sprite origin (`0` for centered sprites) and that `Objects` itself has `y_sort_enabled = true`.
 
 ## What We've Learned
 
-- **Sprite sheets** contain all animation frames. **AnimatedSprite2D** plays frame-based animations from a **SpriteFrames** resource.
-- A **state machine** organizes player behavior into discrete states (IDLE, WALK, INTERACT, DISABLED), preventing conflicting behavior.
-- The **enum + match** pattern is a clean way to implement a simple state machine.
-- **Public methods** (`set_disabled`, `start_interaction`) give other systems controlled access to the state machine.
-- **Y-sorting** creates correct depth ordering, where lower objects appear in front.
-- **Feet-only collision** (small, low CollisionShape2D) feels natural in top-down JRPGs.
-- **Free movement** is smoother and simpler than grid-based; Crystal Saga uses free movement.
+- **Sprite sheets** contain animation frames; **AnimatedSprite2D** plays named sequences from a **SpriteFrames** resource.
+- A **state machine** organizes player behavior into discrete states (`IDLE`, `WALK`, `INTERACT`, `DISABLED`), preventing conflicting boolean flags.
+- The **enum + match** pattern fits small actor state machines cleanly, while **public methods** (`set_disabled`, `start_interaction`, `end_interaction`) expose safe external hooks.
+- Continuous directional input (`Input.get_axis()`) pairs with `_physics_process()`, whereas discrete one-shot actions belong in `_unhandled_input()`.
+- **Y-sorting** draws children of `YSortGroup` by Y coordinate (requires `y_sort_enabled = true` on `Objects` too, matching `z_index = 0`, and aligned center/feet origins).
+- **Feet-only collision** (`Vector2(12, 8)` at `Vector2(0, 4)`) lets the player's upper body overlap naturally with objects above them.
+- **Free movement** is smoother and simpler than grid-based movement; Crystal Saga uses free movement.
 - **Facing direction** persists so idle animations face the last movement direction.
 
 ## What You Should See

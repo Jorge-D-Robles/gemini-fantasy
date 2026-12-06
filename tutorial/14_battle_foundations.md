@@ -22,6 +22,13 @@ An enum-based `match` block for 7+ states becomes a single massive function that
 
 ### The Node-Based Pattern
 
+A senior engineer coming from Python or Go might ask: why use SceneTree child **Nodes** for states instead of plain `RefCounted` strategy objects? In Godot, making each state a `Node` buys you four engine superpowers for free:
+
+- **Automatic lifecycle cleanup:** When the `Battle` scene is freed after combat, every child state node is freed with it.
+- **Engine access:** Each state can call `get_tree()`, `create_tween()`, and `get_viewport()` directly without plumbing scene references everywhere.
+- **Inspector tuning:** Later, you can add `@export` delays or animation curves to individual state nodes and tweak them in the editor.
+- **Visual debugging:** During combat, you can inspect the **Remote** Scene Tree to see the state machine and its states live.
+
 Each state is a **Node** with three methods (`enter`, `process`, `exit`), plus a reference to the battle manager. Save this as `res://systems/battle/battle_state.gd`:
 
 ```gdscript
@@ -84,8 +91,11 @@ func transition_to(new_state_name: String, context: Dictionary = {}) -> void:
         current_state.exit()
 
     current_state = new_state
-    current_state.enter(context)
+    # Emit before enter() because states like TurnStart may synchronously
+    # trigger another transition inside enter(); emitting afterward would
+    # fire state_changed signals in reverse nested order.
     state_changed.emit(old_name, new_state_name)
+    current_state.enter(context)
 
 
 func _process(delta: float) -> void:
@@ -95,25 +105,22 @@ func _process(delta: float) -> void:
 
 Save these as `res://systems/battle/battle_state.gd` and `res://systems/battle/battle_state_machine.gd`.
 
-> **Spiral:** Compare this to Module 6's enum state machine. The enum approach uses `match` in `_physics_process` to route to different functions. The node approach uses polymorphism: each state is a separate Node, and the machine just calls `enter()`/`process()`/`exit()` on whichever one is current. Same pattern, different scale.
+> **Spiral:** Compare this to Module 6's enum state machine. The enum approach uses `match` in `_physics_process` to route to different functions. The node approach uses polymorphism: each state is a separate Node, and the machine just calls `enter()`/`process()`/`exit()` on whichever one is current. Notice also that `transition_to()` emits `state_changed` *before* calling `enter()`: if a state transitions synchronously inside `enter()` (as `TurnStart` does), emitting beforehand guarantees listeners observe transitions in chronological order rather than reverse stack order.
 
 ```mermaid
 graph TD
     Intro["Intro\nbrief pause"]
-    Queue["TurnStart\nbuild speed-sorted queue"]
-    Next["Pop next alive battler"]
+    TurnStart["TurnStart\nrebuild queue if empty;\npop next alive battler"]
     Player{"Player controlled?"}
     Choice["PlayerChoice\nwait for command"]
     Enemy["ActionExecute\nenemy_turn"]
     Execute["ActionExecute\nresolve command"]
     Result{"Battle over?"}
-    More{"Queue empty?"}
     Victory["Victory"]
     Defeat["Defeat"]
 
-    Intro --> Queue
-    Queue --> Next
-    Next --> Player
+    Intro --> TurnStart
+    TurnStart --> Player
     Player -->|yes| Choice
     Player -->|no| Enemy
     Choice --> Execute
@@ -121,11 +128,9 @@ graph TD
     Execute --> Result
     Result -->|all enemies dead| Victory
     Result -->|all party dead| Defeat
-    Result -->|no| More
-    More -->|no| Next
-    More -->|yes| Queue
+    Result -->|combat continues| TurnStart
 
-    style Queue fill:#3498db,color:#fff
+    style TurnStart fill:#3498db,color:#fff
     style Choice fill:#2ecc71,color:#fff
     style Enemy fill:#e67e22,color:#fff
     style Victory fill:#2ecc71,color:#fff
@@ -134,9 +139,9 @@ graph TD
 
 ## BattlerData: Who's Fighting
 
-Characters in an RPG exist in two contexts: their permanent identity (name, base stats, level) and their temporary battle state (current HP this fight, a defense buff that wears off next turn). In Final Fantasy, Cloud's base stats live on his character sheet, but when he uses Defend, the temporary defense boost only lasts until his next turn. We need a wrapper that holds both: the permanent data from CharacterData and the temporary state that exists only during one battle.
+Characters in an RPG exist in two contexts: their permanent identity (name, base stats, level) and their temporary battle state (current HP this fight, a defense buff that wears off next turn). In Final Fantasy, Cloud's base stats live on his character sheet, but when he uses Defend, the temporary defense boost only lasts until his next turn. We need a `BattlerData` Resource that wraps both: the persistent `CharacterData` and the mutable runtime stats that exist only during a single fight.
 
-We need a Resource to represent someone in battle, combining their base stats with runtime battle state.
+> **Spiral:** Remember from Module 9 that `CharacterData` is a saved `.tres` Resource holding `current_hp`, `current_mp`, and `current_xp`. Wrapping it inside `BattlerData` keeps per-battle modifiers (like `defense_boost`) from polluting the character sheet.
 
 ```mermaid
 graph TD
@@ -199,16 +204,20 @@ func is_alive() -> bool:
 
 
 func take_damage(amount: int) -> int:
-    var actual_damage: int = max(1, amount)
-    current_hp = max(0, current_hp - actual_damage)
+    var actual_damage: int = maxi(1, amount)
+    current_hp = maxi(0, current_hp - actual_damage)
     return actual_damage
 
 
 func heal(amount: int) -> int:
-    var old_hp := current_hp
-    current_hp = min(current_hp + amount, character_data.max_hp)
+    var old_hp: int = current_hp
+    current_hp = mini(current_hp + amount, character_data.max_hp)
     return current_hp - old_hp  # Actual amount healed
 ```
+
+Notice we use `maxi()` and `mini()` instead of `max()` and `min()`. In GDScript, `max()` and `min()` are variadic `@GlobalScope` functions that return `Variant`, whereas `maxi()` and `mini()` are strictly typed `int -> int`, avoiding implicit `Variant` conversions.
+
+> **Note:** `initialize_from_character()` treats `0` as "not initialized yet" and starts the battler at `max_hp`. That works cleanly for a single-hero battle (where `0` HP means defeat), though in a multi-member party (Module 21 onward) you would use a `-1` sentinel on `CharacterData` if you wanted knocked-out party members at `0` HP to stay fainted across fights.
 
 ## The Battle Scene
 
@@ -239,18 +248,18 @@ Battle (Node2D)
     └── Defeat (BattleState)
 ```
 
-Position the Marker2D nodes to create the classic JRPG battle layout. In the Inspector, set the `position` property for each:
+Position the Marker2D nodes inside our `640x360` viewport to create the classic JRPG battle layout. In the Inspector, set the `position` property for each:
 
 | Node | Position | Role |
 |------|----------|------|
-| PartySlot0 | (240, 60) | Top party member |
-| PartySlot1 | (240, 120) | Middle party member |
-| PartySlot2 | (240, 180) | Bottom party member |
-| EnemySlot0 | (80, 60) | Top enemy |
-| EnemySlot1 | (80, 120) | Middle enemy |
-| EnemySlot2 | (80, 180) | Bottom enemy |
+| PartySlot0 | (480, 90) | Top party member |
+| PartySlot1 | (480, 160) | Middle party member |
+| PartySlot2 | (480, 230) | Bottom party member |
+| EnemySlot0 | (160, 90) | Top enemy |
+| EnemySlot1 | (160, 160) | Middle enemy |
+| EnemySlot2 | (160, 230) | Bottom enemy |
 
-Party on the right, enemies on the left, with space in the center for action animations.
+Party on the right, enemies on the left, with generous space in the center for attack slides and room along the bottom (`y = 250` to `360`) for the battle menu we'll add in Module 15.
 
 For the background, add the `ColorRect` node first. Set its color to a dark blue-grey (e.g., `Color(0.15, 0.15, 0.25)`) and set its Layout to **Full Rect** (select the node, then in the toolbar use Layout → Full Rect).
 
@@ -284,7 +293,7 @@ func setup(data: BattlerData) -> void:
         _sprite.texture = preload("res://icon.svg")
 ```
 
-> **Important:** Battler sprites will be invisible until you set the `portrait` property on your CharacterData resources. For testing, open `res://data/characters/aiden.tres` in the Inspector and drag `res://icon.svg` into the `portrait` field. For enemies created in code, set `char_data.portrait = preload("res://icon.svg")` in the test battle setup. The fallback code above handles this automatically.
+> **Note:** Battler sprites will be invisible until you set the `portrait` property on your CharacterData resources. For testing, open `res://data/characters/aiden.tres` in the Inspector and drag `res://icon.svg` into the `portrait` field. For enemies created in code, `BattlerSprite.setup()` falls back to `res://icon.svg` automatically when `portrait` is empty.
 
 ## The BattleManager
 
@@ -318,13 +327,7 @@ func _ready() -> void:
     # Pass a reference to this manager into every state
     for state in _state_machine.states.values():
         state.battle_manager = self
-    # Don't start the state machine here. Wait for initialize_battle()
-    # to populate party and enemies first.
-    #
-    # NOTE: Child nodes' _ready() runs BEFORE the parent's _ready().
-    # That means each state's _ready() has already fired by this point,
-    # so battle_manager was null during their _ready(). Never access
-    # battle_manager in a state's _ready(). Use enter() instead.
+    # Wait for initialize_battle() to populate party and enemies first.
 
 
 func initialize_battle(party_data: Array[BattlerData], enemy_data: Array[BattlerData]) -> void:
@@ -360,6 +363,11 @@ func _spawn_battler_sprites(battlers: Array[BattlerData], positions: Node2D) -> 
         slots[i].add_child(sprite_node)
         sprite_node.setup(battlers[i])
 ```
+
+Two Godot lifecycle details are doing heavy lifting here:
+
+1. **Bottom-up `_ready()` order:** In Godot, child nodes run `_ready()` *before* their parent (`_enter_tree()` runs top-down, `_ready()` runs bottom-up). Because `BattleManager._ready()` injects `state.battle_manager = self`, each state's own `_ready()` ran while `battle_manager` was still `null`. Never read `battle_manager` inside a state's `_ready()`; wait until `enter()`.
+2. **Two-phase initialization:** `SceneManager` instantiates `battle.tscn` before passing the encounter roster, so `_ready()` wires dependencies and waits for `initialize_battle()` to start the state machine.
 
 Turn order is what makes the Speed stat matter. In Dragon Quest, faster characters act first, which means a healer with high speed can save a dying ally before the enemy lands the killing blow. A slow but powerful warrior might deal massive damage but always acts last, creating the risk that the enemy attacks first. This single mechanic, who goes when, turns a stat number into a tactical consideration.
 
@@ -404,14 +412,24 @@ func is_enemy_alive() -> bool:
 
 
 func get_alive_enemies() -> Array[BattlerData]:
-    return enemies.filter(func(b: BattlerData) -> bool: return b.is_alive())
+    var alive: Array[BattlerData] = []
+    for b in enemies:
+        if b.is_alive():
+            alive.append(b)
+    return alive
 
 
 func get_alive_party() -> Array[BattlerData]:
-    return party.filter(func(b: BattlerData) -> bool: return b.is_alive())
+    var alive: Array[BattlerData] = []
+    for b in party:
+        if b.is_alive():
+            alive.append(b)
+    return alive
 ```
 
-The queue is built once at the start of a round, but `get_next_battler()` checks `is_alive()` again when popping. That second check matters: if an enemy is defeated earlier in the same round, its old queued turn is skipped instead of letting it attack after death.
+The queue is built once at the start of a round, and `get_next_battler()` checks `is_alive()` again when popping. That second check matters: if an enemy is defeated earlier in the same round, its old queued turn is skipped instead of letting it attack after death.
+
+> **Warning:** You might be tempted to write `return enemies.filter(func(b): return b.is_alive())`. In GDScript, `Array.filter()` returns an **untyped** `Array` (`Array[Variant]`), and Godot refuses to return or assign an untyped `Array` into an `Array[BattlerData]` signature without `assign()`. Building a typed array with a loop (or `alive.assign(enemies.filter(...))`) avoids a runtime type crash.
 
 ## Implementing the Battle States
 
@@ -438,6 +456,8 @@ func enter(_context: Dictionary = {}) -> void:
     # In a full game, play a swipe animation or battle start effect
     # For now, just wait briefly and proceed
     await get_tree().create_timer(0.5).timeout
+    if not is_inside_tree():
+        return
     battle_manager.transition_to_state("TurnStart")
 ```
 
@@ -447,11 +467,12 @@ Save as `res://systems/battle/states/turn_start_state.gd`:
 
 ```gdscript
 extends BattleState
-## Builds the turn queue and starts processing turns.
+## Builds the turn queue when empty and pops the next alive battler.
 
 
 func enter(_context: Dictionary = {}) -> void:
-    battle_manager.build_turn_queue()
+    if battle_manager.turn_queue.is_empty():
+        battle_manager.build_turn_queue()
     _process_next_turn()
 
 
@@ -459,9 +480,11 @@ func _process_next_turn() -> void:
     var battler := battle_manager.get_next_battler()
 
     if battler == null:
-        # All turns exhausted, start a new round
-        battle_manager.transition_to_state("TurnStart")
-        return
+        # Remaining queued battlers were defeated mid-round; start a fresh round
+        battle_manager.build_turn_queue()
+        battler = battle_manager.get_next_battler()
+        if battler == null:
+            return
 
     battle_manager.current_battler = battler
 
@@ -496,6 +519,8 @@ func enter(context: Dictionary = {}) -> void:
     # For now, auto-attack the first enemy as a placeholder.
     print(_active_battler.character_data.display_name + "'s turn! (auto-attacking)")
     await get_tree().create_timer(0.3).timeout
+    if not is_inside_tree():
+        return
 
     var targets := battle_manager.get_alive_enemies()
     if targets.is_empty():
@@ -532,14 +557,15 @@ func enter(context: Dictionary = {}) -> void:
 
     # Brief pause for the action to feel impactful
     await get_tree().create_timer(0.5).timeout
+    if not is_inside_tree():
+        return
 
     battle_manager.transition_to_state("CheckResult")
 
 
 func _execute_attack(attacker: BattlerData, target: BattlerData) -> void:
-    var damage: int = max(1, attacker.current_attack - target.get_effective_defense())
-    damage += randi_range(-2, 2)  # Small random variance
-    damage = max(1, damage)
+    var raw: int = attacker.current_attack - target.get_effective_defense()
+    var damage: int = maxi(1, raw + randi_range(-2, 2))
 
     var actual := target.take_damage(damage)
     battle_manager.action_executed.emit(attacker, target, actual)
@@ -572,30 +598,8 @@ func enter(_context: Dictionary = {}) -> void:
     elif not battle_manager.is_party_alive():
         battle_manager.transition_to_state("Defeat")
     else:
-        # More turns to process, go back to TurnStart
-        # The TurnStart state will get the next battler from the queue
-        _process_next_in_queue()
-
-
-func _process_next_in_queue() -> void:
-    var battler := battle_manager.get_next_battler()
-
-    if battler == null:
-        # Round over, start a new round
+        # More turns (or a fresh round) remain; TurnStart handles both
         battle_manager.transition_to_state("TurnStart")
-        return
-
-    battle_manager.current_battler = battler
-    battler.defense_boost = 0
-    battle_manager.turn_started.emit(battler)
-
-    if battler.is_player_controlled:
-        battle_manager.transition_to_state("PlayerChoice", {battler = battler})
-    else:
-        battle_manager.transition_to_state("ActionExecute", {
-            battler = battler,
-            action = "enemy_turn",
-        })
 ```
 
 ### Victory and Defeat States
@@ -613,6 +617,8 @@ func enter(_context: Dictionary = {}) -> void:
     battle_manager.battle_won.emit()
     # Module 18 will add XP, gold, and item drops here
     await get_tree().create_timer(2.0).timeout
+    if not is_inside_tree():
+        return
     # Return to overworld (Module 18 will handle this properly)
 ```
 
@@ -629,7 +635,15 @@ func enter(_context: Dictionary = {}) -> void:
     battle_manager.battle_lost.emit()
     # Module 18 will add the game over screen
     await get_tree().create_timer(2.0).timeout
+    if not is_inside_tree():
+        return
 ```
+
+Notice three things working together across these seven states:
+
+- **Single queue owner:** `TurnStart` checks `if battle_manager.turn_queue.is_empty()`, so `CheckResult` always transitions cleanly back to `"TurnStart"` for both the next battler in the current round and the start of the next round.
+- **Victory checked before defeat:** `CheckResult` checks `not battle_manager.is_enemy_alive()` first so a mutual knockout counts as a player victory rather than a wipe.
+- **Coroutine tree guards:** `await get_tree().create_timer(...).timeout` suspends the function cooperatively while the rest of the game loop runs. If the battle scene exits before the timer fires (for example when fleeing in Module 17), checking `if not is_inside_tree(): return` stops the resumed coroutine from calling methods on a freed battle tree.
 
 ## Transitioning to Battle
 
@@ -663,13 +677,14 @@ func start_battle(encounter_data: Dictionary) -> void:
     get_tree().change_scene_to_file("res://scenes/battle/battle.tscn")
     await get_tree().scene_changed
 
-    # Initialize the battle with encounter data
+    # Initialize the battle with encounter data (convert untyped literals via assign)
     var battle_scene := get_tree().current_scene
     if battle_scene.has_method("initialize_battle"):
-        battle_scene.initialize_battle(
-            encounter_data.get("party", []),
-            encounter_data.get("enemies", []),
-        )
+        var party_battlers: Array[BattlerData] = []
+        party_battlers.assign(encounter_data.get("party", []))
+        var enemy_battlers: Array[BattlerData] = []
+        enemy_battlers.assign(encounter_data.get("enemies", []))
+        battle_scene.initialize_battle(party_battlers, enemy_battlers)
 
     _anim_player.play("fade_in")
     await _anim_player.animation_finished
@@ -678,16 +693,33 @@ func start_battle(encounter_data: Dictionary) -> void:
 
 
 func return_from_battle() -> void:
-    if _previous_scene_path.is_empty():
+    if _is_transitioning or _previous_scene_path.is_empty():
         return
 
-    change_scene(_previous_scene_path, "default")
-    # After scene loads, restore player position
-    await transition_finished
+    _is_transitioning = true
+    transition_started.emit()
+    _anim_player.play("fade_out")
+    await _anim_player.animation_finished
+
+    get_tree().change_scene_to_file(_previous_scene_path)
+    await get_tree().scene_changed
+
+    # Restore position BEFORE fade_in so the player does not visibly appear
+    # at the default spawn point and teleport once the fade finishes.
     var player := get_tree().get_first_node_in_group("player")
     if player:
         player.global_position = _previous_player_position
+        var camera := player.get_node_or_null("Camera2D") as Camera2D
+        if camera:
+            camera.reset_smoothing()
+
+    _anim_player.play("fade_in")
+    await _anim_player.animation_finished
+    _is_transitioning = false
+    transition_finished.emit()
 ```
+
+Notice why `return_from_battle()` performs its own `fade_out` / `scene_changed` / `fade_in` sequence instead of calling `change_scene(_previous_scene_path, "default")`: `change_scene()` emits `transition_finished` *after* `fade_in` completes, so restoring `player.global_position` after `transition_finished` would make the player pop in at `"default"` and visibly teleport across the map. Calling `camera.reset_smoothing()` also snaps the smoothed `Camera2D` immediately instead of gliding from the spawn point.
 
 ## Testing the Battle
 
@@ -717,9 +749,11 @@ func _start_test_battle() -> void:
     enemy_data.character_data = enemy_char
     enemy_data.is_player_controlled = false
 
+    var party_list: Array[BattlerData] = [hero_data]
+    var enemy_list: Array[BattlerData] = [enemy_data]
     SceneManager.start_battle({
-        party = [hero_data],
-        enemies = [enemy_data],
+        party = party_list,
+        enemies = enemy_list,
     })
 ```
 
@@ -742,8 +776,7 @@ Here's the complete state flow visualized:
     ↓
     ├── All enemies dead → [VICTORY]
     ├── All party dead → [DEFEAT]
-    └── More turns → next battler in queue (PlayerChoice or ActionExecute)
-         └── Queue empty → back to [TURN_START] for new round
+    └── More turns or queue empty → back to [TURN_START] (pops next, or rebuilds queue if empty)
 ```
 
 Each state is isolated. Adding new actions (magic, items, defend) means adding branches in `PlayerChoice` and `ActionExecute`, not restructuring the entire flow.
@@ -754,11 +787,13 @@ Each state is isolated. Adding new actions (magic, items, defend) means adding b
 
 > **See:** [Array.sort_custom()](https://docs.godotengine.org/en/stable/classes/class_array.html#class-array-method-sort-custom): custom sorting with a callable. Used for speed-based turn ordering.
 
-**Autoload reference card** (unchanged from Module 12; no new autoloads this module):
+## Autoload Reference Card
+
+No new autoloads this module (`SceneManager` was extended with `start_battle()` and `return_from_battle()`):
 
 | Autoload | Module | Purpose |
 |----------|--------|---------|
-| SceneManager | 7 | Scene transitions with fade effects |
+| SceneManager | 7 (extended 14) | Scene transitions, battle entry and return |
 | InventoryManager | 12 | Item storage, add/remove, signals |
 
 > **Note:** BattleManager is NOT an autoload. It is the root script of `battle.tscn` and only exists during battles. The SceneManager loads the battle scene and calls `initialize_battle()` on it.
@@ -767,13 +802,11 @@ Each state is isolated. Adding new actions (magic, items, defend) means adding b
 
 We've now seen two kinds of state management in Crystal Saga. They solve different problems, and knowing which one to reach for will save you from architectural headaches as your game grows.
 
-**State Machine** (mutually exclusive states): Only one state is active at a time. Transitioning from PLAYER_CHOICE to ACTION_EXECUTE *replaces* the active state. The battle system uses this because you're always in exactly one phase of combat.
+**State Machine** (mutually exclusive states): Only one state is active at a time. Transitioning from `PlayerChoice` to `ActionExecute` *replaces* the active state. The battle system uses this because combat is always in exactly one phase.
 
-**State Stack** (layered states): Multiple states can be active simultaneously, stacked on top of each other. Menus are the classic JRPG example: the game world stays loaded, the tree is paused, and a UI layer sits on top until the player closes it.
+**State Stack** (layered states): Multiple states stay active simultaneously, stacked on top of each other. Menus (like opening the inventory or pause overlay) are the classic JRPG example: the overworld stays loaded underneath, the tree pauses, and a UI layer sits on top until the player closes it and resumes.
 
-That is **not** what Crystal Saga's battle flow is doing right now. `SceneManager.start_battle()` stores the previous scene path and player position, changes to the battle scene, and `return_from_battle()` reconstructs the overworld scene afterward. The previous scene is destroyed and later rebuilt; it is not preserved underneath battle.
-
-The same pattern applies to menus: opening the inventory pushes a new layer on top of the game. The game world is still there, just paused. Closing the menu pops the layer and the game resumes.
+That overlay model is **not** what Crystal Saga's battle flow is doing right now. `SceneManager.start_battle()` stores the previous scene path and player position, changes to the battle scene, and `return_from_battle()` reconstructs the overworld scene afterward. The overworld is freed and later rebuilt; it is not preserved underneath battle.
 
 | Pattern | Active States | Example | When to Use |
 |---------|--------------|---------|-------------|
@@ -784,15 +817,11 @@ The rule of thumb: if the previous state should be *destroyed* when you leave it
 
 ## Engineering Contract
 
-- **Global state:** BattleManager is scene-local, not an autoload.
-- **Public surface:** `initialize_battle()`, `transition_to_state()`, battle result signals, and read-only battle data used by states.
-- **Invariant:** States transition through the BattleManager facade and do not reach into private `_state_machine` ownership.
-- **Failure behavior:** Unknown state names log an error and leave the current state unchanged.
-- **Copy semantics:** `BattlerData` is runtime battle state; persistent CharacterData is synced only at defined battle boundaries.
+`BattleManager` is scene-local (not an autoload) and acts as the public facade for combat (`initialize_battle()`, `transition_to_state()`, battle lifecycle signals, and read-only queries used by states). States transition exclusively through `battle_manager.transition_to_state()` rather than reaching into `_state_machine` directly, and unknown state names log an error while leaving `current_state` unchanged. `BattlerData` holds transient per-battle state only; persistent `CharacterData` is synced strictly at battle boundaries.
 
 ## Engine Gotcha
 
-Node-based state machines are ordinary scene trees. Child state names are string keys, so renaming a state node without updating transition calls breaks runtime flow.
+**Child `_ready()` runs before parent `_ready()`:** Because Godot initializes trees bottom-up, each `BattleState` node's `_ready()` fires before `BattleManager._ready()` assigns `state.battle_manager = self`. Any state reading `battle_manager` in `_ready()` crashes with a null reference; read it in `enter()` instead, and remember that renaming a state node in the scene tree changes its string key in `states`.
 
 ## What We've Learned
 

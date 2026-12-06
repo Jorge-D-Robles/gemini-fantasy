@@ -63,9 +63,15 @@ func load_flags(data: Dictionary) -> void:
     _flags = data.duplicate()
 ```
 
-Register as autoload `GameManager`.
+Register as autoload `GameManager` (**Project → Project Settings → Globals → Autoload**).
 
-`make_world_flag()` builds namespaced flag keys like `world.whisperwood.pendant_chest.opened`. You won't call it yet. Module 22's save system uses these keys to remember which chests and other world objects the player has already touched, and that's where the helper first gets used.
+Let's unpack a few deliberate details in this 40-line store:
+
+- **Idempotent emit guard:** `set_flag()` compares `old_value != value` before emitting `flag_changed`. Setting an already-true flag to `true` won't spam listeners with redundant events.
+- **`get_flag()` vs. `has_flag()`:** Both return `_flags.get(flag_name, false)` (treating an unset key as `false`). Having both lets call sites read naturally: `if GameManager.has_flag("pendant_found"):` for boolean conditions, or `GameManager.get_flag("door_unlocked")` when you want a getter/setter pair.
+- **Namespaced world keys:** `make_world_flag()` builds keys like `world.whisperwood.pendant_chest.opened`. You won't call it yet, but Module 22's save system uses these keys to remember which chests and one-shot world objects the player has already opened.
+
+> **Spiral:** Just like `SceneManager` (Module 7) and `InventoryManager` (Module 12), `GameManager` is an app-scoped singleton mounted under `/root` that communicates outward through signals instead of polling.
 
 Flags are used everywhere:
 - NPCs check flags to choose dialogue
@@ -101,11 +107,15 @@ enum QuestState { NOT_STARTED, ACTIVE, COMPLETE, TURNED_IN }
 @export var completion_flag: String = ""  # Flag set when quest is turned in
 ```
 
+Notice what is *not* on `QuestData`: there is no `var current_state: QuestState` field. Keeping lifecycle state out of the `.tres` resource means `QuestData` stays an immutable configuration asset, while `QuestManager` owns which quests are active, completed, or turned in.
+
+> **Spiral:** Remember from Module 9 that Resources loaded with `load()` are shared by reference. Unlike `CharacterData` (which carries mutable runtime stats like `current_hp`), keeping `QuestData` read-only makes it safe to share across UI, dialogue, and save/load without accidental mutations.
+
 ## QuestManager Autoload
 
-Save as `res://autoloads/quest_manager.gd` and register as autoload `QuestManager` (Project -> Project Settings -> Autoload tab -> add the script path, name it `QuestManager`).
+Save as `res://autoloads/quest_manager.gd` and register as autoload `QuestManager` (**Project → Project Settings → Globals → Autoload** → add the script path, name it `QuestManager`).
 
-Order matters here. Godot starts autoloads top to bottom, and `QuestManager._ready()` connects to `GameManager.flag_changed`, so GameManager has to come first in the list. Put it above QuestManager.
+Order matters here. Godot runs autoload `_ready()` callbacks top to bottom in the Autoload list, and `QuestManager._ready()` immediately connects to `GameManager.flag_changed`. Put `GameManager` above `QuestManager` in the list so `GameManager` is guaranteed to exist before `QuestManager._ready()` runs. (In Module 21, `QuestManager` will also call `PartyManager`, but only inside `turn_in_quest_by_id()` at call time rather than in `_ready()`, keeping the startup dependency graph acyclic.)
 
 ```gdscript
 extends Node
@@ -223,7 +233,12 @@ func _is_quest_done(quest_id: String) -> bool:
     return _turned_in_quests.any(func(q: QuestData) -> bool: return q.id == quest_id)
 ```
 
-Notice what `turn_in_quest()` does **not** do yet: it does not award quest XP. That is intentional. Module 20 happens before PartyManager exists, so this version stays self-contained and safe to paste into the project at this point in the series. In Module 21, once the party roster exists, we'll revisit `turn_in_quest()` and route quest XP through the same leveling helper battles already use.
+Notice a few Godot and GDScript patterns working together here:
+
+- **Two-pass completion in `_on_flag_changed()`:** Modifying `_active_quests` while iterating over it would skip entries or corrupt iteration. Collecting matches into `newly_completed` first and moving them in a second loop keeps the transition safe.
+- **Inline lambdas with `.any()`:** `_active_quests.any(func(q: QuestData) -> bool: return q.id == quest_id)` checks whether any element satisfies a predicate without a manual loop.
+- **Separate completion vs. turn-in:** Completing all objectives moves a quest to `_completed_quests` and emits `quest_completed`, while `turn_in_quest_by_id()` is a separate guarded step that grants rewards only from `_completed_quests` before moving the quest to `_turned_in_quests`.
+- **Staged quest XP:** `turn_in_quest_by_id()` does **not** award `quest.xp_reward` yet. Module 20 comes before `PartyManager` exists, so this version stays self-contained and safe to run right now. In Module 21, once the party roster exists, we'll revisit this function and route quest XP through the same leveling helper battles already use.
 
 ```mermaid
 stateDiagram-v2
@@ -283,7 +298,7 @@ Keep these quest-facing IDs aligned with the Module 9 registry: Elder Maren is `
 
 The quest objectives rely on flags being set when things happen. Here's where to add flag-setting calls:
 
-**In `res://scenes/willowbrook/willowbrook.gd`** (the elder NPC interaction):
+**In `res://scenes/willowbrook/willowbrook.gd`** (the elder NPC interaction; `_make_lines()` is added in the Reactive Dialogue section below):
 ```gdscript
 # Elder Maren was created in Module 10 with npc_data.id = "elder_maren".
 # Talking to her starts the main quest and sets its first objective flag.
@@ -301,17 +316,23 @@ func _get_elder_dialogue() -> Array[DialogueLine]:
 ```
 
 **In `res://scenes/whisperwood/whisperwood.gd`** (scene entry):
+
+Module 7 built `whisperwood.tscn` without a scene script. Create `res://scenes/whisperwood/whisperwood.gd`, attach it to the `Whisperwood` root node, and mark the area visited in `_ready()` (we'll wire the pendant chest into this same script in the next section):
+
 ```gdscript
+extends Node2D
+## Whisperwood Forest overworld area.
+
+
 func _ready() -> void:
     GameManager.set_flag("reached_whisperwood")
-    # ... existing setup code ...
 ```
 
-**In `res://scenes/crystal_cavern/crystal_cavern.gd`** (scene entry):
+**In `res://scenes/crystal_cavern/crystal_cavern.gd`** (scene entry, adding to your Module 17 script):
 ```gdscript
 func _ready() -> void:
     GameManager.set_flag("entered_crystal_cavern")
-    # ... existing setup code ...
+    # ... existing encounter system connection ...
 ```
 
 The `boss_defeated` flag is set in Module 25's ending trigger. The `talked_to_fynn` flag is set in the reactive dialogue below.
@@ -331,19 +352,21 @@ Whisperwood
     └── PendantChest (TreasureChest)
 ```
 
-3. Set `PendantChest.chest_id = "pendant_chest"` and set its `item` export to `pendant.tres` in the Inspector. (Module 22 adds a `scene_key` export to the chest; you will set it to `"whisperwood"` there.)
-4. In `whisperwood.gd`, connect to the chest's `opened` signal to set the flag:
+3. Set `PendantChest.chest_id = "pendant_chest"` and set its `item` export to `pendant.tres` in the Inspector. (Module 22 adds a `scene_key` export and `GameManager` persistence so opened chests stay open across scene reloads; until then, avoid looting the chest twice in one run.)
+4. Update `res://scenes/whisperwood/whisperwood.gd` to connect the chest's `opened` signal:
 
 ```gdscript
+extends Node2D
+## Whisperwood Forest overworld area.
+
 @onready var _pendant_chest: StaticBody2D = $YSortGroup/PendantChest
 
 
 func _ready() -> void:
     GameManager.set_flag("reached_whisperwood")
     _pendant_chest.opened.connect(_on_pendant_chest_opened)
-```
 
-```gdscript
+
 func _on_pendant_chest_opened() -> void:
     GameManager.set_flag("pendant_found")
 ```
@@ -386,18 +409,26 @@ graph TD
     style First fill:#3498db,color:#fff
 ```
 
-Add the following to `res://scenes/willowbrook/willowbrook.gd`. Then update your existing `_on_npc_interacted()` handler to call this function instead of reading `npc.npc_data.dialogue` directly:
+Now update `res://scenes/willowbrook/willowbrook.gd`. In Module 11, `_on_npc_interacted()` guarded dialogue behind `if npc.npc_data and not npc.npc_data.dialogue.is_empty():`. Replace that entire check with a call to `_get_dialogue_for_npc(npc)` so NPCs whose `.tres` `dialogue` array is empty (including story NPCs and Module 21's recruitable companion) still run dynamic dialogue, and return before freezing the player if `lines` is empty:
 
 ```gdscript
-# In _on_npc_interacted(), replace:
-#   _dialogue_box.start_dialogue(npc.npc_data.dialogue)
-# with:
-#   var lines := _get_dialogue_for_npc(npc)
-#   _dialogue_box.start_dialogue(lines)
-#   if npc.npc_data.id == "fynn" and GameManager.has_flag("pendant_found") and not GameManager.has_flag("pendant_returned"):
-#       _dialogue_box.dialogue_finished.connect(_on_fynn_turn_in_dialogue_finished, CONNECT_ONE_SHOT)
+func _on_npc_interacted(npc: NPC) -> void:
+    var lines := _get_dialogue_for_npc(npc)
+    if lines.is_empty():
+        return
+
+    var player := get_tree().get_first_node_in_group("player")
+    if player and player.has_method("start_interaction"):
+        player.start_interaction()
+
+    _dialogue_box.start_dialogue(lines)
+    if npc.npc_data and npc.npc_data.id == "fynn" and GameManager.has_flag("pendant_found") and not GameManager.has_flag("pendant_returned"):
+        _dialogue_box.dialogue_finished.connect(_on_fynn_turn_in_dialogue_finished, CONNECT_ONE_SHOT)
+
 
 func _get_dialogue_for_npc(npc: NPC) -> Array[DialogueLine]:
+    if not npc.npc_data:
+        return []
     match npc.npc_data.id:
         "elder_maren":
             return _get_elder_dialogue()
@@ -439,34 +470,43 @@ func _make_lines(speaker: String, texts: Array[String]) -> Array[DialogueLine]:
     return lines
 ```
 
+Notice the `CONNECT_ONE_SHOT` flag on `dialogue_finished.connect()`. Passing `CONNECT_ONE_SHOT` tells Godot to disconnect `_on_fynn_turn_in_dialogue_finished` automatically the moment it fires once, so talking to another NPC later won't accidentally re-run Fynn's turn-in logic. Notice also the branch order in `_get_fynn_dialogue()`: checking from most-progressed (`pendant_returned`) down to first meeting guarantees later story states aren't shadowed by earlier flags.
+
+> **Spiral:** The `lines.is_empty()` guard before `player.start_interaction()` builds on Module 10 and 11's interaction contract: if `DialogueBox.start_dialogue()` receives an empty array it returns early without emitting `dialogue_finished`, which would trap the player in `INTERACT` state.
+
 ## Quest Log UI
 
 The moment a JRPG has more than one quest, players start forgetting what they were doing. Earthbound lets you call your dad to get a hint, but most RPGs solve this with a quest journal. Even a simple log with checkable objectives prevents the frustration of wandering aimlessly because you forgot which NPC to talk to next.
 
-A simple quest log accessible from the pause menu. Create `res://ui/quest_log/quest_log.tscn`:
+Because Willowbrook, Whisperwood, and Crystal Cavern are `Node2D` world scenes with a moving `Camera2D`, a bare `PanelContainer` child would sit in world space at `(0, 0)` and scroll off-screen as soon as the player walks away. Wrap the quest log in a `CanvasLayer` (`layer = 20`, matching Module 12's `InventoryScreen`) so it stays pinned to the screen regardless of camera position.
+
+Create `res://ui/quest_log/quest_log.tscn`:
 
 ### Scene Tree
 
 ```
-QuestLog (PanelContainer)
-└── MarginContainer
-    └── VBoxContainer
-        ├── QuestList (VBoxContainer)
-        └── DetailLabel (RichTextLabel, bbcode_enabled)
+QuestLog (CanvasLayer, layer = 20)
+└── Panel (PanelContainer, centered)
+    └── MarginContainer
+        └── VBoxContainer
+            ├── QuestList (VBoxContainer)
+            └── DetailLabel (RichTextLabel, bbcode_enabled)
 ```
+
+Set `Panel`'s **Anchors Preset** to **Center** (or wrap it in a `Full Rect` `CenterContainer`) and give it a **Custom Minimum Size** such as `Vector2(420, 260)` so the list and details have room to breathe.
 
 ### Script
 
-Save as `res://ui/quest_log/quest_log.gd`:
+Save as `res://ui/quest_log/quest_log.gd` and attach to the `QuestLog` root node:
 
 ```gdscript
-extends PanelContainer
+extends CanvasLayer
 ## Displays quest objectives and current progress.
 
 var _is_open: bool = false
 
-@onready var _quest_list: VBoxContainer = $MarginContainer/VBoxContainer/QuestList
-@onready var _detail_label: RichTextLabel = $MarginContainer/VBoxContainer/DetailLabel
+@onready var _quest_list: VBoxContainer = $Panel/MarginContainer/VBoxContainer/QuestList
+@onready var _detail_label: RichTextLabel = $Panel/MarginContainer/VBoxContainer/DetailLabel
 
 
 func _ready() -> void:
@@ -496,10 +536,15 @@ func close() -> void:
 func refresh() -> void:
     for child in _quest_list.get_children():
         child.queue_free()
+    _detail_label.text = ""
 
     await get_tree().process_frame
 
     var active := QuestManager.get_active_quests()
+    if active.is_empty():
+        _detail_label.text = "No active quests."
+        return
+
     for quest in active:
         var button := Button.new()
         button.text = quest.title
@@ -523,13 +568,17 @@ func _show_detail(quest: QuestData) -> void:
     _detail_label.text = text
 ```
 
+Why does `refresh()` await `get_tree().process_frame` twice? `queue_free()` marks old buttons for deletion at the end of the current frame, so the first `await` clears them before new buttons are added (otherwise `get_child(0)` could grab a doomed button). The second `await` lets the newly added buttons enter layout before `grab_focus()` focuses the first entry, and clearing `_detail_label.text` prevents stale objectives from lingering when no quests are active.
+
 Why a check mark and a bullet instead of the obvious `[x]` and `[ ]`? This label has `bbcode_enabled` turned on, which means square brackets get read as formatting tags. Type `[x]` and Godot treats it as a tag, then quietly drops it. If you really want bracket markers, escape the opening bracket with the `[lb]` tag.
 
-After creating the scene, instance `quest_log.tscn` into each gameplay scene you currently have (`Willowbrook`, `Whisperwood`, and `CrystalCavern`) as a direct child of the scene root, alongside your other UI nodes. Leave it hidden by default. Module 25's PauseMenu will open these scene-local quest logs through `open_from_pause()`, just like it opens the inventory through Module 12's public API.
+> **Spiral:** Look at `button.pressed.connect(_show_detail.bind(quest))`. It uses the same `.bind()` pattern from Module 11's dialogue choices, attaching each `QuestData` object directly to its button callback.
+
+After creating the scene, instance `quest_log.tscn` into each gameplay scene you currently have (`Willowbrook`, `Whisperwood`, and `CrystalCavern`) as a direct child of the scene root, alongside your other UI nodes. Select each `QuestLog` instance, open the **Groups** dock next to the Inspector (formerly the **Node** tab in older 4.x releases), and add it to the `quest_logs` group. Leave it hidden by default. Module 25's `PauseMenu` will find it through that group and call `open_from_pause()`, just like it opens the inventory through Module 12's public API.
 
 This first quest log keeps the presentation simple: it only lists **active** quests. `QuestManager` still tracks completed and turned-in quests separately for reward handling, save/load, and future journal tabs, but we are not surfacing those lists in the UI yet.
 
-**Autoload reference card:**
+## Autoload Reference Card
 
 | Autoload | Module | Purpose |
 |----------|--------|---------|
@@ -544,15 +593,11 @@ This first quest log keeps the presentation simple: it only lists **active** que
 
 ## Engineering Contract
 
-- **Global state:** GameManager owns flags; QuestManager owns quest lifecycle arrays.
-- **Public surface:** `set_flag()`, `make_world_flag()`, `start_quest()`, `get_quest_state()`, and `turn_in_quest_by_id()`.
-- **Invariant:** Quest completion and quest turn-in are separate states; rewards are granted only from the completed state.
-- **Failure behavior:** Turning in an unknown, active, or already turned-in quest returns `false`.
-- **Copy semantics:** Quest list getters return defensive copies of manager arrays; QuestData Resources remain shared definitions.
+`GameManager` owns the global boolean flag dictionary, while `QuestManager` owns the active, completed, and turned-in quest arrays so `QuestData` resources remain shared read-only definitions. Callers interact through `set_flag()`, `make_world_flag()`, `start_quest()`, `get_quest_state()`, and `turn_in_quest_by_id()`. Completion and turn-in are separate states: rewards are granted only when a quest is in `_completed_quests`, and turning in an unknown, active, or already turned-in quest returns `false`. The list getters return shallow copies of the manager arrays so UI code can iterate safely without mutating manager state.
 
 ## Engine Gotcha
 
-Custom autoloads are not the same thing as engine singletons. `GameManager` and `QuestManager` are project nodes under `/root`, while `Input` and `AudioServer` are engine-provided singletons.
+Custom autoloads are not the same thing as C++ engine singletons. `GameManager` and `QuestManager` are project nodes mounted under `/root`, while `Input` and `AudioServer` are built-in engine singletons, so engine singleton lookup helpers return `false` for your own autoloads (use `get_node_or_null("/root/AutoloadName")` if you ever need a dynamic lookup). Also remember that any `Control` UI like `QuestLog` instanced directly into a `Node2D` map needs a `CanvasLayer` root, or it will stay behind at world origin `(0, 0)` when `Camera2D` moves.
 
 ## What We've Learned
 

@@ -35,7 +35,7 @@ First, define a custom input action for interaction.
 4. Press the key you want to use. **Z** is traditional for JRPGs, or use **Enter/Space**.
 5. Add a second binding for gamepad: click **+** again, choose **Joypad Button**, and select the **A/Cross** button.
 
-Now `Input.is_action_just_pressed("interact")` works for both keyboard and gamepad.
+Now `event.is_action_pressed("interact")` inside event callbacks (and `Input.is_action_just_pressed("interact")` if polling) works identically for both keyboard and gamepad.
 
 > **See:** [Input examples](https://docs.godotengine.org/en/stable/tutorials/inputs/input_examples.html), setting up and using custom input actions.
 
@@ -59,6 +59,8 @@ NPC (CharacterBody2D)
 **Why CharacterBody2D?** Even though NPCs don't move, using CharacterBody2D makes them solid. The player collides with them and can't walk through them. StaticBody2D would also work, but CharacterBody2D is more flexible if we later want NPCs to wander.
 
 ### Node Configuration
+
+**NPC (CharacterBody2D):** Add the root `NPC` node to the `npcs` group right inside `npc.tscn`: select `NPC` → open the **Groups** dock next to the Inspector (formerly the **Node** tab in older Godot 4 releases) → type `npcs` → click **Add**. That way every NPC instance you drop into a town or dungeon joins the group automatically.
 
 **Sprite (AnimatedSprite2D):** The NPC's visual. For now, if you don't have NPC sprite sheets, set up single-frame animations using the Godot icon, just like we did for the player fallback in Module 6. Create `idle_down`, `idle_up`, `idle_left`, `idle_right` animations with the icon as the single frame. You can replace these with real NPC sprites later.
 
@@ -104,10 +106,12 @@ func _ready() -> void:
 
     if npc_data:
         _apply_npc_data()
+    else:
+        push_warning("NPC '%s' has no NPCData assigned; interaction disabled." % name)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-    if not _player_in_range:
+    if not npc_data or not _player_in_range:
         return
 
     if event.is_action_pressed("interact"):
@@ -128,7 +132,7 @@ func _apply_npc_data() -> void:
 
 
 func _face_player() -> void:
-    var player := get_tree().get_first_node_in_group("player")
+    var player := get_tree().get_first_node_in_group("player") as Node2D
     if not player:
         return
 
@@ -147,6 +151,8 @@ func _direction_to_string(direction: Vector2) -> String:
 
 
 func _on_player_entered(body: Node2D) -> void:
+    if not npc_data:
+        return
     if body.is_in_group("player"):
         _player_in_range = true
         _interaction_prompt.visible = true
@@ -160,28 +166,32 @@ func _on_player_exited(body: Node2D) -> void:
 
 Here's why we made these choices:
 
-### `_unhandled_input()` vs `_input()` vs `_process()`
+### Godot's Input Pipeline & `_unhandled_input()`
 
-We use **`_unhandled_input()`** instead of checking input in `_process()`. There are three input callbacks:
+Notice we didn't poll `Input.is_action_just_pressed("interact")` inside `_process()`, and we didn't override `_input()`. Imagine playing Secret of Mana and opening the ring menu: you press Confirm to pick an item, and that same press swings your sword at the NPC standing behind you. That happens when world code reads input without respecting UI focus.
 
-Imagine you're playing Secret of Mana and you open the ring menu. You press a button to select an item, but that same press also swings your sword at the NPC behind you. That's what happens when game-world input doesn't respect UI focus. Choosing the right input callback prevents this class of bug entirely.
+Godot routes every `InputEvent` through a strict 5-stage pipeline (stopping as soon as any stage marks the event handled):
 
-| Callback | When It Runs |
-|----------|-------------|
-| `_input(event)` | Every input event, before anything else processes it |
-| `_unhandled_input(event)` | Only if no UI element or other node has consumed the event |
-| `_process()` + `Input.is_action_pressed()` | Every frame, checks current input state |
+1. **`_input(event)`** — Runs first on every node, before UI. Reserve this for global debug keys or hardware capture.
+2. **`Control._gui_input(event)`** — Gives focused or hovered UI controls first dibs on clicks and accept presses.
+3. **`_shortcut_input(event)`** — Handles keyboard/gamepad UI shortcuts.
+4. **`_unhandled_key_input(event)`** — Handles remaining key events not claimed by UI.
+5. **`_unhandled_input(event)`** — Fires for any remaining gameplay input (keyboard, gamepad, or mouse), followed finally by `CollisionObject2D._input_event()` for physics picking.
 
-`_unhandled_input()` is ideal for game-world interactions because:
-- It doesn't fire when a UI menu is consuming input
-- We can call `get_viewport().set_input_as_handled()` to prevent other nodes from also responding to the same press
-- It's event-driven (fires once on press), not polled (checked every frame)
+Within `_input()` and `_unhandled_input()`, Godot also walks the scene tree in **reverse depth-first order** (bottom-most children in the Scene dock receive the event *before* nodes higher up). That detail becomes critical in Module 11 when our dialogue UI and NPCs both listen for `interact`.
 
-### The `interacted` Signal
+`_unhandled_input()` is ideal for world interaction because:
+- UI menus and focused buttons consume events in `_gui_input()` or earlier `_unhandled_input()` nodes before the NPC ever sees them
+- Calling `get_viewport().set_input_as_handled()` stops propagation immediately so two overlapping NPCs don't both trigger on one press
+- It is event-driven (fires once on key-down, with `allow_echo = false` by default) rather than polled every frame in `_process()`
 
-The NPC emits `interacted(self)` when the player presses interact. It doesn't know or care what happens next: dialogue, a shop, a quest update. That's the responsibility of whatever system connects to this signal.
+> **See:** [Using InputEvent](https://docs.godotengine.org/en/stable/tutorials/inputs/inputevent.html), the complete diagram of Godot's input propagation order.
 
-This is the **separation of concerns** principle. The NPC knows about proximity detection and facing. The dialogue system knows about displaying text. They communicate through signals.
+### The `interacted` Signal: Triggers vs Actions
+
+Notice how `npc.gd` separates the **trigger** from the **action**: the `Area2D` zone plus `_unhandled_input()` detect *when* and *where* the player interacts, then emit `interacted(self)`. The NPC doesn't know or care *what* happens next: dialogue, a shop, an inn rest, or a quest turn-in. Whatever scene or manager connects to `interacted` owns the action, so the exact same `npc.tscn` scene powers every character in Crystal Saga.
+
+> **Spiral:** Notice "Call Down, Signal Up" from Module 3 and `Area2D` proximity detection from Module 7 working together here: `NPC` emits `interacted` upward to `Willowbrook`, which calls `player.start_interaction()` downward into Module 6's state machine.
 
 ```mermaid
 graph TD
@@ -226,9 +236,7 @@ Open `willowbrook.tscn` and instance the NPC scene four times:
 
 1. Drag `npc.tscn` into the **YSortGroup** node in the scene tree (or use Instance Child Scene with YSortGroup selected). NPCs must be inside YSortGroup alongside the Player and Objects layer so they sort correctly by Y position.
 2. Rename each instance: `Shopkeeper`, `Innkeeper`, `ElderMaren`, `Fynn`.
-3. Position them in appropriate spots: shopkeeper near a market stall, innkeeper by a house, Elder Maren near the village center, Fynn on the path.
-
-**Important:** Add each NPC instance to the `npcs` group (select the NPC → **Node** tab → **Groups** → type `npcs` → click **Add**). The scene script below uses this group to find all NPCs.
+3. Position them in appropriate spots: shopkeeper near a market stall, innkeeper by a house, Elder Maren near the village center, Fynn on the path. (Each instance automatically inherits the `npcs` group you added to `npc.tscn`.)
 
 For each NPC, create an NPCData `.tres` file in `res://data/npcs/` (create the folder first). Follow the same Inspector workflow from Module 9: right-click the folder → **New Resource** → search for `NPCData` → **Create**. Assign each to the corresponding NPC's `npc_data` export in the Inspector.
 
@@ -256,7 +264,7 @@ For each NPC, create an NPCData `.tres` file in `res://data/npcs/` (create the f
 - facing_direction: Vector2.LEFT
 - dialogue_lines: ["I lost something precious in the Whisperwood...", "A pendant, silver with a blue stone.", "If you find it, I'd be forever grateful."]
 
-> **JRPG Pattern:** Notice how the traveler's dialogue sets up a side quest. We're not implementing the quest system yet (that's Module 20), but the dialogue seeds the idea in the player's mind. Classic JRPGs do this constantly. NPCs hint at things that become important later.
+> **Note:** Notice how Wandering Fynn's dialogue sets up a side quest. We're not implementing the quest system yet (that's Module 20), but the dialogue seeds the idea in the player's mind. Classic JRPGs do this constantly: NPCs hint at things that become important later.
 
 ### Using the Player's INTERACT State
 
@@ -321,26 +329,19 @@ Both approaches are valid. We're using the Area2D approach because it's simpler 
 
 ## Engineering Contract
 
-- **Global state:** None; interaction range and prompts are local to each NPC instance.
-- **Public surface:** NPC scenes expose an interaction signal or method and carry `NPCData`.
-- **Invariant:** Only the player group can trigger interaction prompts and dialogue starts.
-- **Failure behavior:** Missing `NPCData` should disable interaction or show a safe fallback line.
-- **Copy semantics:** NPCData is shared content data; per-NPC runtime flags should not be written into the Resource.
+Each `NPC` instance owns its own proximity state, prompt visibility, and `NPCData` reference; it exposes the `interacted(npc: NPC)` signal and refuses to activate if `npc_data` is missing or a non-`"player"` body overlaps the `InteractionZone`. `NPCData` stays read-only content data shared across scenes, while scene scripts like `willowbrook.gd` decide what response runs on interaction.
 
 ## Engine Gotcha
 
-Area2D overlap signals depend on collision layers and masks. If the prompt never appears, inspect the Area2D and player collision setup before changing dialogue code.
+`Area2D` overlap signals depend on collision layers and masks, and your `Player` root node must belong to the `"player"` group. If walking up to an NPC never shows `"!"`, verify `Player` is in `"player"` (Groups dock) and check that `InteractionZone`'s Collision Mask includes the player's Collision Layer before touching any GDScript.
 
 ## What We've Learned
 
-- **Custom input actions** (`interact`) work with both keyboard and gamepad. Define them in Project Settings → Input Map.
-- The **interaction pattern**: Area2D detection zone → prompt appears → player presses interact → NPC responds via signal.
-- **`_unhandled_input()`** is the right callback for game-world interactions. It respects UI focus and can mark events as handled.
-- **`get_viewport().set_input_as_handled()`** prevents multiple nodes from responding to the same input.
-- **`@export var npc_data: NPCData`** lets each NPC instance use different data without a separate script.
-- The `interacted` signal keeps NPCs decoupled from dialogue, shops, and quests.
-- **Scene scripts** (like `willowbrook.gd`) wire NPCs to game systems. The NPC doesn't know about dialogue; the scene connects them.
-- **Triggers vs actions**: the NPC's Area2D + input detection is the *trigger* (when and where something happens). The response (dialogue, shop, quest update) is the *action* (what happens). This separation is deliberate; the same NPC scene works for shopkeepers, quest-givers, and flavor characters because the trigger mechanism is identical. Only the action wired up in the scene script differs.
+- **Custom input actions** (`interact`) work with both keyboard and gamepad via `Project Settings → Input Map`.
+- **Triggers vs actions:** `NPC` owns the trigger (`Area2D` + `_unhandled_input()` → `interacted` signal); scene scripts own the action (dialogue, shops, quests).
+- **Godot's 5-stage input pipeline** (`_input` → `_gui_input` → `_shortcut_input` → `_unhandled_key_input` → `_unhandled_input`) runs in reverse scene-tree order so UI consumes events before world nodes see them.
+- **`get_viewport().set_input_as_handled()`** stops an input event from reaching other overlapping interactables on the same press.
+- **`@export var npc_data: NPCData`** lets one `npc.tscn` scene power every NPC in the game.
 - The player's **INTERACT state** (Module 6) freezes movement during interactions.
 
 ## What You Should See

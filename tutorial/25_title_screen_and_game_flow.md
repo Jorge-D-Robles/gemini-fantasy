@@ -2,30 +2,30 @@
 
 ## What We Have So Far
 
-Every system is built: exploration, combat, quests, party, inventory, save/load, audio. But the game starts by dropping the player directly into Willowbrook. There's no title screen, no pause menu, no credits. Time to complete the game loop.
+Every core system is built: exploration, combat, quests, party, inventory, save/load, and audio. Right now, though, pressing F5 drops the player straight into Willowbrook with no title screen, no pause menu, and no credits. Time to close the complete game loop.
 
 ## What We're Building This Module
 
-The title screen (New Game / Continue / Settings), a pause menu, the complete game flow from launch to credits, and the victory ending.
+A title screen (New Game / Continue / Settings), a global pause menu, a proper Game Over decision screen, a victory ending, scrolling credits, and the complete start-to-finish game flow.
 
 ## The Title Screen
 
-The title screen is the first thing every player sees. Final Fantasy VII's iconic opening (Cloud standing before the Shinra reactor, the logo fading in, the music swelling) set the tone for the entire 40-hour experience before the player pressed a single button. A title screen establishes mood, gives the player clear entry points, and signals "this is a finished product, not a tech demo."
+The title screen is the first thing every player sees. *Final Fantasy VII*'s iconic opening (the logo fading in over the reactor hum, a clean Continue/New Game choice) set the tone for a 40-hour adventure before the player pressed a single button. A title screen establishes mood, gives clear entry points, and signals that this is a finished game rather than a raw level test.
 
 Create `res://ui/title_screen/title_screen.tscn`:
 
 ```
-TitleScreen (Control, full_rect)
-├── Background (TextureRect or ColorRect)
-├── Logo (Label: "Crystal Saga")
-├── MenuContainer (VBoxContainer, centered)
+TitleScreen (Control, Layout: Full Rect)
+├── Background (TextureRect or ColorRect, Layout: Full Rect)
+├── Logo (Label: "Crystal Saga", anchored Top Center or Top Wide)
+├── MenuContainer (VBoxContainer, anchored Center)
 │   ├── NewGameButton (Button: "New Game")
 │   ├── ContinueButton (Button: "Continue")
 │   └── SettingsButton (Button: "Settings")
-└── VersionLabel (Label: "v1.0")
+└── VersionLabel (Label: "v1.0", anchored Bottom Right)
 ```
 
-Script `res://ui/title_screen/title_screen.gd`:
+Save the script as `res://ui/title_screen/title_screen.gd`:
 
 ```gdscript
 extends Control
@@ -57,11 +57,13 @@ func _on_new_game() -> void:
 func _on_continue() -> void:
     # Show save slot dialog from Module 22
     var dialog_scene := preload("res://ui/save_slot_dialog/save_slot_dialog.tscn")
-    var dialog: Control = dialog_scene.instantiate()
+    var dialog: CanvasLayer = dialog_scene.instantiate()
+    dialog.load_mode = true
     add_child(dialog)
     var slot: int = await dialog.slot_selected
     dialog.queue_free()
     if slot == 0:
+        _continue_btn.grab_focus()
         return
     SaveManager.load_game(slot)
 
@@ -71,15 +73,19 @@ func _on_settings() -> void:
     var settings_scene := preload("res://ui/settings/settings_panel.tscn")
     var panel: PanelContainer = settings_scene.instantiate()
 
-    # A CenterContainer fills the screen and keeps the panel in its center.
+    # CenterContainer fills the screen, centers the panel, and blocks background clicks.
     var center := CenterContainer.new()
     center.set_anchors_preset(Control.PRESET_FULL_RECT)
+    center.mouse_filter = Control.MOUSE_FILTER_STOP
     add_child(center)
     center.add_child(panel)
 
-    # Focus the first interactive control so keyboard and gamepad work.
-    # PanelContainer is a container, not focusable, so we focus the slider.
-    # call_deferred makes grab_focus reliable for a freshly added node.
+    panel.closed.connect(func() -> void:
+        center.queue_free()
+        _settings_btn.grab_focus()
+    )
+
+    # Focus the slider so keyboard and gamepad navigation work immediately.
     panel.get_node("VBox/MusicSlider").grab_focus.call_deferred()
 
 
@@ -115,51 +121,63 @@ func _any_saves_exist() -> bool:
     return false
 ```
 
-Notice the New Game path uses the same cache-bypass pattern from Module 22. We load a fresh `CharacterData` definition from disk, then initialize its runtime fields. That gives us a truly pristine new run even if the player leveled up, changed gear, returned to the title screen, and started over without restarting the executable.
+Let's unpack what is happening in `title_screen.gd`:
+
+- **Initial and restored focus:** `_new_game_btn.grab_focus()` ensures keyboard and gamepad users can press Enter or arrow keys immediately on launch. When the player cancels `SaveSlotDialog` (`slot == 0`) or dismisses `SettingsPanel` (`panel.closed`), we restore focus back to `_continue_btn` or `_settings_btn` so keyboard navigation never gets stranded on a freed node.
+- **Modal `CenterContainer` cleanup:** `SettingsPanel` emits `closed` before calling `queue_free()` on itself. Connecting `panel.closed` to `center.queue_free()` prevents empty `CenterContainer` wrappers from leaking across repeated Settings visits, and `MOUSE_FILTER_STOP` keeps stray clicks outside the settings box from hitting the title buttons behind it.
+- **`_any_saves_exist()`:** Scanning `1..SaveManager.MAX_SLOTS` disables **Continue** on a brand-new installation so players aren't sent into an empty save slot menu.
+- **Resetting in-memory singletons on New Game:** If you come from web or backend services, you might assume starting a New Game begins with a clean process. In Godot, changing back to `title_screen.tscn` frees the old level, **but all 8 autoloads and `ResourceLoader`'s path cache stay alive in RAM.** `_initialize_fresh_state()` therefore wipes `GameManager`, `InventoryManager`, `PartyManager`, and `QuestManager`, and loads `aiden.tres` with `ResourceLoader.CACHE_MODE_IGNORE` so Aiden's stats, HP/MP, XP, and equipment don't carry over from an earlier playthrough.
+
+> **Spiral:** This is the same `CACHE_MODE_IGNORE` pattern from Module 22 (`SaveManager`). Any mutable character definition loaded later in a run (such as `lira.tres` in Module 21's `_recruit_lira()`) needs the same cache-bypass load so recruiting Lira in a second New Game doesn't hand you last run's leveled-up stats.
 
 Set `res://ui/title_screen/title_screen.tscn` as the project's **Main Scene**: go to **Project → Project Settings → General → Application → Run → Main Scene** and select the title screen `.tscn` file.
 
 ## The Pause Menu
 
-In every Zelda game since the original, pressing Start opens an equipment and item screen. The pause menu is not just a way to stop the action. It is the player's home base, the place they go to check inventory, review quests, change equipment, or adjust settings. Without it, the player has no way to manage their party between battles.
+In every *Zelda* game since the original, pressing Start opens a status and gear screen. A JRPG pause menu is more than a freeze button: it is the player's home base for checking inventory, swapping equipment, reading quests, and tweaking audio settings between battles.
 
-The pause menu is accessible from anywhere during gameplay.
+Because our pause menu needs to work in Willowbrook, Whisperwood, and Crystal Cavern without duplicating UI in every scene, we'll build `PauseMenu` as our 8th and final autoload. At the same time, we don't want players pausing on the Title Screen, during Victory/Defeat sequences, or mid-battle. We'll gate it with a `pause_allowed` group on gameplay scene roots.
 
-Before building the pause menu, set up the groups it needs to find UI nodes across scenes. In **each area scene** (Willowbrook, Whisperwood, Crystal Cavern):
+### Step 1: Tag Gameplay Scenes and UI Groups
 
-1. Make sure the scene already contains an **InventoryScreen** instance from Module 12, a **QuestLog** instance from Module 20, and an **EquipmentPanel** instance from Module 21 as direct children of the scene root.
-2. Select the **InventoryScreen** instance node → open the **Node** dock (next to Inspector) → **Groups** tab → type `inventory_screens` → click **Add**
-3. Select the **QuestLog** instance node → same process → add to group `quest_logs`
-4. Select the **EquipmentPanel** instance node → add it to group `equipment_panels`
-5. Select the scene root (`Willowbrook`, `Whisperwood`, or `CrystalCavern`) → add it to group `pause_allowed`
+Before building `PauseMenu`, set up the groups it queries across scenes. In **each area scene** (`willowbrook.tscn`, `whisperwood.tscn`, and `crystal_cavern.tscn`):
 
-The pause menu uses `get_first_node_in_group()` to find these nodes regardless of which scene is loaded.
+1. Confirm the scene already contains an **InventoryScreen** instance (Module 12), a **QuestLog** instance (Module 20), and an **EquipmentPanel** instance (Module 21) as direct children of the scene root, with `process_mode` set to **Always** on each.
+2. Select **InventoryScreen** → open the **Groups** dock (next to Inspector) → type `inventory_screens` → click **Add**.
+3. Select **QuestLog** → **Groups** dock → add to `quest_logs`.
+4. Select **EquipmentPanel** → **Groups** dock → add to `equipment_panels`.
+5. Select the area scene root (`Willowbrook`, `Whisperwood`, or `CrystalCavern`) → **Groups** dock → add to `pause_allowed`.
 
-Create `res://ui/pause_menu/pause_menu.tscn` and **register it as an autoload** named `PauseMenu` (Project -> Project Settings -> Autoload tab -> browse to `pause_menu.tscn`, name it `PauseMenu`). Since the pause menu needs child nodes (ColorRect, buttons), we register the `.tscn` file, not the `.gd` file, just like the MusicManager in Module 24.
+`PauseMenu` uses `get_tree().get_first_node_in_group()` to find whichever gameplay scene's UI is currently loaded.
 
-Scene tree:
+### Step 2: Create `pause_menu.tscn` and Register the Autoload
+
+Create `res://ui/pause_menu/pause_menu.tscn` with this tree:
 
 ```
-PauseMenu (CanvasLayer, layer = 50, process_mode = ALWAYS)
-└── Background (ColorRect, semi-transparent black)
-    └── Panel (PanelContainer, centered)
+PauseMenu (CanvasLayer, layer = 50, process_mode = Always)
+└── Background (ColorRect, Layout: Full Rect, semi-transparent black)
+    └── Panel (PanelContainer, Layout: Center)
         └── VBox (VBoxContainer)
-            ├── ResumeButton (Button)
-            ├── InventoryButton (Button)
-            ├── EquipmentButton (Button)
-            ├── QuestLogButton (Button)
-            ├── SettingsButton (Button)
-            └── QuitButton (Button)
+            ├── ResumeButton (Button: "Resume")
+            ├── InventoryButton (Button: "Inventory")
+            ├── EquipmentButton (Button: "Equipment")
+            ├── QuestLogButton (Button: "Quest Log")
+            ├── SettingsButton (Button: "Settings")
+            └── QuitButton (Button: "Quit to Title")
 ```
+
+Attach `res://ui/pause_menu/pause_menu.gd`:
 
 ```gdscript
 extends CanvasLayer
-## The in-game pause menu.
+## The in-game pause menu. Autoload as PauseMenu.
 
 var _is_open: bool = false
 
 @onready var _background: ColorRect = $Background
 @onready var _resume_btn: Button = $Background/Panel/VBox/ResumeButton
+@onready var _settings_btn: Button = $Background/Panel/VBox/SettingsButton
 @onready var _quit_btn: Button = $Background/Panel/VBox/QuitButton
 
 
@@ -172,7 +190,7 @@ func _ready() -> void:
     $Background/Panel/VBox/InventoryButton.pressed.connect(_open_inventory)
     $Background/Panel/VBox/EquipmentButton.pressed.connect(_open_equipment)
     $Background/Panel/VBox/QuestLogButton.pressed.connect(_open_quest_log)
-    $Background/Panel/VBox/SettingsButton.pressed.connect(_open_settings)
+    _settings_btn.pressed.connect(_open_settings)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -242,11 +260,16 @@ func _open_settings() -> void:
     var settings_scene := preload("res://ui/settings/settings_panel.tscn")
     var panel: PanelContainer = settings_scene.instantiate()
 
-    # Same centering and focus pattern as the title screen's settings.
     var center := CenterContainer.new()
     center.set_anchors_preset(Control.PRESET_FULL_RECT)
+    center.mouse_filter = Control.MOUSE_FILTER_STOP
     add_child(center)
     center.add_child(panel)
+
+    panel.closed.connect(func() -> void:
+        center.queue_free()
+        _settings_btn.grab_focus()
+    )
 
     panel.get_node("VBox/MusicSlider").grab_focus.call_deferred()
 
@@ -256,26 +279,46 @@ func _quit_to_title() -> void:
     SceneManager.change_scene("res://ui/title_screen/title_screen.tscn")
 ```
 
-> **See:** [Pausing games](https://docs.godotengine.org/en/stable/tutorials/scripting/pausing_games.html). Covers `process_mode` and `get_tree().paused`.
+Register `res://ui/pause_menu/pause_menu.tscn` as an autoload: **Project → Project Settings → Globals → Autoload** → browse to `pause_menu.tscn` (NOT `pause_menu.gd`), name it `PauseMenu`, and click **Add**.
 
-> **Note:** The pause menu's `process_mode = ALWAYS` ensures it receives input even when the tree is paused. The SceneManager also needs `ALWAYS` to handle transitions during pause. The `pause_allowed` group keeps pause out of battle, title, game over, ending, and credits scenes unless you intentionally add it there.
+### How `process_mode` Inheritance Works
+
+Every `Node` in Godot has a `process_mode` property that defaults to `PROCESS_MODE_INHERIT`. When `get_tree().paused = true` runs, Godot checks each node by walking up its parent chain until it hits a non-`INHERIT` mode (or falls back to the `SceneTree`, which pauses `PAUSABLE` nodes):
+
+| Mode | Runs when unpaused? | Runs when paused? | Use in Crystal Saga |
+|------|---------------------|-------------------|---------------------|
+| `INHERIT` (default) | Follows parent | Follows parent | Children of `PauseMenu`, `Willowbrook`, etc. |
+| `PAUSABLE` | Yes | No | Gameplay root behavior |
+| `WHEN_PAUSED` | No | Yes | Pause-only widgets (won't intercept input while playing) |
+| `ALWAYS` | Yes | Yes | `SceneManager`, `MusicManager`, `PauseMenu`, pause-capable UIs |
+| `DISABLED` | No | No | Temporarily deactivated subtrees |
+
+Because `PauseMenu` sets `process_mode = Node.PROCESS_MODE_ALWAYS`, its children (`Background`, buttons, and any `SettingsPanel` added under it) automatically inherit `ALWAYS` too. Notice why `PauseMenu` uses `ALWAYS` rather than `WHEN_PAUSED`: it must listen for Escape in `_unhandled_input()` while the game is *unpaused* in order to open in the first place! Meanwhile, because `MusicManager` also uses `ALWAYS` (from Module 24), opening **Settings** while paused lets you hear your music volume adjustments live.
+
+> **Note:** When you open Inventory, Equipment, or Quest Log from `PauseMenu`, `_hide_for_submenu()` hides the pause overlay while keeping `get_tree().paused = true`, and hands control to that panel's `open_from_pause()` API. Pressing Escape inside that submenu calls its `close()` method, which sets `get_tree().paused = false` and returns you directly to gameplay.
+
+> **See:** [Pausing games](https://docs.godotengine.org/en/stable/tutorials/scripting/pausing_games.html). Covers `process_mode` inheritance and `get_tree().paused`.
+
+> **Spiral:** Notice how `PauseMenu` stays decoupled from each area scene: `InventoryScreen` (Module 12), `QuestLog` (Module 20), and `EquipmentPanel` (Module 21) live in the area scene and register in groups, while `PauseMenu` simply calls their `open_from_pause()` entry points instead of mutating `.visible` directly.
 
 ## The Game Over Screen
 
-Dragon Quest popularized the gentle game over: instead of erasing your progress, the king revives you at the last church but takes half your gold. The Game Over screen is a critical piece of player experience design; it determines whether failure feels punishing or fair. Offering "Load Last Save" versus "Return to Title" gives the player agency after defeat.
+*Dragon Quest* popularized the gentle game over: instead of erasing progress, the king revives you at the last church for half your gold. A Game Over screen is a critical piece of player experience design because it decides whether failure feels punishing or fair. Offering **Load Last Save** alongside **Return to Title** gives the player immediate recovery after defeat.
 
-Module 18's defeat state sends the player back to Willowbrook as a placeholder. Now we'll build a proper Game Over screen with options.
+Module 18's `defeat_state.gd` sent the player straight back to Willowbrook as a temporary placeholder. Let's replace that with a proper Game Over decision screen.
 
 Create `res://ui/game_over/game_over.tscn`:
 
 ```
 GameOver (Control, Layout: Full Rect)
-└── VBox (VBoxContainer, centered)
+└── VBox (VBoxContainer, Layout: Center)
     ├── GameOverLabel (Label: "Game Over", font_size: 32)
     ├── Spacer (Control, custom_minimum_size: y=20)
     ├── RetryButton (Button: "Load Last Save")
-    ├── TitleButton (Button: "Return to Title")
+    └── TitleButton (Button: "Return to Title")
 ```
+
+Attach `res://ui/game_over/game_over.gd`:
 
 ```gdscript
 extends Control
@@ -286,6 +329,7 @@ extends Control
 
 
 func _ready() -> void:
+    MusicManager.stop_music(1.0)
     _retry_btn.pressed.connect(_on_retry)
     _title_btn.pressed.connect(_on_title)
 
@@ -305,11 +349,13 @@ func _ready() -> void:
 func _on_retry() -> void:
     # Show save slot dialog so the player picks which save to load
     var dialog_scene := preload("res://ui/save_slot_dialog/save_slot_dialog.tscn")
-    var dialog: Control = dialog_scene.instantiate()
+    var dialog: CanvasLayer = dialog_scene.instantiate()
+    dialog.load_mode = true
     add_child(dialog)
     var slot: int = await dialog.slot_selected
     dialog.queue_free()
     if slot == 0:
+        _retry_btn.grab_focus()
         return
     SaveManager.load_game(slot)
 
@@ -318,7 +364,9 @@ func _on_title() -> void:
     SceneManager.change_scene("res://ui/title_screen/title_screen.tscn")
 ```
 
-Now update the defeat state in `res://systems/battle/states/defeat_state.gd` to use this screen (replacing the Module 18 placeholder):
+Notice two subtle UX touches here: `MusicManager.stop_music(1.0)` fades out the upbeat battle track instead of letting it loop over a defeat screen, and if the player has no save files yet (or cancels `SaveSlotDialog`), focus routes cleanly to whichever button makes sense (`_title_btn` when no saves exist, or back to `_retry_btn` on cancel).
+
+Now update `res://systems/battle/states/defeat_state.gd` to route defeat here instead of Module 18's Willowbrook reload:
 
 ```gdscript
 extends BattleState
@@ -338,9 +386,9 @@ func enter(_context: Dictionary = {}) -> void:
 
 ## The Ending
 
-The ending of a JRPG is the payoff for everything the player invested. Chrono Trigger has thirteen different endings, and players chase them because each one provides narrative closure for the characters they spent hours with. Even a short ending scene transforms "you beat the boss" into "you finished the story."
+The ending of a JRPG is the emotional payoff for every battle and quest along the way. *Chrono Trigger* has thirteen different endings, and players chase them for narrative closure with the characters they traveled with. Even a short text epilogue turns "you beat the boss" into "you finished the story."
 
-When the Crystal Guardian is defeated, trigger the ending. Open `res://systems/battle/states/victory_state.gd` and add this check at the beginning of the `enter()` method, before the reward calculation:
+When the Crystal Guardian falls, trigger the ending instead of returning to the cavern. Open `res://systems/battle/states/victory_state.gd` and add this check at the top of `enter()`, right before the normal reward calculation:
 
 ```gdscript
 # Add at the top of victory_state.gd enter() method:
@@ -357,23 +405,29 @@ if is_boss_fight:
     battle_manager.sync_party_to_character_data()
     GameManager.set_flag("boss_defeated")
     GameManager.set_flag("world.crystal_cavern.crystal_guardian.defeated")
+    battle_manager.battle_won.emit()
     await get_tree().create_timer(2.0).timeout
     SceneManager.change_scene("res://ui/ending/ending.tscn")
     return  # Skip normal victory flow
 ```
 
-Create a simple ending scene `res://ui/ending/ending.tscn`:
+Notice how `victory_state.gd` checks `enemy.enemy_data.id == "crystal_guardian"` (warning loudly if any `EnemyData` forgot its `id`!) and sets both `"boss_defeated"` and the canonical `"world.crystal_cavern.crystal_guardian.defeated"` flag before fading to the ending scene.
+
+Create `res://ui/ending/ending.tscn`:
 
 ```
 Ending (Control, Layout: Full Rect)
 └── StoryText (RichTextLabel, Layout: Full Rect, BBCode Enabled)
 ```
 
+Attach `res://ui/ending/ending.gd`:
+
 ```gdscript
 extends Control
 ## The victory ending scene.
 
 var _can_skip: bool = false
+var _is_leaving: bool = false
 
 
 func _ready() -> void:
@@ -400,23 +454,35 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _go_to_credits() -> void:
+    if _is_leaving:
+        return
+    _is_leaving = true
+    set_process_unhandled_input(false)
     SceneManager.change_scene("res://ui/credits/credits.tscn")
 ```
 
+Notice `_is_leaving`: because `SceneManager.change_scene()` plays a 0.3-second fade-out before freeing `Ending`, pressing Enter twice or hitting the 6-second auto-advance timer mid-fade would otherwise call `change_scene()` twice. Guarding `_go_to_credits()` with `_is_leaving` guarantees a single clean transition.
+
 ## Credits
 
-Credits serve two purposes: they honor the people who made the game, and they give the player a moment to decompress after the climax. The scrolling credits in Final Fantasy VI, set to the character themes medley, are remembered as one of the greatest moments in gaming, not because of gameplay, but because of the emotional space they create. Even for a solo project, credits signal "this is a complete work."
+Credits serve two purposes: they honor everyone who contributed, and they give the player a moment to decompress after the climax. *Final Fantasy VI*'s scrolling credits medley is remembered as one of the finest endings in gaming because of the breathing room it creates. Even for a solo project, credits signal a complete work.
 
 Create `res://ui/credits/credits.tscn`:
 
 ```
 Credits (Control, Layout: Full Rect)
-└── CreditsLabel (Label, Horizontal Alignment: Center)
+└── CreditsLabel (Label, Layout: Top Wide, Horizontal Alignment: Center)
 ```
+
+> **Note:** Set `CreditsLabel`'s **Layout → Anchors Preset** to **Top Wide** (not Top Left). Without a full-width anchor, a `Label` shrinks to the width of its text at `x = 0`, and `Horizontal Alignment: Center` only centers lines within that narrow box along the left edge of the screen.
+
+Attach `res://ui/credits/credits.gd`:
 
 ```gdscript
 extends Control
 ## Scrolling credits.
+
+var _is_leaving: bool = false
 
 @onready var _credits_label: Label = $CreditsLabel
 
@@ -450,8 +516,17 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _return_to_title() -> void:
+    if _is_leaving:
+        return
+    _is_leaving = true
+    set_process_unhandled_input(false)
     SceneManager.change_scene("res://ui/title_screen/title_screen.tscn")
 ```
+
+Two details make `credits.gd` work reliably:
+
+- **`await get_tree().process_frame` before reading `_credits_label.size.y`:** `Control` nodes recalculate their minimum and rendered size during layout passes, not synchronously on the line where you assign `.text`. Waiting one frame ensures `_credits_label.size.y` reflects the full multi-line block so the scroll target (`-_credits_label.size.y`) clears the top edge of the viewport cleanly.
+- **Continuing `ending_theme.ogg` + `_is_leaving` guard:** Because `Credits` does not call `MusicManager.play_music()`, `ending_theme.ogg` keeps playing smoothly from `Ending` through `Credits` until `TitleScreen._ready()` crossfades back to `title_theme.ogg`. Just like `ending.gd`, `_is_leaving` prevents skip input and `tween.finished` from racing.
 
 ## The Complete Game Loop
 
@@ -541,40 +616,36 @@ graph TD
 | QuestManager | 20 | Quest tracking, objective checking |
 | PartyManager | 21 | Party roster, recruitment, stats |
 | SaveManager | 22 | Save/load game state to JSON |
-| MusicManager | 24 | BGM crossfading, battle music |
+| MusicManager | 24 | BGM crossfading, battle music, SFX, audio settings boot |
 | **PauseMenu** | **25** | **Global pause menu (UI autoload)** |
 
 ## Engineering Contract
 
-- **Global state:** PauseMenu is a persistent autoload scene; Title/GameOver/Ending are scene flow endpoints.
-- **Public surface:** New Game initialization, Continue/Retry save slot loading, pause open/close, equipment/inventory/quest/settings access, ending/credits navigation.
-- **Invariant:** Every blocking dialog has a cancellation path, and every game-over/victory route leads to load or title.
-- **Failure behavior:** Slot `0` means cancel and returns without loading; no caller waits forever.
-- **Copy semantics:** New Game loads fresh mutable character data with `ResourceLoader.CACHE_MODE_IGNORE`.
+`PauseMenu` is a persistent UI autoload (`CanvasLayer` layer `50`) governing pause gating (`pause_allowed` group), submenu delegation (`inventory_screens`, `equipment_panels`, `quest_logs`), and modal settings, while `TitleScreen`, `GameOver`, `Ending`, and `Credits` act as scene-flow endpoints. Every modal overlay (`SaveSlotDialog`, `SettingsPanel`) guarantees a cancellation path (`slot == 0`, `closed` signal) that frees wrapper containers and restores focus, while `Ending` and `Credits` guard against duplicate scene-change calls via `_is_leaving`. Starting a New Game resets all mutable autoloads and loads fresh character definitions via `ResourceLoader.CACHE_MODE_IGNORE`.
 
 ## Engine Gotcha
 
-Paused games still need UI input. Set the pause menu's `process_mode` to `Node.PROCESS_MODE_ALWAYS` before relying on Escape or button callbacks while the tree is paused.
+**Escape does nothing on the Pause Menu, or background music stops when you pause:** By default, nodes use `PROCESS_MODE_INHERIT`, which stops processing (`_process`, `_unhandled_input`, and bound `Tween`s) whenever `get_tree().paused = true`. Set `process_mode = Node.PROCESS_MODE_ALWAYS` on `PauseMenu`, `SceneManager`, `MusicManager`, and every pause-capable submenu (`InventoryScreen`, `EquipmentPanel`, `QuestLog`) so UI input, scene fades, and music continue working while gameplay is frozen.
 
 ## What We've Learned
 
-- The **title screen** initializes fresh state from pristine character definitions for New Game or opens the save slot dialog for Continue.
-- The **pause menu** uses `process_mode = ALWAYS`, gates itself to `pause_allowed` gameplay scenes, and opens Inventory, Equipment, and Quest Log through the public APIs from Modules 12, 21, and 20.
-- **Quit to title** changes scene back to the title screen; the next New Game or Continue choice decides what state to load.
-- The **ending** triggers after the boss is defeated, leading to credits then title.
-- **Credits** scroll with a simple Tween on the label's Y position.
-- The complete **game flow** ensures victory, defeat, and quit all lead to a clear next step instead of a dead end.
+- The **title screen** initializes fresh state across all autoloads and `CACHE_MODE_IGNORE` character resources for New Game, or opens `SaveSlotDialog` for Continue.
+- **Process mode inheritance** cascades down the tree from `SceneTree` unless a branch overrides it with `PROCESS_MODE_ALWAYS` or `PROCESS_MODE_WHEN_PAUSED`.
+- The **pause menu** gates itself to `pause_allowed` gameplay scenes and opens Inventory, Equipment, and Quest Log through their public `open_from_pause()` APIs.
+- **Modal cleanup and focus restoration** (`panel.closed` freeing `CenterContainer`, plus re-focusing buttons after cancel) keep keyboard and gamepad navigation intact.
+- **Game Over** fades out battle music and lets the player load a saved slot or return to the title screen instead of dropping progress.
+- **Ending and Credits** guard against double transitions (`_is_leaving`) and wait one `process_frame` so `Label.size.y` is measured before tweening.
 
 ## What You Should See
 
-- Game launches to the title screen
-- "New Game" starts fresh in Willowbrook with 3 Potions and 100 gold
-- "Continue" opens the save slot dialog and loads the selected save
-- Escape opens the pause menu during gameplay scenes, but not on the title screen or ending screens
-- Defeating the Crystal Guardian shows the ending and credits
-- Losing a battle opens the Game Over screen with Load Last Save and Return to Title
-- Credits and Quit to Title both bring you back to the title screen
+- Game launches to the title screen with **New Game** focused (and **Continue** disabled if no saves exist)
+- "New Game" starts fresh in Willowbrook with Aiden, 3 Potions, and 100 gold, even after playing and quitting to title
+- "Continue" opens `SaveSlotDialog` and loads the selected save (and canceling restores focus to Continue)
+- "Settings" opens centered over the title or pause screen, updates volume live, and cleans up cleanly when closed
+- Escape opens the pause menu during gameplay scenes, but not on title, battle, game over, ending, or credits screens
+- Defeating the Crystal Guardian shows the ending and scrolling credits, returning cleanly to the title screen
+- Losing a battle fades out battle music and opens the Game Over screen with Load Last Save and Return to Title
 
 ## Next Module
 
-The game is complete. In **Module 26: Finish Line**, we'll walk through a full playtest, cover common bugs and fixes, discuss performance, export the game as a standalone build, and explore where to take Crystal Saga from here.
+The game loop is closed from start to finish. In **Module 26: Finish Line**, we'll run a full playtest walkthrough, profile performance and orphan nodes in the Debugger, export Crystal Saga as a standalone build, and map out where to take your JRPG architecture next.

@@ -143,7 +143,7 @@ var chest_flag := GameManager.make_world_flag("crystal_cavern", "potion_chest", 
 GameManager.set_flag(chest_flag)
 ```
 
-Register GameManager as an autoload at **Project -> Project Settings -> Autoload -> add `res://autoloads/game_manager.gd` as `GameManager`**.
+Register GameManager as an autoload at **Project → Project Settings → Globals → Autoload → add `res://autoloads/game_manager.gd` as `GameManager`**. (And remember `GameManager` must sit above `QuestManager` so `QuestManager._ready()` can connect to `GameManager.flag_changed`.)
 
 ### Quest Architecture
 
@@ -205,14 +205,15 @@ This first quest log stays focused on **active** quests. Completed and turned-in
 
 ### Quest Log UI
 
-The quest log is a [PanelContainer](https://docs.godotengine.org/en/stable/classes/class_panelcontainer.html) with a list of quest buttons and a detail label.
+The quest log is a [CanvasLayer](https://docs.godotengine.org/en/stable/classes/class_canvaslayer.html) (`layer = 20`) wrapping a [PanelContainer](https://docs.godotengine.org/en/stable/classes/class_panelcontainer.html) with a list of quest buttons and a detail label, keeping it pinned to screen space even when `Camera2D` moves.
 
 ```
-QuestLog (PanelContainer)
-└── MarginContainer
-    └── VBoxContainer
-        ├── QuestList (VBoxContainer)       # Buttons, one per active quest
-        └── DetailLabel (RichTextLabel)      # Quest description + objectives
+QuestLog (CanvasLayer, layer = 20)
+└── Panel (PanelContainer, centered)
+    └── MarginContainer
+        └── VBoxContainer
+            ├── QuestList (VBoxContainer)       # Buttons, one per active quest
+            └── DetailLabel (RichTextLabel)      # Quest description + objectives
 ```
 
 ```gdscript
@@ -226,15 +227,21 @@ func open_from_pause() -> void:
 func refresh() -> void:
     for child in _quest_list.get_children():
         child.queue_free()
+    _detail_label.text = ""
     await get_tree().process_frame
 
-    for quest in QuestManager.get_active_quests():
+    var active := QuestManager.get_active_quests()
+    if active.is_empty():
+        _detail_label.text = "No active quests."
+        return
+
+    for quest in active:
         var button := Button.new()
         button.text = quest.title
         button.pressed.connect(_show_detail.bind(quest))
         _quest_list.add_child(button)
 
-# Showing objectives with checkmarks
+# Showing objectives with checkmarks (avoid [x] because bbcode_enabled parses tags; escape with [lb] if needed)
 func _show_detail(quest: QuestData) -> void:
     var text := "[b]" + quest.title + "[/b]\n\n"
     text += quest.description + "\n\n[b]Objectives:[/b]\n"
@@ -242,7 +249,7 @@ func _show_detail(quest: QuestData) -> void:
         var done: bool = false
         if i < quest.objective_flags.size():
             done = GameManager.has_flag(quest.objective_flags[i])
-        var marker: String = "[x]" if done else "[ ]"
+        var marker: String = "✔" if done else "•"
         text += marker + " " + quest.objectives[i] + "\n"
     _detail_label.text = text
 ```
@@ -323,8 +330,13 @@ func _on_npc_interacted(npc: NPC) -> void:
 
 func _recruit_lira() -> void:
     GameManager.set_flag("lira_joined")
-    var lira: CharacterData = load("res://data/characters/lira.tres")
+    var lira := ResourceLoader.load(
+        "res://data/characters/lira.tres", "", ResourceLoader.CACHE_MODE_IGNORE,
+    ) as CharacterData
     if lira:
+        lira.current_hp = lira.max_hp
+        lira.current_mp = lira.max_mp
+        lira.current_xp = 0
         PartyManager.add_member(lira)
 ```
 
@@ -355,6 +367,7 @@ var equipped_accessory: ItemData = null
 # Effective stat calculation
 func get_effective_attack() -> int:
     var bonus: int = equipped_weapon.attack_bonus if equipped_weapon else 0
+    bonus += equipped_accessory.attack_bonus if equipped_accessory else 0
     return attack + bonus
 
 func get_effective_defense() -> int:
@@ -409,7 +422,7 @@ func initialize_from_character() -> void:
     current_speed = character_data.get_effective_speed()
 ```
 
-The EquipmentPanel is scene-local UI, but it is opened through the global PauseMenu in Module 25. Each gameplay scene adds its EquipmentPanel instance to the `equipment_panels` group, and the panel exposes `open_from_pause()` so PauseMenu can call the public API instead of toggling visibility directly.
+The EquipmentPanel is scene-local UI wrapped in a `CanvasLayer` (`layer = 20`) with member switching (`<` / `>`) and an Unequip All action. It is opened through the global PauseMenu in Module 25: each gameplay scene adds its EquipmentPanel instance to the `equipment_panels` group, and the panel exposes `open_from_pause()` so PauseMenu can call the public API instead of toggling visibility directly.
 
 ### Shop System
 
@@ -441,6 +454,7 @@ func _on_npc_interacted(npc: NPC) -> void:
 # Shop UI core logic
 func open_shop(shop_data: ShopData) -> void:
     _shop_data = shop_data
+    _mode = "buy"
     visible = true
     get_tree().paused = true       # Pause the game behind the shop
     _refresh()
@@ -478,19 +492,28 @@ func _on_shop_closed() -> void:
 
 Closing a shop is the end of the NPC interaction. Without this signal cleanup, the player can remain stuck in the interaction state after the modal closes.
 
-The innkeeper is a simpler variant that uses dialogue choices instead of a full shop UI:
+The innkeeper is a simpler variant that uses dialogue choices instead of a full shop UI. Because `DialogueBox._on_choice_pressed()` emits `dialogue_finished` *before* `choice_made`, any follow-up `await dialogue_finished` must sit strictly inside `if choice == 0:` so declining never deadlocks:
 
 ```gdscript
 func _handle_inn(npc: NPC) -> void:
-    var lines := _make_lines("Old Brennan", ["Rest for the night? That'll be 10 gold."])
+    var speaker: String = npc.npc_data.display_name if npc.npc_data else "Innkeeper"
+    var lines := _make_lines(speaker, ["Rest for the night? That'll be 10 gold."])
     lines[0].choices = ["Yes (10g)", "No thanks"]
     _dialogue_box.start_dialogue(lines)
     var choice: int = await _dialogue_box.choice_made
 
-    if choice == 0 and InventoryManager.spend_gold(10):
-        for member in PartyManager.get_members():
-            member.current_hp = member.max_hp
-            member.current_mp = member.max_mp
+    if choice == 0:
+        var player := get_tree().get_first_node_in_group("player")
+        if player and player.has_method("start_interaction"):
+            player.start_interaction()
+        if InventoryManager.spend_gold(10):
+            for member in PartyManager.get_members():
+                member.current_hp = member.max_hp
+                member.current_mp = member.max_mp
+            _dialogue_box.start_dialogue(_make_lines(speaker, ["Rest well, traveler."]))
+        else:
+            _dialogue_box.start_dialogue(_make_lines(speaker, ["Seems you're a bit short."]))
+        await _dialogue_box.dialogue_finished
 ```
 
 ### Save System Architecture
@@ -510,7 +533,7 @@ SaveManager gathers state from every autoload, serializes it as JSON, and writes
 
 **Save file structure (`user://saves/save_1.json`):**
 
-```gdscript
+```json
 {
     "version": 1,
     "timestamp": "2025-03-15T14:30:00",
@@ -522,61 +545,42 @@ SaveManager gathers state from every autoload, serializes it as JSON, and writes
         "world.crystal_cavern.potion_chest.opened": true
     },
     "inventory": {"gold": 150, "items": [{"item_id": "potion", "item_path": "res://data/items/potion.tres", "count": 3}]},
-    "party": {"members": [{"id": "aiden", "path": "res://data/characters/aiden.tres", "level": 5, ...}]},
+    "party": {"members": [{"id": "aiden", "path": "res://data/characters/aiden.tres", "level": 5}]},
     "quests": {"active": ["res://data/quests/crystal_resonance.tres"], "completed": [], "turned_in": []}
 }
 ```
 
-**The save flow:**
+**The save & load recipe (`SaveManager`):**
 
 ```gdscript
-# SaveManager.save_game(slot)
+# Save flow: gather autoload dicts -> atomic write (.tmp + rename)
 func save_game(slot: int) -> bool:
-    DirAccess.make_dir_recursive_absolute(SAVE_DIR)
+    if DirAccess.make_dir_recursive_absolute(SAVE_DIR) != OK:
+        return false
 
+    var tree := get_tree()
+    var player := tree.get_first_node_in_group("player") if tree else null
     var save_data: Dictionary = {
         version = 1,
         timestamp = Time.get_datetime_string_from_system(),
-        scene_path = "",
-        player_position = {x = 0.0, y = 0.0},
-        game_flags = {},
-        inventory = {},
-        party = {},
-        quests = {},
+        scene_path = tree.current_scene.scene_file_path if tree and tree.current_scene else "",
+        player_position = {x = player.global_position.x, y = player.global_position.y} if player else {x = 0.0, y = 0.0},
+        game_flags = GameManager.to_save_data(),
+        inventory = InventoryManager.to_save_data(),
+        party = PartyManager.to_save_data(),
+        quests = QuestManager.to_save_data(),
     }
 
-    # Gather state from each autoload
-    save_data.game_flags = GameManager.to_save_data()
-    save_data.inventory = InventoryManager.to_save_data()
-    save_data.party = PartyManager.to_save_data()
-    save_data.quests = QuestManager.to_save_data()
-
-    # Scene and player position
-    var tree := Engine.get_main_loop() as SceneTree
-    if tree and tree.current_scene:
-        save_data.scene_path = tree.current_scene.scene_file_path
-    var player := tree.get_first_node_in_group("player") if tree else null
-    if player:
-        save_data.player_position = {
-            x = player.global_position.x,
-            y = player.global_position.y,
-        }
-
-    # Write JSON to file
     var path := SAVE_DIR + "save_" + str(slot) + ".json"
-    var file := FileAccess.open(path, FileAccess.WRITE)
+    var tmp_path := path + ".tmp"
+    var file := FileAccess.open(tmp_path, FileAccess.WRITE)
     if not file:
-        push_error("SaveManager: failed to open " + path + " for writing")
         return false
     file.store_string(JSON.stringify(save_data, "\t"))
     file.close()
-    return true
-```
+    return DirAccess.rename_absolute(tmp_path, path) == OK
 
-**The load flow:**
-
-```gdscript
-# SaveManager.load_game(slot)
+# Load flow: parse & validate Dictionary -> restore managers -> swap scene -> await scene_changed -> place player
 func load_game(slot: int) -> bool:
     var path := SAVE_DIR + "save_" + str(slot) + ".json"
     if not FileAccess.file_exists(path):
@@ -585,29 +589,23 @@ func load_game(slot: int) -> bool:
     var file := FileAccess.open(path, FileAccess.READ)
     if not file:
         return false
-
-    var json := JSON.new()
-    if json.parse(file.get_as_text()) != OK:
-        push_error("Corrupt save: " + json.get_error_message())
-        return false
+    var text := file.get_as_text()
     file.close()
 
-    var parsed: Variant = json.data
-    if not parsed is Dictionary:
+    var json := JSON.new()
+    if json.parse(text) != OK or not (json.data is Dictionary):
         return false
 
-    var save_data: Dictionary = parsed
-
-    # Restore each autoload's state
+    var save_data: Dictionary = json.data
     GameManager.from_save_data(save_data.get("game_flags", {}))
     InventoryManager.from_save_data(save_data.get("inventory", {}))
     PartyManager.from_save_data(save_data.get("party", {}))
     QuestManager.from_save_data(save_data.get("quests", {}))
 
-    # Change to the saved scene and restore player position
     var scene_path: String = save_data.get("scene_path", "")
-    if scene_path:
-        var tree := Engine.get_main_loop() as SceneTree
+    if not scene_path.is_empty():
+        var tree := get_tree()
+        tree.paused = false
         tree.change_scene_to_file(scene_path)
         await tree.scene_changed
         var pos_data: Dictionary = save_data.get("player_position", {})
@@ -621,149 +619,59 @@ func load_game(slot: int) -> bool:
 
 Each autoload implements a symmetric pair of methods: `to_save_data()` exports state as a plain Dictionary, and `from_save_data()` restores it.
 
-```gdscript
-# GameManager: simplest case, flags are already a Dictionary
-func to_save_data() -> Dictionary:
-    return _flags.duplicate()
-
-func from_save_data(data: Dictionary) -> void:
-    _flags = data.duplicate()
-```
+- **GameManager:** `_flags.duplicate()` in and out (silently, without emitting `flag_changed` mid-load).
+- **InventoryManager:** Stores `{item_id, item_path, count}` + `gold`; uses `.get("item_path", "")` safely on load and emits `inventory_changed` + `gold_changed`.
+- **QuestManager:** Maps `_active_quests`, `_completed_quests`, and `_turned_in_quests` to `resource_path` arrays and reloads them.
+- **PartyManager:** Saves stats + equipment paths and reloads fresh `CharacterData` instances using `ResourceLoader.CACHE_MODE_IGNORE` (with a `"res://data/characters/%s.tres" % member.id` fallback when saving so detached instances never emit an empty `resource_path`):
 
 ```gdscript
-# InventoryManager: items are serialized by resource path + count
-func to_save_data() -> Dictionary:
-    var items_data: Array[Dictionary] = []
-    for entry in _items:
-        items_data.append({
-            item_id = entry.item.id,
-            item_path = entry.item.resource_path,
-            count = entry.count,
-        })
-    return {gold = gold, items = items_data}
-
-func from_save_data(data: Dictionary) -> void:
-    gold = int(data.get("gold", 0))
-    _items.clear()
-    for entry in data.get("items", []):
-        var item: ItemData = load(entry.item_path) as ItemData
-        if item:
-            _items.append({item = item, count = int(entry.get("count", 1))})
-    inventory_changed.emit()
-    gold_changed.emit(gold)
+# PartyManager.from_save_data() core pattern
+var char_path: String = entry.get("path", "")
+if not char_path.is_empty():
+    var character := ResourceLoader.load(
+        char_path, "", ResourceLoader.CACHE_MODE_IGNORE,
+    ) as CharacterData
+    if character:
+        character.level = int(entry.get("level", 1))
+        # ... restore current_xp, stats, current_hp/mp, and equipment paths ...
+        members.append(character)
 ```
 
-```gdscript
-# QuestManager: quests are serialized as resource path arrays
-func to_save_data() -> Dictionary:
-    return {
-        active = _active_quests.map(func(q: QuestData) -> String: return q.resource_path),
-        completed = _completed_quests.map(func(q: QuestData) -> String: return q.resource_path),
-        turned_in = _turned_in_quests.map(func(q: QuestData) -> String: return q.resource_path),
-    }
-
-func from_save_data(data: Dictionary) -> void:
-    _active_quests.clear()
-    _completed_quests.clear()
-    _turned_in_quests.clear()
-    for path in data.get("active", []):
-        var q: QuestData = load(path) as QuestData
-        if q: _active_quests.append(q)
-    # ... same for completed and turned_in
-```
-
-```gdscript
-# PartyManager: members are serialized with all mutable stats + equipment paths
-func to_save_data() -> Dictionary:
-    var members_data: Array[Dictionary] = []
-    for member in members:
-        members_data.append({
-            id = member.id,
-            path = member.resource_path,
-            level = member.level,
-            current_xp = member.current_xp,
-            max_hp = member.max_hp,
-            max_mp = member.max_mp,
-            attack = member.attack,
-            defense = member.defense,
-            speed = member.speed,
-            current_hp = member.current_hp,
-            current_mp = member.current_mp,
-            weapon_path = member.equipped_weapon.resource_path if member.equipped_weapon else "",
-            armor_path = member.equipped_armor.resource_path if member.equipped_armor else "",
-            accessory_path = member.equipped_accessory.resource_path if member.equipped_accessory else "",
-        })
-    return {members = members_data}
-```
-
-The pattern principle: Resources are referenced by path, not serialized by value. `ResourceLoader.load(entry.path, "", ResourceLoader.CACHE_MODE_IGNORE) as CharacterData` reloads a fresh `.tres` base definition, then saved values (level, stats, equipment) are applied on top. This keeps save files small, preserves pristine New Game data, and means editing a `.tres` file updates the base values for all future loads. Since JSON has one generic number type, cast numeric save values back to typed integers at the load boundary.
+Since JSON parses numbers via `String.to_float()`, always cast integer fields back with `int(...)` at the load boundary.
 
 ### Save Slots
 
-Three save slots stored at `user://saves/save_1.json` through `save_3.json`.
+Three save slots stored at `user://saves/save_1.json` through `save_3.json`. `SaveSlotDialog` extends `CanvasLayer` (`layer = 30`, `process_mode = ALWAYS`) with a `load_mode` export that disables empty slots on Continue/Retry, `ui_cancel` (`Escape`) emitting slot `0`, and `grab_focus.call_deferred()` on the first active button:
 
 ```gdscript
-# Constants in SaveManager
-const SAVE_DIR := "user://saves/"
-const MAX_SLOTS := 3
-
-# Check if a slot has a save
-func slot_exists(slot: int) -> bool:
-    return FileAccess.file_exists(SAVE_DIR + "save_" + str(slot) + ".json")
-
-# Get metadata for display
-func get_slot_info(slot: int) -> Dictionary:
-    var path := SAVE_DIR + "save_" + str(slot) + ".json"
-    if not FileAccess.file_exists(path):
-        return {}
-    var file := FileAccess.open(path, FileAccess.READ)
-    if not file:
-        return {}
-    var json := JSON.new()
-    if json.parse(file.get_as_text()) != OK:
-        return {}
-    file.close()
-    var parsed: Variant = json.data
-    if not parsed is Dictionary:
-        return {}
-    var data: Dictionary = parsed
-    return {
-        timestamp = data.get("timestamp", ""),
-        scene_path = data.get("scene_path", ""),
-    }
-```
-
-The save slot dialog uses `await` to pause execution until the player picks a slot:
-
-```gdscript
-# In the save crystal
+# In SaveCrystal (res://entities/interactable/save_crystal.gd)
 func _activate() -> void:
-    var dialog: PanelContainer = preload("res://ui/save_slot_dialog/save_slot_dialog.tscn").instantiate()
+    var player := get_tree().get_first_node_in_group("player")
+    if player and player.has_method("start_interaction"):
+        player.start_interaction()
+    get_tree().paused = true
+
+    var dialog: CanvasLayer = preload("res://ui/save_slot_dialog/save_slot_dialog.tscn").instantiate()
     get_tree().current_scene.add_child(dialog)
     var slot: int = await dialog.slot_selected
     dialog.queue_free()
-    if slot == 0:
-        return
-    SaveManager.save_game(slot)
 
-# On the title screen
-func _on_continue() -> void:
-    var dialog: PanelContainer = preload("res://ui/save_slot_dialog/save_slot_dialog.tscn").instantiate()
-    add_child(dialog)
-    var slot: int = await dialog.slot_selected
-    dialog.queue_free()
-    if slot == 0:
-        return
-    SaveManager.load_game(slot)
+    get_tree().paused = false
+    if player and player.has_method("end_interaction"):
+        player.end_interaction()
+    if slot != 0:
+        SaveManager.save_game(slot)
 ```
 
 ## Common Mistakes and Fixes
 
 | Mistake | Symptom | Fix |
 |---------|---------|-----|
-| Forgetting to register an autoload in Project Settings | `Identifier "GameManager" not declared in the current scope` error | Open **Project -> Project Settings -> Autoload** and add the script path with the correct name |
+| Forgetting to register an autoload in Project Settings | `Identifier "GameManager" not declared in the current scope` error | Open **Project → Project Settings → Globals → Autoload** and add the script path with the correct name |
+| Putting `QuestLog`, `EquipmentPanel`, or `SaveSlotDialog` under `Node2D` without `CanvasLayer` | UI spawns at world `(0, 0)` and disappears off-screen when `Camera2D` moves | Use a `CanvasLayer` root (`layer = 20` or `30`) so UI stays pinned to screen space |
+| Using cached `load()` instead of `ResourceLoader.CACHE_MODE_IGNORE` for party members | Loading a save or starting a New Game keeps mutated stats from the previous run | Reload `CharacterData` with `CACHE_MODE_IGNORE`, and keep an `id`-based path fallback on `to_save_data()` |
 | Checking flags in the wrong order in reactive dialogue | NPC always says the first-meeting line, or skips to the end | Check from most-progressed state to least-progressed: `pendant_returned` before `pendant_found` before `talked_to_fynn` before the `else` |
-| Not setting `process_mode = PROCESS_MODE_ALWAYS` on shop UI | Shop opens but buttons do not respond to input | The shop pauses the game with `get_tree().paused = true`, so the shop node itself must set `process_mode = Node.PROCESS_MODE_ALWAYS` in `_ready()` |
+| Not setting `process_mode = PROCESS_MODE_ALWAYS` on shop/quest/equipment/save UI | Menu opens but buttons or Escape do not respond while `get_tree().paused = true` | Set `process_mode = Node.PROCESS_MODE_ALWAYS` in `_ready()` on modal UI roots |
 | Equipping an item without removing it from inventory first | Item duplicated: it appears both equipped and in the inventory | First require `InventoryManager.remove_item(item)` to return true, then equip, then return the previous item to inventory |
 | Saving Resource objects directly to JSON instead of their paths | JSON contains nested object data that cannot be parsed back into typed Resources | Save `resource_path` strings. On load, call `load(path) as ResourceType` to get the actual Resource |
 | Modifying `_active_quests` array while iterating over it | Quest completion skips entries or throws errors | Collect newly completed quests into a separate array first, then process them after the iteration (as QuestManager does with `newly_completed`) |
@@ -776,31 +684,31 @@ func _on_continue() -> void:
 
 - [Node](https://docs.godotengine.org/en/stable/classes/class_node.html): base class for all autoloads (GameManager, QuestManager, PartyManager, SaveManager)
 - [Resource](https://docs.godotengine.org/en/stable/classes/class_resource.html): base class for QuestData, ShopData, CharacterData, ItemData
+- [ResourceLoader](https://docs.godotengine.org/en/stable/classes/class_resourceloader.html): `load()`, `CACHE_MODE_IGNORE`, `CACHE_MODE_IGNORE_DEEP`
 - [SceneTree](https://docs.godotengine.org/en/stable/classes/class_scenetree.html): `change_scene_to_file()`, `paused`, `get_first_node_in_group()`, `scene_changed` signal
-- [Engine](https://docs.godotengine.org/en/stable/classes/class_engine.html): `get_main_loop()` used in SaveManager to access the SceneTree
 
 ### File I/O and Serialization
 
 - [FileAccess](https://docs.godotengine.org/en/stable/classes/class_fileaccess.html): `open()`, `store_string()`, `get_as_text()`, `file_exists()`, `close()`
-- [DirAccess](https://docs.godotengine.org/en/stable/classes/class_diraccess.html): `make_dir_recursive_absolute()` for creating save directories
+- [DirAccess](https://docs.godotengine.org/en/stable/classes/class_diraccess.html): `make_dir_recursive_absolute()`, `rename_absolute()` for atomic save writes
 - [JSON](https://docs.godotengine.org/en/stable/classes/class_json.html): `stringify()`, `parse()`, `get_error_message()`
 - [Time](https://docs.godotengine.org/en/stable/classes/class_time.html): `get_datetime_string_from_system()` for save timestamps
 
 ### UI Classes
 
-- [PanelContainer](https://docs.godotengine.org/en/stable/classes/class_panelcontainer.html): used for quest log, equipment panel, save slot dialog
+- [PanelContainer](https://docs.godotengine.org/en/stable/classes/class_panelcontainer.html): panel frame for quest log, equipment panel, save slot dialog
 - [VBoxContainer](https://docs.godotengine.org/en/stable/classes/class_vboxcontainer.html): vertical layout for item lists, quest lists, slot buttons
 - [MarginContainer](https://docs.godotengine.org/en/stable/classes/class_margincontainer.html): interior padding for panels
 - [Button](https://docs.godotengine.org/en/stable/classes/class_button.html): quest selection, shop items, equipment slots, save slots
 - [Label](https://docs.godotengine.org/en/stable/classes/class_label.html): gold display, character names, slot labels
-- [RichTextLabel](https://docs.godotengine.org/en/stable/classes/class_richtextlabel.html): quest detail view with BBCode formatting (`[b]`, `[/b]`)
-- [CanvasLayer](https://docs.godotengine.org/en/stable/classes/class_canvaslayer.html): shop UI rendered above the game world
+- [RichTextLabel](https://docs.godotengine.org/en/stable/classes/class_richtextlabel.html): quest detail view with BBCode formatting (`[b]`, `[/b]`, `[lb]`)
+- [CanvasLayer](https://docs.godotengine.org/en/stable/classes/class_canvaslayer.html): screen-space layers for shop, quest log, equipment, and save dialogs
 - [Control](https://docs.godotengine.org/en/stable/classes/class_control.html): base class for all UI nodes, `grab_focus()`, `visible`
 
 ### Signals and Input
 
 - [Signal](https://docs.godotengine.org/en/stable/classes/class_signal.html): `connect()`, `emit()`, `CONNECT_ONE_SHOT`
-- [InputEvent](https://docs.godotengine.org/en/stable/classes/class_inputevent.html): `is_action_pressed()` for shop cancel input handling
+- [InputEvent](https://docs.godotengine.org/en/stable/classes/class_inputevent.html): `is_action_pressed()` for shop and dialog cancel handling
 
 ### Key Tutorials
 
@@ -814,8 +722,21 @@ func _on_continue() -> void:
 
 - [GDScript Basics](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_basics.html): `match`, `Dictionary`, `Array`, typed arrays, lambdas
 - [GDScript Exports](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_exports.html): `@export`, `@export_group`, `@export_multiline`
-- [Awaiting Signals](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_basics.html#awaiting-for-signals-or-coroutines): `await` used in shop cancel, slot selection, scene loading
+- [Awaiting Signals](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_basics.html#awaiting-signals-or-coroutines): `await` used in shop cancel, slot selection, scene loading
+
+## Check Your Understanding
+
+1. **Why does `GameManager.from_save_data()` write `_flags` silently without emitting `flag_changed`, while `InventoryManager.from_save_data()` emits `inventory_changed` and `gold_changed`?**
+   *Answer:* Emitting `flag_changed` during deserialization would trigger `QuestManager._on_flag_changed()` before `QuestManager` restores its own quest lists; `QuestManager` loads its exact arrays directly and newly loaded scenes read flags in `_ready()`. UI listeners for inventory, by contrast, need immediate redraw signals.
+2. **Why does `PartyManager` reload `CharacterData` with `ResourceLoader.CACHE_MODE_IGNORE` AND keep an `id`-based path fallback in `to_save_data()`?**
+   *Answer:* `CACHE_MODE_IGNORE` reads a fresh runtime copy from `.tres` without pulling from (or overwriting) Godot's global cache, preventing stale run state from leaking across loads or New Game. Because detached instances may have an empty `resource_path` on subsequent saves, the `id` fallback keeps round-trip saving intact.
+3. **Why did `QuestLog`, `EquipmentPanel`, and `SaveSlotDialog` need `CanvasLayer` roots even though `PanelContainer` is already a `Control`?**
+   *Answer:* A `Control` parented under a `Node2D` map renders in world coordinates and scrolls off-screen with `Camera2D`. A `CanvasLayer` creates an independent screen-space layer immune to camera transforms.
+
+## Try Extending It
+
+Add an **Accessory item** (`res://data/items/swift_ring.tres`, `equip_slot = ACCESSORY`, `speed_bonus = 4`, `buy_price = 120`, `sell_price = 50`) and add it to `willowbrook_shop.tres`. Verify that equipping it on Lira in `EquipmentPanel` updates `get_effective_speed()`, changes turn order in Crystal Cavern battles, and survives a save/load round-trip at the Save Crystal.
 
 ## What's Next
 
-All the core systems are built and game state persists across sessions. In **Part VI: Polish and Integration**, we add music and sound effects, build the title screen with new game and continue flows, and tie everything together into a playable demo.
+All the core systems are built and game state persists across sessions. In **Part VI: Finishing the Game**, we add music and sound effects, build the title screen with New Game and Continue flows, and tie everything together into a playable vertical slice.

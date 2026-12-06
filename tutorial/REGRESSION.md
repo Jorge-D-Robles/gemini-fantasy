@@ -9,11 +9,15 @@ This file is NOT included in the tutorial website (build.js only picks up files 
 - [ ] **`scene_changed` not `tree_changed`:** All `await get_tree().tree_changed` or `await tree.tree_changed` must be `scene_changed`. Affects: modules 07, 08, 14, 19, 22, 23. Verified against `docs/godot-docs/classes/class_scenetree.rst`.
 - [ ] **`get_node_or_null` not `Engine.has_singleton` for autoloads:** `Engine.has_singleton()` checks engine singletons (Input, AudioServer), not custom autoloads. Use `get_node_or_null("/root/AutoloadName")`. Affects: module 20 (`turn_in_quest`).
 - [ ] **`hp_restore` not `effect_value`:** ItemData uses `hp_restore` as the field name, not `effect_value`. The data-driven example in module 09 must match.
+- [ ] **Typed `Array[BattlerData]` returns and `start_battle()` arguments:** `get_alive_enemies()` and `get_alive_party()` must not return raw `Array.filter()` from `-> Array[BattlerData]`, and `start_battle()` / call sites must construct typed `Array[BattlerData]` arrays rather than passing untyped array literals. Affects: modules 14, 17, 19.
+- [ ] **`MusicManager` pause mode and boot volume loading:** `MusicManager._ready()` must set `process_mode = Node.PROCESS_MODE_ALWAYS` (so BGM and crossfade tweens survive pause) and load/apply `user://settings.cfg` on boot (not only inside `SettingsPanel`). Affects: modules 24, 27.
+- [ ] **No Godot 3 PNG Import `Filter` tab instruction:** Godot 4 configures texture filtering via `CanvasItem -> Texture -> Filter` and Project Settings, not the PNG Import tab. Affects: modules 05, 08.
 
 ## Cross-Module Data Consistency
 
 - [ ] **CharacterData runtime state starts in Module 09:** `current_xp`, `current_hp`, and `current_mp` must be introduced with `CharacterData` in module 09, not first added in module 18. Affects: modules 09, 14, 18, 21, 23.
 - [ ] **HP carry-over in `initialize_from_character()`:** Must use `character_data.current_hp if character_data.current_hp > 0 else character_data.max_hp` (same for `current_mp`). Without this, module 18's carry-over system is broken. Affects: modules 14, 19 (cheat sheet).
+- [ ] **`sync_party_to_character_data()` before `_apply_xp()`:** `victory_state.gd` must sync combat HP/MP back to `CharacterData` *before* running `_apply_xp()`, otherwise post-battle sync overwrites level-up HP/MP delta gains. Affects: modules 18, 19.
 - [ ] **`max_mp` in enemy conversion:** `crystal_cavern.gd`'s enemy CharacterData conversion must include `char_data.max_mp = ed.max_mp`. Affects: module 17.
 - [ ] **Enemy sprite feeds battle portrait:** `EnemyData.sprite` must be copied into the battle-visible data path (`char_data.portrait` or equivalent) so enemy visuals appear without undocumented steps. Affects: modules 17, 19.
 - [ ] **`scene_path` not `scene_name` in save slot dialog:** `get_slot_info()` returns `scene_path`, not `scene_name`. The display code must use `info.get("scene_path", "").get_file().get_basename()`. Affects: module 22.
@@ -29,6 +33,10 @@ This file is NOT included in the tutorial website (build.js only picks up files 
 - [ ] **Save slot dialog, not hardcoded slot 1:** Continue and Retry buttons must use the SaveSlotDialog from module 22, not `SaveManager.load_game(1)`. Affects: module 25 (title screen and game over screen).
 - [ ] **Pause menu uses public screen APIs:** PauseMenu must call `InventoryScreen.open_from_pause()` and `QuestLog.open_from_pause()` (or equivalent public methods), not toggle `visible` directly. Affects: modules 12, 20, 25, 27.
 - [ ] **Pause menu only opens in gameplay scenes:** Escape must not open PauseMenu on title, ending, credits, or game-over screens. Affects: modules 25, 26, 27.
+- [ ] **TransitionLayer `ColorRect` uses `MOUSE_FILTER_IGNORE`:** `SceneManager`'s full-rect fade `ColorRect` must set `mouse_filter = Ignore` so invisible overlays on layer `100` do not swallow mouse clicks. Affects: modules 07, 08.
+- [ ] **`_handle_inn()` does not deadlock after choice emission:** Because Module 11 closes dialogue and emits `dialogue_finished` before `choice_made`, `_handle_inn()` must handle player unlock cleanly without awaiting a `dialogue_finished` that already fired on cancel. Affects: module 21.
+- [ ] **`SettingsPanel` frees wrapper containers and restores focus:** `SettingsPanel` emits `closed` so `TitleScreen` and `PauseMenu` free the `CenterContainer` wrapper and re-focus the triggering button; `SaveSlotDialog` cancel (`slot == 0`) also restores focus. Affects: modules 24, 25, 27.
+- [ ] **Ending and Credits guard double transitions:** `ending.gd` and `credits.gd` must guard `_go_to_credits()` / `_return_to_title()` with `_is_leaving` so skip input cannot race timer/tween completion, and `CreditsLabel` must use Top Wide anchors. Affects: modules 25, 27.
 
 ## Forward/Backward References
 
@@ -49,6 +57,7 @@ This file is NOT included in the tutorial website (build.js only picks up files 
 - [ ] **PanelContainer anchor setup:** Module 11 must explain that "Bottom Wide" preset sets top anchor to 1.0, and the reader must manually change it to 0.75.
 - [ ] **SceneManager process_mode:** Module 07 must set `process_mode = Always` during initial SceneManager scene setup, not retroactively in module 12.
 - [ ] **Pause menu group setup:** Module 25 must have explicit instructions for adding InventoryScreen and QuestLog nodes to their respective groups (`inventory_screens`, `quest_logs`) in every area scene.
+- [ ] **`CanvasLayer` roots on `QuestLog`, `EquipmentPanel`, and `SaveSlotDialog`:** Overlay UIs must live under `CanvasLayer` roots (`layer = 20` or `30`) so they stay anchored to the screen instead of rendering in world space. Affects: modules 20, 21, 22, 27.
 
 ## Code Consistency
 
@@ -79,7 +88,8 @@ This file is NOT included in the tutorial website (build.js only picks up files 
 ## Module Structure
 
 - [ ] **Autoload Reference Card in Module 25:** Module 25 introduces PauseMenu as the 8th autoload. It must include the final Autoload Reference Card with all 8 entries (SceneManager, InventoryManager, GameManager, QuestManager, PartyManager, SaveManager, MusicManager, PauseMenu).
-- [ ] **Capstone docs keep the endgame flow honest:** Modules 25-27 and capstone docs must describe defeat as a Game Over choice screen (load save or return to title), not an automatic return to title.
+- [ ] **Capstone docs keep the endgame flow honest:** Modules 25-27 and capstone docs must describe defeat as a Game Over choice screen (load save or return to title), not an automatic return to title (including Module 26's Mermaid diagram).
+- [ ] **Zero author/lint leaks in learner modules:** No internal maintainer checklists (`Tutorial Lint Checklist`, `check_tutorial.py` reminders) or review-draft meta notes may appear in numbered learner modules. Affects: module 27 (and all `01`–`27`).
 - [ ] **"What You Should See" in Module 26:** Module 26 is a content module (not a review module), so it must include the "What You Should See" section per CLAUDE.md module anatomy rules.
 - [ ] **Whisperwood expectations stay honest:** Capstone docs must not promise random encounters in Whisperwood unless the main series actually wires them up. Affects: modules 26, 27.
 - [ ] **PLAN.md matches the shipped 27-module series:** Support docs must describe the current numbered tutorial corpus, not an older 21-module draft. Affects: PLAN.md.
@@ -91,4 +101,4 @@ This file is NOT included in the tutorial website (build.js only picks up files 
 ## Factual Accuracy
 
 - [ ] **Godot founding date:** Module 01 says development began in 2007 (not 2001).
-- [ ] **New Game uses pristine character definitions:** New Game and party reconstruction must load fresh character Resources with `ResourceLoader.CACHE_MODE_IGNORE`, not duplicate a possibly mutated cached instance. Affects: modules 22, 25, 27.
+- [ ] **New Game uses pristine character definitions:** New Game, party reconstruction, and companion recruitment (`aiden.tres`, `lira.tres`) must load fresh character Resources with `ResourceLoader.CACHE_MODE_IGNORE`, not reuse a possibly mutated cached instance. Affects: modules 21, 22, 25, 27.

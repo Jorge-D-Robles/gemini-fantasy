@@ -16,11 +16,11 @@ Module 17 populated the dungeon with enemies. EnemyData resources defined stats 
 - Created **BattlerData**, a Resource that combines CharacterData stats with runtime battle state (current HP/MP, temporary defense boosts).
 - Built the **battle scene** with Marker2D slots for party (right side) and enemies (left side), battler sprites, and a StateMachine node with seven child states.
 - Implemented **speed-based turn ordering** using `Array.sort_custom()` to build a turn queue each round.
-- Added `start_battle()` and `return_from_battle()` to SceneManager, storing the previous scene path and player position for seamless transitions.
+- Added `start_battle()` and `return_from_battle()` to SceneManager, storing the previous scene path and player position for clean transitions back to the overworld.
 
 ### Module 15: Player Actions
 
-- Built the **battle menu** (Attack/Magic/Defend/Item) as a PanelContainer with VBoxContainer and Buttons. Attack, Defend, and Item emit `action_chosen`; Magic stays disabled for future ability work.
+- Built the **battle menu** (Attack/Magic/Defend/Item/Flee) as a PanelContainer with VBoxContainer and Buttons. Attack, Defend, Item, and Flee emit `action_chosen`; Magic stays disabled (`focus_mode = FOCUS_NONE`) for future ability work.
 - Implemented the **command pattern** using dictionaries (`{action, battler, target, item}`) to keep action execution generic.
 - Created **target selection** UI that dynamically spawns buttons for each alive enemy, with cancel support to return to the menu.
 - Defined the **damage formula**: `max(1, attack - effective_defense + randi_range(-2, 2))`, which is simple, transparent, and always deals at least 1 damage.
@@ -73,7 +73,7 @@ graph TD
         BQ["Build Turn Queue\n(sort by speed)"]
         Pop["Pop next alive battler"]
         IsP{Player?}
-        Menu["Show Battle Menu\n(Attack/Defend/Item)"]
+        Menu["Show Battle Menu\n(Attack/Defend/Item/Flee)"]
         AI["AI chooses action\n(Aggressive/Cautious/Balanced)"]
         Exec["Execute Command\n{action, battler, target}"]
         Check{"All enemies\nor party dead?"}
@@ -105,7 +105,7 @@ graph TD
 | BattlerData | Runtime Resource wrapping CharacterData with battle-specific state (current HP, defense boost) | Separates persistent character data from temporary battle state | Module 14 |
 | Turn queue | Array of alive BattlerData sorted by speed, processed front-to-back each round | Determines action order; speed stat becomes strategically meaningful | Module 14 |
 | Command pattern | Dictionary `{action, battler, target, item}` representing a battle action | Decouples action selection (menu) from action execution (state) | Module 15 |
-| Damage formula | `max(1, attack - effective_defense + variance)` | Predictable, transparent combat math players can reason about | Module 15 |
+| Damage formula | `maxi(1, attack - effective_defense + variance)` | Predictable, transparent combat math players can reason about | Module 15 |
 | Tween animation | Procedural animation using `tween_property()`, `tween_interval()`, and `set_parallel()` | Makes combat feel impactful without sprite animation frames | Module 15 |
 | Dungeon design | Room-based layout with corridors, forks, dead ends, and a boss room | Controlled pacing: tension in corridors, relief in open rooms | Module 16 |
 | Encounter zones | Area2D regions that activate the encounter system with specific enemy pools | Different areas of a dungeon can have different enemy types and rates | Module 17 |
@@ -166,8 +166,8 @@ func transition_to(new_state_name: String, context: Dictionary = {}) -> void:
     if current_state:
         current_state.exit()
     current_state = new_state
-    current_state.enter(context)
     state_changed.emit(old_name, new_state_name)
+    current_state.enter(context)
 
 
 func _process(delta: float) -> void:
@@ -260,23 +260,29 @@ func get_effective_defense() -> int:
 
 func is_alive() -> bool:
     return current_hp > 0
+
+
+static func calculate_damage(attacker: BattlerData, target: BattlerData) -> int:
+    var raw: int = attacker.current_attack - target.get_effective_defense()
+    var variance: int = randi_range(-2, 2)
+    return maxi(1, raw + variance)
 ```
 
 ### Battle Scene Architecture
 
-The full scene tree wires the state machine, battler positions, and UI together:
+The full scene tree wires the state machine, battler positions (`640x360` viewport), and UI together:
 
 ```
 Battle (Node2D, script: battle_manager.gd)
 ├── Background (ColorRect)
 ├── PartyPositions (Node2D)
-│   ├── PartySlot0 (Marker2D, pos: 240, 60)
-│   ├── PartySlot1 (Marker2D, pos: 240, 120)
-│   └── PartySlot2 (Marker2D, pos: 240, 180)
+│   ├── PartySlot0 (Marker2D, pos: 480, 90)
+│   ├── PartySlot1 (Marker2D, pos: 480, 160)
+│   └── PartySlot2 (Marker2D, pos: 480, 230)
 ├── EnemyPositions (Node2D)
-│   ├── EnemySlot0 (Marker2D, pos: 80, 60)
-│   ├── EnemySlot1 (Marker2D, pos: 80, 120)
-│   └── EnemySlot2 (Marker2D, pos: 80, 180)
+│   ├── EnemySlot0 (Marker2D, pos: 160, 90)
+│   ├── EnemySlot1 (Marker2D, pos: 160, 160)
+│   └── EnemySlot2 (Marker2D, pos: 160, 230)
 ├── BattleUI (CanvasLayer, layer = 10)
 │   ├── BattleMenu (instance of battle_menu.tscn)
 │   └── TargetSelect (instance of target_select.tscn)
@@ -292,7 +298,7 @@ Battle (Node2D, script: battle_manager.gd)
 
 BattleManager is the root script (NOT an autoload). It only exists while a battle is running. In `_ready()`, it passes `self` to every state as `battle_manager`, then waits for `initialize_battle()` to be called with party and enemy data.
 
-The complete state flow:
+The complete state flow (`TurnStart` rebuilds the queue only when empty, so `CheckResult` transitions straight back to `TurnStart`):
 
 ```
 Intro -> TurnStart
@@ -360,14 +366,22 @@ signal action_chosen(action: String)
 @onready var _magic_btn: Button = $MarginContainer/ActionList/MagicButton
 @onready var _defend_btn: Button = $MarginContainer/ActionList/DefendButton
 @onready var _item_btn: Button = $MarginContainer/ActionList/ItemButton
+@onready var _flee_btn: Button = $MarginContainer/ActionList/FleeButton
 
 
 func _ready() -> void:
     _attack_btn.pressed.connect(func() -> void: action_chosen.emit("attack"))
     _magic_btn.disabled = true
+    _magic_btn.focus_mode = Control.FOCUS_NONE
     _magic_btn.tooltip_text = "Magic is a future extension."
     _defend_btn.pressed.connect(func() -> void: action_chosen.emit("defend"))
     _item_btn.pressed.connect(func() -> void: action_chosen.emit("item"))
+    _flee_btn.pressed.connect(func() -> void: action_chosen.emit("flee"))
+
+
+func set_flee_enabled(enabled: bool) -> void:
+    _flee_btn.disabled = not enabled
+    _flee_btn.focus_mode = Control.FOCUS_ALL if enabled else Control.FOCUS_NONE
 
 
 func show_menu() -> void:
@@ -379,17 +393,15 @@ func hide_menu() -> void:
     visible = false
 ```
 
-`grab_focus()` on the Attack button ensures keyboard/gamepad navigation works immediately when the menu appears. The VBoxContainer handles vertical navigation between buttons automatically.
+`grab_focus()` on the Attack button ensures keyboard/gamepad navigation works immediately when the menu appears, while `Control.FOCUS_NONE` keeps disabled buttons out of arrow-key navigation.
 
 ### Damage Formula
 
-Simple, transparent, and always deals at least 1 damage:
+Simple, transparent, and centralized on `BattlerData`:
 
 ```gdscript
-static func calculate_damage(attacker: BattlerData, target: BattlerData) -> int:
-    var raw: int = attacker.current_attack - target.get_effective_defense()
-    var variance: int = randi_range(-2, 2)
-    return max(1, raw + variance)
+# Called from ActionExecute._execute_attack()
+var damage: int = BattlerData.calculate_damage(attacker, target)
 ```
 
 The Defend action doubles defense for one turn by setting `defense_boost` equal to `current_defense`. The boost is reset to 0 at the start of the defender's next turn.
@@ -437,7 +449,7 @@ func _spawn_damage_number(target: BattlerData, amount: int, is_heal: bool = fals
     sprite_node.add_child(label)
     label.position = Vector2(0, -20)
 
-    var tween := create_tween()
+    var tween := label.create_tween()
     tween.set_parallel(true)
     tween.tween_property(label, "position:y", -50.0, 0.8)
     tween.tween_property(label, "modulate:a", 0.0, 0.8)
@@ -462,12 +474,15 @@ CrystalCavern (Node2D)
 ├── YSortGroup (Node2D, y_sort_enabled)
 │   ├── Objects (TileMapLayer)    : stalagmites, large formations
 │   ├── Player (instance)
+│   ├── BossDoor (instance)
 │   ├── TreasureChests
 │   └── SaveCrystal
 ├── AbovePlayer (TileMapLayer)    : ceiling overhangs
 ├── Exits (Node2D)                : exit zones and spawn points
 ├── EncounterZones (Node2D)       : Area2D regions for random battles
-└── EncounterSystem (Node)        : step counter logic
+├── EncounterSystem (Node)        : step counter logic
+├── DialogueBox (instance)
+└── InventoryScreen (instance)
 ```
 
 Design rules:
@@ -514,7 +529,7 @@ static func choose_enemy_action(
     battler: BattlerData,
     enemy_data: EnemyData,
     party: Array[BattlerData],
-    allies: Array[BattlerData],
+    _allies: Array[BattlerData],
 ) -> Dictionary:
     match enemy_data.ai_type:
         EnemyData.AIType.AGGRESSIVE:
@@ -597,10 +612,10 @@ extends Resource
 class_name EncounterData
 
 @export var enemies: Array[EnemyData] = []
-@export_range(0.0, 1.0) var weight: float = 1.0
+@export_range(0.0, 10.0, 0.1, "or_greater") var weight: float = 1.0
 ```
 
-Encounter zones are Area2D nodes that tell the encounter system which pool to use:
+Encounter zones are Area2D nodes that pass `self` into the encounter system so adjacent overlapping zones don't clear each other:
 
 ```gdscript
 # encounter_zone.gd
@@ -613,32 +628,43 @@ extends Area2D
 
 func _on_body_entered(body: Node2D) -> void:
     if body.is_in_group("player") and _encounter_system:
-        _encounter_system.enter_zone(encounters, encounter_rate)
+        _encounter_system.enter_zone(self, encounters, encounter_rate)
 
 func _on_body_exited(body: Node2D) -> void:
     if body.is_in_group("player") and _encounter_system:
-        _encounter_system.exit_zone()
+        _encounter_system.exit_zone(self)
 ```
 
-Weighted selection picks an encounter from the pool (higher weight means more common):
+Weighted selection picks an encounter from the pool (higher weight means more common), guarding empty pools and non-positive weights:
 
 ```gdscript
 func _pick_weighted_encounter() -> EncounterData:
+    if _current_encounters.is_empty():
+        push_warning("EncounterSystem: no encounters configured.")
+        return null
+
     var total_weight: float = 0.0
     for enc in _current_encounters:
-        total_weight += enc.weight
+        total_weight += max(0.0, enc.weight)
+
+    if total_weight <= 0.0:
+        push_warning("EncounterSystem: encounter weights must be greater than 0.")
+        return null
+
     var roll: float = randf() * total_weight
     var cumulative: float = 0.0
     for enc in _current_encounters:
+        if enc.weight <= 0.0:
+            continue
         cumulative += enc.weight
-        if roll <= cumulative:
+        if roll < cumulative:
             return enc
-    return _current_encounters[0]
+    return _current_encounters[-1]
 ```
 
 ### Experience and Leveling
 
-The XP curve uses a simple quadratic formula. The `while` loop handles cases where a single battle awards enough XP for multiple level-ups.
+The XP curve uses a simple quadratic formula. The `while` loop handles cases where a single battle awards enough XP for multiple level-ups, and `level_up()` adds any max HP/MP delta directly to current HP/MP:
 
 ```gdscript
 # In character_data.gd
@@ -654,8 +680,12 @@ func level_up() -> Dictionary:
         defense = defense_growth + randi_range(0, 1),
         speed = speed_growth,
     }
+    var old_max_hp: int = max_hp
+    var old_max_mp: int = max_mp
     max_hp += gains.hp
     max_mp += gains.mp
+    current_hp = mini(current_hp + (max_hp - old_max_hp), max_hp)
+    current_mp = mini(current_mp + (max_mp - old_max_mp), max_mp)
     attack += gains.attack
     defense += gains.defense
     speed += gains.speed
@@ -699,7 +729,7 @@ The XP curve at a glance:
 
 ### Battle-to-Overworld Transitions
 
-SceneManager stores the previous scene and player position before entering battle. After victory, it restores both.
+SceneManager stores the previous scene and player position before entering battle, coerces untyped array literals with `.assign()`, passes `can_flee`, and restores the player position *before* fading back in:
 
 ```gdscript
 # In scene_manager.gd
@@ -725,35 +755,50 @@ func start_battle(encounter_data: Dictionary) -> void:
     await get_tree().scene_changed
 
     var battle_scene := get_tree().current_scene
+    if "can_flee" in battle_scene:
+        battle_scene.can_flee = encounter_data.get("can_flee", true)
     if battle_scene.has_method("initialize_battle"):
-        battle_scene.initialize_battle(
-            encounter_data.get("party", []),
-            encounter_data.get("enemies", []),
-        )
+        var party_battlers: Array[BattlerData] = []
+        party_battlers.assign(encounter_data.get("party", []))
+        var enemy_battlers: Array[BattlerData] = []
+        enemy_battlers.assign(encounter_data.get("enemies", []))
+        battle_scene.initialize_battle(party_battlers, enemy_battlers)
 
     _anim_player.play("fade_in")
     await _anim_player.animation_finished
     _is_transitioning = false
+    transition_finished.emit()
 
 
 func return_from_battle() -> void:
-    if _previous_scene_path.is_empty():
+    if _is_transitioning or _previous_scene_path.is_empty():
         return
-    change_scene(_previous_scene_path, "default")
-    await transition_finished
+    _is_transitioning = true
+    transition_started.emit()
+    _anim_player.play("fade_out")
+    await _anim_player.animation_finished
+
+    get_tree().change_scene_to_file(_previous_scene_path)
+    await get_tree().scene_changed
+
     var player := get_tree().get_first_node_in_group("player")
     if player:
         player.global_position = _previous_player_position
+        var camera := player.get_node_or_null("Camera2D") as Camera2D
+        if camera:
+            camera.reset_smoothing()
+
+    _anim_player.play("fade_in")
+    await _anim_player.animation_finished
+    _is_transitioning = false
+    transition_finished.emit()
 ```
 
-After victory, HP/MP are synced from BattlerData back to CharacterData so damage carries over between fights:
+In `victory_state.gd`, call `battle_manager.sync_party_to_character_data()` **before** `_apply_xp()` so battle HP/MP are saved first and level-up HP/MP delta gains stack on top rather than getting overwritten:
 
 ```gdscript
-# In victory_state.gd
-for battler in battle_manager.party:
-    if battler.character_data:
-        battler.character_data.current_hp = battler.current_hp
-        battler.character_data.current_mp = battler.current_mp
+# In victory_state.gd (called before _apply_xp loop)
+battle_manager.sync_party_to_character_data()
 ```
 
 Resources loaded with `load()` are cached and shared by reference. When the victory state modifies `aiden.tres`'s CharacterData in memory, those changes persist across scenes without any manual save step.
@@ -766,7 +811,8 @@ Resources loaded with `load()` are cached and shared by reference. When the vict
 | Not disconnecting signals in PlayerChoice `exit()` | Duplicate signal connections cause actions to fire multiple times | Always disconnect `action_chosen`, `target_selected`, and `cancelled` in `exit()`. Check `is_connected()` first to be safe. |
 | Forgetting `get_viewport().set_input_as_handled()` after processing input | Input bleeds through to other nodes (e.g., opening inventory during battle) | Call `set_input_as_handled()` after handling `interact`, `ui_cancel`, or any action in `_unhandled_input()`. |
 | Setting `defense_boost` but never resetting it | Defend stacks permanently, making the character invincible | Reset `battler.defense_boost = 0` at the start of each battler's turn, before they act. |
-| Not syncing HP/MP back to CharacterData after battle | Party returns to full HP after every fight, removing resource management | In the victory state, copy `battler.current_hp` and `battler.current_mp` back to `battler.character_data`. |
+| Not syncing HP/MP back to CharacterData before `_apply_xp()` | Party heals to full after battle, or level-up HP/MP delta gains get overwritten | Call `battle_manager.sync_party_to_character_data()` before `_apply_xp()` in VictoryState. |
+| Returning `array.filter(...)` or `[hero]` directly into an `Array[BattlerData]` type | Runtime typed-array mismatch error | Build a typed `var out: Array[BattlerData] = []` with a `for` loop or `.assign()`. |
 | Treasure chest opens again after re-entering the scene | Chest gives infinite items | The `is_opened` flag is per-instance and resets when the scene reloads. Module 22 (Save/Load) will persist chest state using the `chest_id` field. |
 | Enemy turn crashes with "Invalid get index" | Enemy targets array is empty because all party members died this turn | Always check `targets.is_empty()` before indexing into the array in `_execute_enemy_turn()`. |
 | Encounter zone fires immediately on scene load | Battle starts the instant the player spawns | Set the initial step threshold high enough (`randi_range(10, 25)`) in `enter_zone()` so the player gets a few steps of grace. |
@@ -822,17 +868,27 @@ Resources loaded with `load()` are cached and shared by reference. When the vict
 
 - [Random number generation](https://docs.godotengine.org/en/stable/tutorials/math/random_number_generation.html): `randi_range()`, `randf()`, weighted random selection
 - [Array.sort_custom()](https://docs.godotengine.org/en/stable/classes/class_array.html#class-array-method-sort-custom): custom sorting with a callable for turn ordering
-- [Array.filter()](https://docs.godotengine.org/en/stable/classes/class_array.html#class-array-method-filter): filtering alive battlers with `is_alive()`
+- [Array.filter()](https://docs.godotengine.org/en/stable/classes/class_array.html#class-array-method-filter): returns an untyped `Array` (pair with `.assign()` or a typed `for` loop when targeting `Array[BattlerData]`)
 - [Array.any()](https://docs.godotengine.org/en/stable/classes/class_array.html#class-array-method-any): checking if any battler in a group is alive
-- [@GlobalScope.max()](https://docs.godotengine.org/en/stable/classes/class_@globalscope.html#class-globalscope-method-max): clamping damage to a minimum of 1
+- [@GlobalScope.max() / maxi()](https://docs.godotengine.org/en/stable/classes/class_@globalscope.html#class-globalscope-method-max): clamping damage to a minimum of 1 (`maxi()` keeps the return strictly typed `int`)
 - [@GlobalScope.clampf()](https://docs.godotengine.org/en/stable/classes/class_@globalscope.html#class-globalscope-method-clampf): bounding flee probability to 10-90%
 
 ### Export Annotations
 
 - [@export](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_exports.html): exposes variables to the Inspector
-- [@export_group](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_exports.html#export-group): groups exported variables in the Inspector (used in EnemyData)
-- [@export_range](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_exports.html#export-range): constrains numeric values (used for drop_chance 0.0-1.0)
+- [@export_group](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_exports.html#grouping-exports): groups exported variables in the Inspector (used in EnemyData)
+- [@export_range](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_exports.html#limiting-editor-input-ranges): constrains numeric values (used for drop_chance 0.0-1.0)
+
+## Check Your Understanding
+
+1. **Why do `get_alive_enemies()` and `start_battle()` build typed `Array[BattlerData]` variables (or use `.assign()`) instead of returning `enemies.filter(...)` or `[hero]` directly?** Because `Array.filter()` and array literals produce untyped `Array` (`Array[Variant]`) values, and GDScript enforces strict runtime element-type checks on `Array[BattlerData]` parameters and return values.
+2. **Why must `battle_manager.sync_party_to_character_data()` run *before* `_apply_xp()` in `VictoryState`?** Syncing writes combat HP/MP onto `CharacterData` first; `level_up()` then adds the max HP/MP delta on top. Reversing the order overwrites the level-up bonus with pre-level-up combat values.
+3. **Why does `return_from_battle()` restore `player.global_position` before playing `fade_in` instead of awaiting `change_scene()`?** `change_scene()` emits `transition_finished` *after* `fade_in`, which would briefly reveal the player standing at `"default"` before snapping them across the map.
+
+## Try Extending It
+
+Add an `@export var can_flee: bool = true` property to `EncounterData` and pass it from `crystal_cavern.gd` into `SceneManager.start_battle()`, so you can flag specific dangerous dungeon zones or ambush encounters as inescapable just like the Crystal Guardian boss fight.
 
 ## What's Next
 
-Part V shifts from combat to progression and persistence. In **Module 20: The Quest System and Game Flags**, we build a game-wide boolean flag system for tracking world state and a quest system on top of it, so the game has forward momentum beyond just leveling up.
+You now have the full JRPG combat loop working end to end: state machines, turn queues, interactive menus, animations, a multi-room dungeon, enemy AI, and leveling. Part V shifts from combat to progression and persistence. In **Module 20: The Quest System and Game Flags**, we build a game-wide boolean flag system for tracking world state and a quest system on top of it, giving players concrete goals across Willowbrook, Whisperwood, and the Crystal Cavern.

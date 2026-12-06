@@ -25,16 +25,14 @@ The answer is our first **autoload**.
 
 ## Autoloads: Your First Project Singleton
 
-You've been using Godot-provided global singletons since Module 2. `Input`, `Engine`, `Time`, `Performance`, and `AudioServer` are built into the engine and are globally available by name.
+You've been using Godot's built-in **Engine Singletons** since Module 2: `Input`, `Engine`, `Time`, `Performance`, and `AudioServer` are C++ subsystems wired directly into the engine and exposed globally by name.
 
-Now we're going to create our own project autoload.
+Now we're going to create our first project **autoload**. While Engine Singletons live in C++ outside the scene tree, an **autoload** is a `.tscn` scene or `.gd` script that Godot automatically instantiates as a child of `/root` at startup:
+1. It loads automatically before the main scene enters the tree
+2. It persists across scene changes (it is never freed when levels swap)
+3. Its root node name becomes globally accessible from any GDScript
 
-An **autoload** (also called a project singleton) is a scene or script that Godot registers under `/root`:
-1. Is loaded automatically when the game starts
-2. Persists across scene changes (it's never freed)
-3. Is accessible from anywhere by name
-
-This makes autoloads perfect for game-wide systems: scene management, inventory, audio, quest tracking, game state. We'll build several throughout this tutorial.
+This makes autoloads ideal for app-scoped systems: scene transitions, inventory, audio, quest tracking, and save state. Think of them as persistent service singletons sitting alongside the active level under `/root`.
 
 > **See:** [Singletons (Autoload)](https://docs.godotengine.org/en/stable/tutorials/scripting/singletons_autoload.html), the official guide to autoloads, including when and why to use them.
 
@@ -45,6 +43,8 @@ This makes autoloads perfect for game-wide systems: scene management, inventory,
 The SceneManager handles scene transitions: fading out, loading the new scene, fading in, and positioning the player at the correct spawn point.
 
 ### Step 1: Create the Script
+
+We'll write the script first, then build the nodes it references (`$TransitionLayer/ColorRect` and `$TransitionLayer/AnimationPlayer`) in Step 2. Don't worry if `await` and groups look new right here; we'll unpack both right after setting up the scene.
 
 Create a new folder `res://autoloads/` and a new script `res://autoloads/scene_manager.gd`:
 
@@ -72,14 +72,28 @@ func change_scene(scene_path: String, spawn_point: String = "default") -> void:
     _target_scene_path = scene_path
     _target_spawn_point = spawn_point
 
+    var outgoing_player := get_tree().get_first_node_in_group("player")
+    if outgoing_player and outgoing_player.has_method("set_disabled"):
+        outgoing_player.set_disabled(true)
+
     transition_started.emit()
     _anim_player.play("fade_out")
     await _anim_player.animation_finished
 
-    get_tree().change_scene_to_file(_target_scene_path)
+    # change_scene_to_file() is deferred until the end of the current frame so
+    # Godot never frees nodes mid-physics callback (such as body_entered).
+    var err := get_tree().change_scene_to_file(_target_scene_path)
+    if err != OK:
+        push_error("SceneManager: failed to load '%s' (error %d)." % [_target_scene_path, err])
+        if outgoing_player and is_instance_valid(outgoing_player) and outgoing_player.has_method("set_disabled"):
+            outgoing_player.set_disabled(false)
+        _anim_player.play("fade_in")
+        await _anim_player.animation_finished
+        _is_transitioning = false
+        transition_finished.emit()
+        return
 
-    # Wait for the new scene to be fully loaded and added to the tree.
-    # change_scene_to_file() is deferred, so we need to wait for the swap.
+    # Wait for the new scene to be instantiated, added to the tree, and _ready().
     await get_tree().scene_changed
 
     _place_player_at_spawn()
@@ -92,27 +106,40 @@ func change_scene(scene_path: String, spawn_point: String = "default") -> void:
 
 
 func _place_player_at_spawn() -> void:
-    # Find the spawn point marker in the new scene
+    var player := get_tree().get_first_node_in_group("player")
+    if not player:
+        return
+
+    # Find the matching spawn point marker in the new scene
     var spawn_markers := get_tree().get_nodes_in_group("spawn_points")
     for marker in spawn_markers:
         if marker.name == _target_spawn_point:
-            var player := get_tree().get_first_node_in_group("player")
-            if player:
-                player.global_position = marker.global_position
+            _teleport_player(player, marker.global_position)
             return
 
-    # If no matching spawn point, use "default"
+    # If no matching spawn point, fall back to "default"
     for marker in spawn_markers:
         if marker.name == "default":
-            var player := get_tree().get_first_node_in_group("player")
-            if player:
-                player.global_position = marker.global_position
+            _teleport_player(player, marker.global_position)
             return
 
     # Neither the requested spawn point nor a "default" marker exists.
-    # Log a clear warning so the missing marker is easy to spot.
     push_warning("SceneManager: no spawn point '%s' and no 'default' in %s; player position unchanged." % [_target_spawn_point, _target_scene_path])
+
+
+func _teleport_player(player: Node, target_pos: Vector2) -> void:
+    player.global_position = target_pos
+    var camera := player.get_node_or_null("Camera2D") as Camera2D
+    if camera:
+        camera.reset_smoothing()
 ```
+
+Notice three safeguards in that script:
+- **Checking the `Error` return of `change_scene_to_file()`:** If a path has a typo, `change_scene_to_file()` returns an error code and `scene_changed` never emits. Without checking `err != OK`, `_is_transitioning` would stay `true` forever and softlock every exit in the game.
+- **Calling `camera.reset_smoothing()` after teleporting:** Remember `Position Smoothing` on `Camera2D` from Module 5? If you move `player.global_position` to a spawn point across the map without resetting smoothing, the camera visibly pans across the level during `fade_in` instead of starting centered on the hero.
+- **Disabling the player during `fade_out`:** Calling `set_disabled(true)` (from Module 6's state machine) stops the hero from walking around blindly during the 0.3-second fade to black.
+
+> **Spiral:** Notice how `SceneManager` calls `outgoing_player.set_disabled(true)` without touching `player.gd`'s internal enum; that's the public state-machine API we designed in Module 6 paying off immediately.
 
 ```mermaid
 graph TD
@@ -141,18 +168,20 @@ graph TD
 
 ### Step 2: Create the Scene
 
-The SceneManager needs visible nodes (a ColorRect for the black overlay, an AnimationPlayer for the fade). Create a scene for it.
+In every JRPG, fade effects and dialogue boxes must render on top of the game world regardless of where the camera is pointing. In Earthbound, the swirling battle transition overlay covers everything: the map, the enemies, and the party. A regular `Node2D` would move with the camera and sort against world sprites. A **CanvasLayer** creates a separate rendering surface immune to camera transforms and draws strictly by its integer `Layer` number. We'll reserve **Layer `100`** for `TransitionLayer` so our screen fades always sit above dialogue boxes (`10`), menus (`20`), and pause overlays (`50`) that we build in later modules.
+
+The SceneManager needs visible nodes (a `ColorRect` for the black overlay and an `AnimationPlayer` for the fade):
 
 1. Create a new scene with `Node` as root. Rename it to `SceneManager`.
-2. Set the root node's **Process → Mode** to **Always** in the Inspector. This ensures the SceneManager continues working even when the game is paused (which we'll use for the pause menu in Module 25).
-3. Add a **CanvasLayer** child. Rename it to `TransitionLayer`. Set its **Layer** to `100` in the Inspector (so it draws on top of everything).
+2. Set the root node's **Process → Mode** to **Always** in the Inspector. This ensures the SceneManager continues working even when the game is paused (which we'll use for the inventory screen in Module 12 and the pause menu in Module 25).
+3. Add a **CanvasLayer** child. Rename it to `TransitionLayer`. Set its **Layer** to `100` in the Inspector so it draws on top of everything.
+4. Inside `TransitionLayer`, add a **ColorRect** child. Set its **Color** to black (`Color(0, 0, 0, 1)`).
+5. Set the `ColorRect` to cover the full screen: click **Anchors Preset → Full Rect** in the toolbar (or Inspector under Layout).
+6. Under **CanvasItem → Visibility → Modulate**, keep RGB at `255` (white) and set **A** (alpha) to `0` so the black rectangle starts fully transparent.
+7. Under **Control → Mouse → Filter**, set it to **Ignore** (`MOUSE_FILTER_IGNORE`).
+8. Add an **AnimationPlayer** as a child of `TransitionLayer`.
 
-In every JRPG, the fade effects and dialogue boxes must render on top of the game world no matter where the camera is or how the scene is structured. In Earthbound, the swirling battle transition overlay covers everything: the map, the enemies, the party. A regular node would be affected by the camera's position and zoom, and could sort incorrectly with other nodes. CanvasLayer creates an entirely separate rendering surface that is immune to camera transforms and always draws at its designated layer number.
-
-3. Inside `TransitionLayer`, add a **ColorRect** child. Set its color to black (`Color(0, 0, 0, 1)`).
-4. Set the ColorRect to cover the full screen: **Layout → Anchors Preset → Full Rect** (or set all anchors to cover the viewport).
-5. Set the ColorRect's **Modulate** alpha to `0` (fully transparent by default).
-6. Add an **AnimationPlayer** as a child of `TransitionLayer`.
+> **Warning:** Do **not** skip step 7 (`Mouse → Filter → Ignore`). Every `Control` node (including `ColorRect`) defaults to `Stop` (`MOUSE_FILTER_STOP`), which consumes all mouse clicks and hover events within its bounds even when `Modulate` alpha is `0`. Leaving a full-screen `ColorRect` on `CanvasLayer` 100 set to `Stop` will silently block every button click in dialogue, inventory, shops, and title screens later in the series!
 
 ### Step 3: Create the Fade Animations
 
@@ -181,7 +210,7 @@ Attach the `scene_manager.gd` script to the root `SceneManager` node. Save the s
 
 ### Step 4: Register the Autoload
 
-1. Go to **Project → Project Settings → Autoload**.
+1. Go to **Project → Project Settings → Globals → Autoload**.
 2. Click the folder icon and select `res://autoloads/scene_manager.tscn`.
 3. The name will auto-fill as `SceneManager`. Keep it.
 4. Click **Add**.
@@ -201,6 +230,10 @@ await _anim_player.animation_finished  # Pause here until the animation finishes
 ```
 
 This makes async sequences (fade out → change scene → fade in) readable as linear code. Without `await`, you'd need callbacks or a state machine just for the transition.
+
+Note two important engine details about why this coroutine lives on `SceneManager` rather than `exit_zone.gd`:
+1. **Why `change_scene_to_file()` is deferred:** `body_entered` fires during the physics step. If Godot deleted the old scene synchronously inside a collision callback, any subsequent physics checks or pending callbacks in that frame would hit freed pointers. Deferring the swap queues teardown for the end of the current frame, and `SceneTree.scene_changed` notifies you once the new scene has entered the tree and run `_ready()`.
+2. **Why the coroutine must live on an autoload:** If `exit_zone.gd` itself ran `await get_tree().scene_changed`, `ExitZone` would be freed when `Willowbrook` unloads, orphaning the coroutine mid-await so the code after `await` never executes. Because `SceneManager` lives under `/root` and survives the swap, its coroutine resumes reliably.
 
 ```mermaid
 sequenceDiagram
@@ -228,7 +261,7 @@ await some_node.some_signal                  # Wait for a custom signal
 
 ## Exit Zones
 
-In every JRPG from Dragon Quest to Pokemon, walking to the edge of a town seamlessly transitions you to the next area. The player never clicks a "leave town" button; they just walk south and the game detects that they have crossed an invisible boundary. The alternative, checking the player's position every frame with `if position.x > map_width` is fragile, hard-coded, and needs rewriting for every map shape. Exit zones are reusable: the same script works on every map edge, every door, and every warp point.
+In every JRPG from Dragon Quest to Pokemon, walking to the edge of a town smoothly transitions you to the next area. The player never clicks a "leave town" button; they just walk south and the game detects that they have crossed an invisible boundary. The alternative, checking the player's position every frame with `if position.x > map_width` is fragile, hard-coded, and needs rewriting for every map shape. Exit zones are reusable: the same script works on every map edge, every door, and every warp point.
 
 An **exit zone** is an Area2D that detects when the player enters it and triggers a scene change. We'll set up bidirectional exits between Willowbrook and Whisperwood.
 
@@ -271,7 +304,7 @@ Attach this script to `ExitToWhisperwood`. In the Inspector, set:
 - **Target Scene:** `res://scenes/whisperwood/whisperwood.tscn`
 - **Target Spawn Point:** `from_town`
 
-> **Note:** `@export_file("*.tscn")` creates a file picker in the Inspector that only shows `.tscn` files. Much easier than typing paths manually.
+> **Note:** `@export_file("*.tscn")` creates a filtered file picker in the Inspector that only shows `.tscn` files. Starting in Godot 4.4, picking a file through `@export_file` stores a `uid://` resource identifier inside the `.tscn` file rather than a plain `res://` path string, so moving or renaming a scene in the FileSystem dock won't break your exit. `get_tree().change_scene_to_file()` resolves both `uid://` and `res://` strings automatically.
 
 ### Player Groups
 
@@ -279,10 +312,10 @@ The exit zone checks `body.is_in_group("player")`. We need to add the player to 
 
 **Groups** are tags you can assign to any node. A node can belong to multiple groups, and you can find all nodes in a group with `get_tree().get_nodes_in_group("name")` or get the first match with `get_tree().get_first_node_in_group("name")`. Think of them as labels for querying; they let systems find nodes without hard-coded paths.
 
-1. Open `player.tscn`.
+1. Open `res://player/player.tscn`.
 2. Select the `Player` (CharacterBody2D) root node.
-3. Go to the **Node** tab (next to Inspector) → **Groups** section.
-4. Type `player` and click **Add**.
+3. Open the **Groups** dock next to the Inspector *(formerly a section inside the **Node** tab in older Godot 4.x releases)*.
+4. Click **+** (or type `player` into the group field) and add the `player` group.
 
 > **See:** [Groups](https://docs.godotengine.org/en/stable/tutorials/scripting/groups.html): Godot's node tagging system. We'll use groups again in later modules for encounter zones, UI elements, and save points.
 
@@ -316,7 +349,7 @@ Design a simple forest area (at least 20x15 tiles). Use grass tiles for ground, 
 - Objects layer: build the north and south borders out of tree trunks, rocks, and shrubs; collision belongs on the trunk/rock tiles, not on the grass path
 - AbovePlayer layer: add canopy tiles above the tree line so the player can walk "under" the leaves
 - An entrance on the north side (connecting to Willowbrook)
-- An exit on the south side (leading to the Crystal Cavern, which we'll build in Module 16)
+- Leave a visual path gap on the south side for the future Crystal Cavern entrance (do **not** attach an `ExitZone` there yet; `crystal_cavern.tscn` won't exist until Module 16)
 
 **Whisperwood scene structure checklist** (make sure you have all of these):
 
@@ -335,27 +368,50 @@ Design a simple forest area (at least 20x15 tiles). Use grass tiles for ground, 
 
 If you test and see an empty forest with no player, check that you instanced `player.tscn` into the YSortGroup (not the root).
 
-> **Note:** For now, we're placing the Player instance directly in each scene. This means there are technically multiple Player instances across scenes. That's fine because only one scene is loaded at a time. In a more complex setup, you might have the SceneManager spawn the player dynamically.
+### Per-Area Camera Limits
+
+In Module 5, we tested `Camera2D` limits (`0, 0, 640, 480`) directly on `player.tscn` and promised to revisit them once Whisperwood arrived. Here is why that matters now: `player.tscn` is shared across every map. If `player.tscn` hardcodes Willowbrook's `640×480` limits, then a smaller `20×15` (`320×240`) Whisperwood lets the camera show black void, while a larger forest clamps the camera halfway across the map.
+
+Keep `player.tscn` map-agnostic by resetting its `Camera2D` limits back to Godot's unlimited defaults (`-10000000` / `10000000`; click the circular **Reset** arrow next to each **Limit** field in `player.tscn`). Then set limits *per map* using either pattern:
+- **Quick editor override:** Right-click the `Player` instance inside `willowbrook.tscn` (and `whisperwood.tscn`), enable **Editable Children**, select its `Camera2D`, and set only that scene's `Limit` values.
+- **Automatic code pattern (recommended):** Call `Ground.get_used_rect()` from a small map script's `_ready()` so the area computes its own pixel bounds directly from the tiles you painted:
+  ```gdscript
+  var used: Rect2i = $Ground.get_used_rect()
+  var tile_size: Vector2i = $Ground.tile_set.tile_size
+  var cam := get_tree().get_first_node_in_group("player").get_node("Camera2D") as Camera2D
+  cam.limit_left = used.position.x * tile_size.x
+  cam.limit_top = used.position.y * tile_size.y
+  cam.limit_right = used.end.x * tile_size.x
+  cam.limit_bottom = used.end.y * tile_size.y
+  ```
+  Each area now frames itself without duplicating pixel counts in the Inspector.
+
+> **Note:** For now, we're placing the Player instance directly in each scene. This means there are technically multiple Player instances across scenes. That's fine because only one scene is loaded at a time.
 
 ## Signal Lifecycle Across Scene Changes
 
-An important detail to understand: when you call `get_tree().change_scene_to_file()`, the current scene is **freed**, and all its nodes are removed from the tree and deleted. This means:
+An important detail to understand: when `get_tree().change_scene_to_file()` swaps scenes, the outgoing scene is **freed**, and all its nodes are removed from the tree and deleted. This means:
 
-1. All signal connections within that scene are cleaned up automatically (as we discussed in Module 3).
-2. The SceneManager's signals (`transition_started`, `transition_finished`) still work because the SceneManager is an autoload, so it's never freed.
-3. Any signals connected TO an autoload FROM a scene node are also cleaned up when the scene node is freed, so there are no dangling references.
+1. All signal connections between nodes inside that scene are cleaned up automatically (as we covered in Module 3).
+2. The SceneManager's own signals (`transition_started`, `transition_finished`) still work because `SceneManager` is an autoload and is never freed.
+3. Connecting a named method on a scene node to an autoload signal (such as `SceneManager.transition_finished.connect(_on_transition_done)`) is also cleaned up automatically when the scene node is freed, leaving no dangling references.
 
-This is why autoloads are the right home for cross-scene systems. They're the stable foundation that persists while the world changes around them.
+> **Warning:** Watch out for **lambdas capturing scene nodes** when connecting to an autoload! A named method (`_on_transition_done`) tracks its owning node, so Godot auto-disconnects it on `queue_free()`. By contrast, an inline lambda attached to a persistent autoload (`SceneManager.transition_finished.connect(func(): label.show())`) keeps a closure alive inside the autoload's signal list even after the scene swaps, causing freed-object errors unless you guard with `is_instance_valid()` or manually disconnect in `_exit_tree()`. Prefer named methods for autoload connections.
 
-## Testing the Flow
+> **Spiral:** Remember signal auto-disconnection from Module 3? Autoload persistence is the other half of that model: level scenes are ephemeral, while `/root/SceneManager` stays anchored in the tree across swaps.
 
-1. Set `willowbrook.tscn` as the main scene (Project Settings → Application → Run → Main Scene).
-2. Press F5.
+## Testing the Flow (and Inspecting the Remote Scene Tree)
+
+1. Set `res://scenes/willowbrook/willowbrook.tscn` as the main scene (**Project → Project Settings → Application → Run → Main Scene**).
+2. Press **F5**.
 3. Walk the player to the south exit.
 4. The screen should fade to black, then the forest appears, with the player at the `from_town` spawn point.
-5. Walk north in the forest to return to Willowbrook, arriving at the `from_forest` spawn point.
+5. While the game is still running, switch back to the Godot editor and click the **Remote** tab at the top of the **Scene** dock (next to **Local**):
+   - Under `root`, you'll see **both** `SceneManager` (your persistent autoload) and `Whisperwood` (the active level).
+   - Walk back north into `ExitToWillowbrook` while watching **Remote**: `Whisperwood` disappears and `Willowbrook` takes its place, while `SceneManager` never leaves `/root`.
+   - Expand `Willowbrook → YSortGroup → Player` to verify `Player` sits inside `YSortGroup` and inspect its live `global_position` after spawning.
 
-If it works, congratulations. You have a connected game world.
+If both transitions work and **Remote** confirms `SceneManager` persists across the swap, congratulations: you have a connected game world.
 
 ### Troubleshooting
 
@@ -364,10 +420,11 @@ If it works, congratulations. You have a connected game world.
 | Player doesn't trigger the exit zone | Player not in `player` group, or exit zone collision shape is missing |
 | Scene changes but player is at wrong position | Spawn point name doesn't match, or spawn point isn't in `spawn_points` group |
 | Fade effect not visible | CanvasLayer layer not high enough, or ColorRect not covering the screen |
-| Crash on scene change | Target scene path is wrong. Check for typos in the Inspector |
-| Player stuck after transition | `_is_transitioning` flag not reset. Check `await` chain |
+| UI buttons unclickable after adding SceneManager | `TransitionLayer/ColorRect` `Mouse → Filter` left at `Stop` instead of `Ignore` |
+| Missing scene error / no transition | Target scene path is wrong. Check for typos in the Inspector and Output panel |
+| Player stuck after transition | `_is_transitioning` flag not reset. Check `await` chain and `err != OK` guard |
 
-## The Autoload Reference Card
+## Autoload Reference Card
 
 We'll maintain this running table throughout the tutorial, adding each new autoload as we build it:
 
@@ -379,27 +436,26 @@ We'll maintain this running table throughout the tutorial, adding each new autol
 
 ## Engineering Contract
 
-- **Global state:** `SceneManager` is a project autoload registered under `/root/SceneManager`.
-- **Public surface:** `change_scene(scene_path, spawn_id)`, transition signals, and spawn-point lookup.
-- **Invariant:** Scene paths and spawn IDs are stable strings shared by exits, maps, and future save/load.
-- **Failure behavior:** Missing scenes or spawn points should log a clear error and fall back safely.
-- **Copy semantics:** Scene changes replace scene instances; persistent data must live outside the outgoing scene.
+- **Ownership & state:** `SceneManager` lives under `/root/SceneManager` across every scene swap, owning `_is_transitioning` and the layer-100 fade overlay.
+- **Public API:** Call `SceneManager.change_scene(scene_path, spawn_point)`, listen to `transition_started` / `transition_finished`, and place `Marker2D` nodes in `"spawn_points"`.
+- **Invariants & failure handling:** Scene paths and spawn IDs form a stable contract shared by exits, maps, and save/load. Missing scenes log `push_error()` and recover cleanly without softlocking `_is_transitioning`, while missing spawn IDs fall back to `"default"` with `push_warning()`.
+- **Copy semantics:** `change_scene_to_file()` frees the outgoing level tree completely; any state that must survive a map transition must live in an autoload rather than on scene nodes.
 
 ## Engine Gotcha
 
-`change_scene_to_file()` is deferred. Any code that needs the new scene's nodes must wait for `SceneTree.scene_changed` before looking up the player or spawn points.
+`change_scene_to_file()` is deferred until the end of the current frame, so calling it from `body_entered` never frees nodes mid-physics step. Always `await get_tree().scene_changed` before looking up `"player"` or `"spawn_points"`, call `camera.reset_smoothing()` after moving the hero so the camera doesn't pan across the map, and set `TransitionLayer/ColorRect` **Mouse → Filter** to **Ignore** so your invisible overlay doesn't block clicks across the game.
 
 ## What We've Learned
 
-- **Autoloads** are globally accessible singletons that persist across scene changes. `SceneManager` is our first custom one.
-- `Input`, `Engine`, `Time`, etc. are Godot's built-in autoloads; you've been using them since Module 2.
-- **`get_tree().change_scene_to_file()`** is Godot's built-in scene change, but it's abrupt. A SceneManager adds fade transitions and spawn point management.
-- **`await`** pauses a function until a signal fires, making async sequences readable as linear code.
-- **Area2D exit zones** detect the player and trigger scene changes.
-- **Spawn points** (Marker2D nodes in groups) tell the SceneManager where to place the player in the new scene.
-- **CanvasLayer** with a high layer number draws overlays on top of everything.
-- Signal connections are **automatically cleaned up** when scene nodes are freed. Autoload signals persist.
-- **`@export_file("*.tscn")`** creates a filtered file picker in the Inspector.
+- **Autoloads** are `.tscn` or `.gd` singletons mounted under `/root` that persist across scene changes. `SceneManager` is our first custom one, distinct from C++ **Engine Singletons** like `Input`, `Engine`, `Time`, and `AudioServer`.
+- **`get_tree().change_scene_to_file()`** swaps scenes at frame end; wrapping it in `SceneManager` adds fade transitions, error recovery, spawn placement, and `Camera2D.reset_smoothing()`.
+- **`await`** pauses a coroutine until a signal fires, letting async transitions read like linear code without blocking the engine.
+- **Area2D exit zones** detect `"player"` group bodies and trigger transitions.
+- **Spawn points** (`Marker2D` nodes in `"spawn_points"`) tell `SceneManager` where to place the hero after `scene_changed`.
+- **CanvasLayer** (layer `100`) draws overlays above cameras and UI; full-screen `Control` overlays must use `Mouse → Filter → Ignore` when inactive.
+- Named-method signal connections **auto-disconnect** on `queue_free()`, whereas lambdas capturing scene nodes on autoload signals must be avoided or guarded.
+- The **Remote** Scene Tree tab lets you inspect `/root/SceneManager` and swapped levels live while the game runs.
+- **`@export_file("*.tscn")`** creates a filtered file picker in the Inspector (storing `uid://` references in Godot 4.4+).
 
 ## What You Should See
 

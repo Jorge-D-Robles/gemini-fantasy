@@ -12,7 +12,9 @@ Inventory management is one of the defining verbs of the RPG genre. In Pokemon, 
 
 ## InventoryManager Autoload
 
-The inventory needs to persist across scene changes, so it's an autoload.
+Think of `InventoryManager` like a Redux or Zustand store in a web app: one global source of truth that owns item stacks and gold across scene transitions, mutates state through explicit methods, and broadcasts signals whenever anything changes. UI screens subscribe to those signals and re-render themselves, so the manager never holds a single UI reference.
+
+> **Spiral:** Just like `SceneManager` (Module 7), `InventoryManager` is an autoload under `/root`, so its state survives `change_scene_to_file()` calls between Willowbrook, Whisperwood, and battles.
 
 Create `res://autoloads/inventory_manager.gd`:
 
@@ -30,7 +32,7 @@ var _items: Array[Dictionary] = []  # [{item: ItemData, count: int}]
 
 
 func add_item(item: ItemData, amount: int = 1) -> void:
-    if amount <= 0:
+    if not item or amount <= 0:
         return
 
     for entry in _items:
@@ -46,7 +48,7 @@ func add_item(item: ItemData, amount: int = 1) -> void:
 
 
 func remove_item(item: ItemData, amount: int = 1) -> bool:
-    if amount <= 0:
+    if not item or amount <= 0:
         return false
 
     for i in _items.size():
@@ -115,11 +117,13 @@ func spend_gold(amount: int) -> bool:
     return false
 ```
 
-Register it as an autoload: **Project → Project Settings → Autoload** → add `inventory_manager.gd` as `InventoryManager`.
+Register it as an autoload: **Project → Project Settings → Globals → Autoload** → select `res://autoloads/inventory_manager.gd`, name it `InventoryManager`, and click **Add**.
 
 ### Design Notes
 
-**Signal-driven updates:** Every change emits a signal (`item_added`, `item_removed`, `inventory_changed`, `gold_changed`). The UI listens to these signals and updates itself. The InventoryManager never touches UI directly.
+**Lua-style Dictionary syntax:** `_items.append({item = item, count = amount})` uses GDScript's shorthand dictionary literal where unquoted left-hand names (`item`, `count`) become literal string keys (`"item"`, `"count"`), not variable lookups. Combined with dot-access (`entry.item`, `entry.count`), entries read cleanly like lightweight structs.
+
+**Signal-driven updates:** Every change emits a signal (`item_added`, `item_removed`, `inventory_changed`, `gold_changed`). The UI listens to these signals and updates itself, while `InventoryManager` stays completely unaware of any UI scene.
 
 ```mermaid
 graph TD
@@ -138,16 +142,9 @@ graph TD
     style Slot fill:#2ecc71,color:#fff
 ```
 
-**ID-based matching:** Items are matched by their `id` string (`item.id == item_id`), not by object reference. This means two different `ItemData` instances with the same `id` are treated as the same item, which is important when loading from saves.
+**ID-based matching:** Items stack and match by their `id` string (`item.id == item_id`), not by object pointer. Two `ItemData` instances loaded with the same `id` behave as the same item, which will matter when loading from JSON saves in Module 22.
 
-**`remove_item` returns bool:** Callers can check if the removal succeeded. Trying to remove an item the player doesn't have returns `false`.
-
-**Autoload reference card:**
-
-| Autoload | Module | Purpose |
-|----------|--------|---------|
-| SceneManager | 7 | Scene transitions with fade effects |
-| **InventoryManager** | **12** | **Item storage, add/remove, signals** |
+**`remove_item()` returns `bool`:** Callers check whether removal succeeded before consuming gear or healing a target.
 
 ## Adding a Menu Input Action
 
@@ -157,9 +154,11 @@ Before building the UI, define a `menu` action for opening the inventory:
 2. Add a new action: `menu`
 3. Bind it to **Tab** (or **I**) and the **Start/Menu** gamepad button
 
-> **Note:** Avoid binding `menu` to Escape. Escape is already mapped to `ui_cancel`, which we'll use to *close* the inventory. Using the same key for both open and close works thanks to our `elif` structure in the script, but using different keys (Tab to open, Escape to close) is clearer and avoids confusion.
+> **Note:** Avoid binding `menu` to Escape. Escape is already mapped to `ui_cancel`, which closes the inventory. Because `InventoryScreen` lives inside the active scene (while Module 25's `PauseMenu` lives above it as an autoload under `/root`), Godot's reverse-tree `_unhandled_input()` lets `InventoryScreen` intercept `ui_cancel` and call `set_input_as_handled()` before `PauseMenu` ever sees it.
 
 ## The Inventory UI
+
+We split the inventory interface into two scenes, mirroring React list rendering: `InventoryScreen` owns the screen overlay, grid, and description footer, while `ItemSlot` is a reusable cell component instantiated dynamically once per item stack.
 
 Create `res://ui/inventory/inventory_screen.tscn`:
 
@@ -167,7 +166,7 @@ Create `res://ui/inventory/inventory_screen.tscn`:
 
 ```
 InventoryScreen (CanvasLayer, layer = 20)
-└── PanelContainer (full screen, semi-transparent background)
+└── PanelContainer
     └── MarginContainer
         └── VBoxContainer
             ├── Header (HBoxContainer)
@@ -178,21 +177,31 @@ InventoryScreen (CanvasLayer, layer = 20)
             └── DescriptionLabel (RichTextLabel)
 ```
 
+Configure these nodes in the Inspector so the layout renders cleanly at `640×360` and scales with the window:
+
+- **`InventoryScreen` (`CanvasLayer`):** Set **Layer** to `20` (above `DialogueBox` at `10`, below `SceneManager` at `100`) and **Process → Mode** to **`Always`** (explained below).
+- **`PanelContainer`:** Choose **Layout → Anchors Preset → Full Rect** (all offsets `0`) so it covers the screen. Under **Theme Overrides → Styles → Panel**, create a **New StyleBoxFlat** with a dark semi-transparent **BG Color** such as `Color(0.08, 0.08, 0.14, 0.85)`.
+- **`MarginContainer`:** Under **Theme Overrides → Constants**, set `margin_left`, `margin_right`, `margin_top`, and `margin_bottom` to `24`.
+- **`ItemGrid` (`GridContainer`):** Set **Columns** to `5`, and under **Layout → Container Sizing → Vertical**, check **Expand** so the grid pushes `DescriptionLabel` to the bottom.
+- **`DescriptionLabel` (`RichTextLabel`):** Enable **BBCode Enabled** and **Fit Content**, set **Scroll Active** to `false`, and set **Layout → Custom Minimum Size → y** to `48` so the footer holds its height even when empty.
+
 ### The Item Slot Scene
 
 Each slot in the grid is its own small scene. Create `res://ui/inventory/item_slot.tscn`:
 
 ```
 ItemSlot (PanelContainer)
-├── MarginContainer
-│   └── VBoxContainer
-│       ├── Icon (TextureRect)
-│       └── CountLabel (Label)
+└── MarginContainer
+    └── VBoxContainer
+        ├── Icon (TextureRect)
+        └── CountLabel (Label)
 ```
 
-Select the `Icon` (TextureRect) node and set **Custom Minimum Size** to `Vector2(32, 32)` so each slot has a reasonable size even without an icon texture.
+Select the `Icon` (`TextureRect`) node and set **Layout → Custom Minimum Size** to `Vector2(32, 32)` so each slot keeps a consistent grid footprint even without an icon texture.
 
-> **Note:** Since we haven't set item icons in our `.tres` files yet, the inventory slots will show blank icon areas. That's expected. You'll see the count label (e.g., "3" for potions). To add placeholder icons, drag `res://icon.svg` into the `icon` field of each item `.tres` file.
+> **Note:** Since we haven't set item icons in our `.tres` files yet, the inventory slots will show blank icon areas with the count label (e.g., "3"). To add placeholder icons, drag `res://icon.svg` into the `icon` field of each item `.tres` file.
+
+`PanelContainer` only has a `panel` StyleBox and no built-in `focus` outline, so setting `focus_mode = Control.FOCUS_ALL` alone won't show which slot is selected when you navigate with arrow keys. Handling `NOTIFICATION_FOCUS_ENTER` and `NOTIFICATION_FOCUS_EXIT` in `item_slot.gd` lets us draw a crisp highlight border on focus.
 
 Create `res://ui/inventory/item_slot.gd`:
 
@@ -205,9 +214,18 @@ signal slot_activated(item: ItemData)
 
 var item_data: ItemData
 var count: int = 0
+var _focus_style: StyleBoxFlat
 
 @onready var _icon: TextureRect = $MarginContainer/VBoxContainer/Icon
 @onready var _count_label: Label = $MarginContainer/VBoxContainer/CountLabel
+
+
+func _ready() -> void:
+    _focus_style = StyleBoxFlat.new()
+    _focus_style.bg_color = Color(0.2, 0.25, 0.4, 0.9)
+    _focus_style.border_color = Color(1.0, 0.85, 0.3, 1.0)
+    _focus_style.set_border_width_all(2)
+    _focus_style.set_corner_radius_all(4)
 
 
 func setup(item: ItemData, item_count: int) -> void:
@@ -224,11 +242,17 @@ func _gui_input(event: InputEvent) -> void:
     if event.is_action_pressed("ui_accept") or event.is_action_pressed("interact"):
         slot_activated.emit(item_data)
         accept_event()
+    elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+        slot_activated.emit(item_data)
+        accept_event()
 
 
 func _notification(what: int) -> void:
     if what == NOTIFICATION_FOCUS_ENTER:
+        add_theme_stylebox_override("panel", _focus_style)
         slot_selected.emit(item_data)
+    elif what == NOTIFICATION_FOCUS_EXIT:
+        remove_theme_stylebox_override("panel")
 ```
 
 Attach this script to the `ItemSlot` (PanelContainer) root node of `item_slot.tscn`.
@@ -253,6 +277,7 @@ const ItemSlotScene := preload("res://ui/inventory/item_slot.tscn")
 @onready var _description_label: RichTextLabel = $PanelContainer/MarginContainer/VBoxContainer/DescriptionLabel
 
 var _is_open: bool = false
+var _refresh_token: int = 0
 
 
 func _ready() -> void:
@@ -266,7 +291,7 @@ func _unhandled_input(event: InputEvent) -> void:
     if event.is_action_pressed("ui_cancel") and _is_open:
         close()
         get_viewport().set_input_as_handled()
-    elif event.is_action_pressed("menu") and not _is_open:
+    elif event.is_action_pressed("menu") and not _is_open and not get_tree().paused:
         open()
         get_viewport().set_input_as_handled()
 
@@ -293,10 +318,16 @@ func close() -> void:
 
 
 func _refresh() -> void:
+    _refresh_token += 1
+    var token := _refresh_token
+    _description_label.text = ""
+
     for child in _item_grid.get_children():
         child.queue_free()
 
     await get_tree().process_frame
+    if token != _refresh_token or not _is_open:
+        return
 
     # Create slots for each item
     var items := InventoryManager.get_all_items()
@@ -341,34 +372,36 @@ func _on_gold_changed(_amount: int) -> void:
 
 Attach this script to the `InventoryScreen` (CanvasLayer) root node of `inventory_screen.tscn`.
 
-`open()` and `open_from_pause()` intentionally go through the same `_show()` helper. Module 25's PauseMenu will call the public API instead of toggling `visible` directly, so the inventory always refreshes its slots, tracks `_is_open`, and owns the pause state the same way no matter how it was opened.
+Two subtle details make this script resilient. First, `open()` and `open_from_pause()` intentionally route through the same `_show()` helper so Module 25's `PauseMenu` can invoke the public API without toggling `visible` behind `_is_open`'s back, and `not get_tree().paused` stops `Tab` from opening the inventory over another paused modal. Second, `_refresh()` clears `_description_label` immediately and checks `_refresh_token` + `_is_open` after `await get_tree().process_frame` so rapid `inventory_changed` signals or closing the screen mid-frame can never produce duplicate slots or steal focus.
+
+> **Spiral:** Look at how `_gui_input()` and `accept_event()` in `ItemSlot` sit right at stage 2 of Module 10's input pipeline, consuming UI clicks and accept presses before `_unhandled_input()` on `NPC` or `InventoryScreen` ever runs.
 
 ## Pausing the Game
 
 When you open the menu in any Final Fantasy game, the world freezes. Enemies stop moving, timers stop counting, and the music continues. This isn't just a convenience; it's a promise to the player: "You are safe while making decisions." Without pausing, an enemy could kill you while you're scrolling through your item list.
 
-When the inventory opens, we **pause the game** so enemies, NPCs, and the player don't move while the menu is up.
+When the inventory opens, we **pause the game** so enemies, NPCs, and the player don't move while the menu is up:
 
 ```gdscript
 get_tree().paused = true   # Pause everything
 get_tree().paused = false  # Resume everything
 ```
 
-But wait: if everything is paused, how does the inventory UI itself continue to work? Through **`process_mode`**.
-
-Every node has a `process_mode` property that controls whether it runs while paused:
+How does the inventory UI keep running while the rest of the tree freezes? Through **`process_mode`**, which inherits downward from `/root` by default (`PROCESS_MODE_INHERIT`):
 
 | Mode | Behavior |
 |------|----------|
-| `PROCESS_MODE_INHERIT` | Same as parent (default) |
+| `PROCESS_MODE_INHERIT` | Same as parent (default; pauses when `/root` pauses) |
 | `PROCESS_MODE_PAUSABLE` | Pauses when tree is paused |
 | `PROCESS_MODE_WHEN_PAUSED` | Only runs when tree is paused |
 | `PROCESS_MODE_ALWAYS` | Always runs, regardless of pause state |
 | `PROCESS_MODE_DISABLED` | Never runs |
 
-> **IMPORTANT:** Select the `InventoryScreen` (CanvasLayer) root node in the editor and set **Process → Mode** to **`Always`** in the Inspector. Without this, the inventory will open but immediately freeze because the paused game prevents it from processing input. The only way to recover would be to force-quit.
+Setting `process_mode = Always` on `InventoryScreen` overrides the inherited pause for `InventoryScreen` and all of its `ItemSlot` children at once.
 
-You already set SceneManager to `PROCESS_MODE_ALWAYS` back in Module 7, so its fade transitions still run even while the inventory has the game paused. Nothing to do here.
+> **Warning:** Select the `InventoryScreen` (`CanvasLayer`) root node in the editor and set **Process → Mode** to **`Always`** in the Inspector. Without this, the inventory will open and immediately freeze alongside the world, leaving no way to press Escape and close it.
+
+You already set `SceneManager` to `PROCESS_MODE_ALWAYS` back in Module 7, so its fade transitions still run even while the inventory has the game paused. Nothing to change there.
 
 ```mermaid
 graph TD
@@ -393,17 +426,14 @@ graph TD
 
 ## Giving the Player Starting Items
 
-To test the inventory, give the player some starting items. In `InventoryManager._ready()`:
+Starting the hero with 3 Potions gives players a small safety net for early fights, and we'll preserve this exact starter kit in Module 25's New Game setup. Add `_ready()` to `InventoryManager`:
 
 ```gdscript
 func _ready() -> void:
-    # Starting inventory for testing
     var potion: ItemData = load("res://data/items/potion.tres")
     if potion:
         add_item(potion, 3)
 ```
-
-Or better, add items through game events. For now, the starting items are fine for testing.
 
 ## Integration: Adding the Inventory to Scenes
 
@@ -430,17 +460,20 @@ Willowbrook (Node2D)
 └── InventoryScreen (CanvasLayer)
 ```
 
+## Autoload Reference Card
+
+| Autoload | Module | Purpose |
+|----------|--------|---------|
+| SceneManager | 7 | Scene transitions with fade effects |
+| **InventoryManager** | **12** | **Item storage, add/remove, signals** |
+
 ## Engineering Contract
 
-- **Global state:** `InventoryManager` owns item stacks and gold as an autoload.
-- **Public surface:** `add_item()`, `remove_item()`, `use_item()`, `get_all_items()`, `get_consumables()`, and inventory/gold signals.
-- **Invariant:** Stack counts never go below zero; removal fails before mutation when the amount is invalid or unavailable.
-- **Failure behavior:** Missing items, insufficient quantities, and non-positive amounts return `false`.
-- **Copy semantics:** List getters return defensive array/dictionary copies; `ItemData` Resources inside entries remain shared definitions.
+`InventoryManager` owns item stacks and gold globally under `/root`, exposing `add_item()`, `remove_item()`, `use_item()`, `get_all_items()`, `get_consumables()`, and reactive change signals. Stack counts never drop below zero (invalid items, non-positive amounts, or insufficient quantities return `false` before mutating state), and getters return deep copies of the wrapper arrays/dictionaries while leaving the underlying `ItemData` Resources as shared definitions.
 
 ## Engine Gotcha
 
-Autoload arrays are just normal mutable arrays. Returning the live array would let UI code accidentally mutate inventory internals, so read APIs return copies.
+Returning `_items` directly from a getter lets UI scripts mutate the autoload's private inventory array by accident, while `await get_tree().process_frame` inside `_refresh()` without a token check can double-populate the grid if two `inventory_changed` signals fire in the same frame. Always return defensive copies from state stores and guard async UI rebuilds.
 
 ## What We've Learned
 

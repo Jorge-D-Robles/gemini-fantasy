@@ -2,55 +2,55 @@
 
 ## What We Have So Far
 
-A project with a Sprite2D that moves with keyboard input. But it's just a floating image: no collision, no physics, and if we wanted two players, we'd have to duplicate everything manually.
+A temporary `main.tscn` sandbox with a `Sprite2D` (`res://sprite_2d.gd`) that glides smoothly with keyboard or gamepad input. Right now, it's just a floating image: no collision hitbox, no physics response, and if we wanted to reuse the character across towns and dungeons, we'd have to recreate its nodes by hand every time.
 
 ## What We're Building This Module
 
-A proper Player **scene**, a reusable, self-contained character with physics-based movement and collision. We'll also learn the most important architectural principle in Godot: **scene composition**.
+A proper, self-contained **Player scene** (`res://player/player.tscn`) backed by `CharacterBody2D` physics movement, instanced into `main.tscn`, plus your first signal connection through Godot 4.6's **Signals** dock. Along the way, you'll learn Godot's foundational architecture rule: **composition over inheritance** and **call down, signal up**.
 
-## Why Scenes, Not Scripts
+## Why Scenes, Not Just Scripts
 
-In many engines, you think in terms of scripts: "I need a player script, an enemy script, a bullet script." In Godot, you think in terms of **scenes**: "I need a player scene, an enemy scene, a bullet scene."
+In many engines, you think primarily in classes: "I need a player script, an enemy script, a trigger script." In Godot, you think in **scenes**: "I need a player scene, an enemy scene, a trigger scene."
 
-A scene is a saved tree of nodes. It's a `.tscn` file on disk. When you instance a scene into another scene, it appears as a single node with its entire internal structure hidden. This means:
+A scene is a saved `.tscn` subtree of nodes. When you instantiate one scene inside another, it appears as a single encapsulated node with its internal children folded away:
 
-- The Player scene handles its own movement, animation, and collision. The Town scene just says "put a Player here."
-- You can test each scene in isolation. Press F6 to run just the Player scene and verify it works before putting it in a level.
-- Changes to the Player scene propagate everywhere it's instanced. Fix a bug once, and it's fixed in every level.
+- **Encapsulation:** The `Player` scene owns its movement, sprite, and collision shape. Any town or dungeon just mounts `<Player />` in its tree.
+- **Isolated testing:** You can press **F6** (`Cmd+R` on macOS) to run `player.tscn` all by itself before dropping it into a level.
+- **Single source of truth:** Fix a bug or tweak `Player`'s speed once in `player.tscn`, and every level using it inherits the update.
 
-This is **composition over inheritance**, Godot's core design principle. It's what keeps complex games manageable.
+> **Spiral:** In **Module 1**, we compared scenes to UI components. Notice how that analogy pays off here: `Player` is an encapsulated component with `@export` inputs (like `speed`) and `signal` outputs, rather than a monolithic script poking into its surroundings.
 
-> **See:** [Nodes and scene instances](https://docs.godotengine.org/en/stable/tutorials/scripting/nodes_and_scene_instances.html), the official guide to instancing scenes and thinking compositionally.
+> **See:** [Nodes and scene instances](https://docs.godotengine.org/en/stable/tutorials/scripting/nodes_and_scene_instances.html), the official guide to scene instancing and composition.
 
 ## Physics Bodies: Choosing the Right One
 
-Before we build the Player scene, we need to understand the three types of physics bodies in Godot 2D. Each serves a different purpose:
+Why not keep moving a `Sprite2D` by adding to `position` directly? In a JRPG like *A Link to the Past* or *Chrono Trigger*, bumping diagonally into a house wall shouldn't teleport you inside the wall or halt your movement dead—your character should collide cleanly and slide along the wall edge. That requires a physics body.
 
-### CharacterBody2D
+Godot 2D gives you three physics body types plus one overlap sensor:
 
-A body you control directly with code. It moves where you tell it, and it handles collision detection and response through `move_and_slide()`. **This is what we use for the player character and NPCs.**
+### `CharacterBody2D`
 
-Use when: You want full control over movement. The character doesn't bounce or get pushed; you decide exactly how it responds to collisions.
+A body driven directly by your code through `velocity` and `move_and_slide()`. It never bounces unpredictably or gets shoved around by forces unless you explicitly program that. **This is what we use for the player and movable NPCs.**
 
-For NPCs, choose based on intent. A shopkeeper who never moves can be a `StaticBody2D` with an `Area2D` interaction zone. An NPC who may walk, turn, join the party, or participate in cutscenes should be a `CharacterBody2D`. We use `CharacterBody2D` for actors that might later need movement behavior.
+Use when: You want crisp, deterministic character movement with automatic wall sliding. (For stationary NPCs like a shopkeeper behind a counter, a `StaticBody2D` with an `Area2D` talk zone works too, though `CharacterBody2D` keeps the door open for cutscenes and walking paths later.)
 
-### RigidBody2D
+### `RigidBody2D`
 
-A body governed by Godot's physics engine. It has mass, friction, and responds to forces. It bounces off walls, gets pushed by other bodies, and is affected by gravity.
+A body simulated by Godot's physics solver with mass, gravity, and friction. It tumbles, bounces, and gets pushed on impact.
 
-Use when: You want realistic physics: a rolling boulder, a falling crate, a bouncing ball.
+Use when: You want emergent physical simulation (a rolling boulder, a falling crate).
 
-### StaticBody2D
+### `StaticBody2D`
 
-A body that never moves. It exists purely for other bodies to collide with.
+An immovable collider that blocks other bodies without ever moving itself.
 
-Use when: You need invisible walls, floors, or barriers. (In practice, we'll use TileMap collision instead, but the concept is the same.)
+Use when: You need solid barriers, counters, or closed doors. (For terrain walls, we'll bake collision directly onto our `TileSet` in Module 5.)
 
-### Area2D
+### `Area2D`
 
-Not technically a physics body. It's a **detection zone**. It doesn't block movement; it detects when other bodies enter or exit it. We'll use these extensively for exit zones, interaction triggers, and encounter regions.
+Not a solid body at all, but an **overlap detector**. It never blocks movement; instead, it emits signals when bodies or other areas enter or exit its shape. We'll use `Area2D` heavily for level exits, NPC interaction ranges, treasure chests, and boss triggers.
 
-> **See:** [Physics introduction](https://docs.godotengine.org/en/stable/tutorials/physics/physics_introduction.html), which covers all body types, collision layers, and physics concepts.
+> **See:** [Physics introduction](https://docs.godotengine.org/en/stable/tutorials/physics/physics_introduction.html), covering all 2D body types, shapes, and collision layers.
 
 ```mermaid
 graph TD
@@ -71,28 +71,26 @@ graph TD
     style A2 fill:#2ecc71,color:#fff
 ```
 
-For our player character, **CharacterBody2D** is the right choice. It gives us pixel-perfect collision without the unpredictability of a physics simulation. JRPGs need precise, deterministic movement, not bouncy physics.
-
 ## Building the Player Scene
 
-We'll create a proper Player scene that we can reuse throughout the game.
+Let's assemble `res://player/player.tscn` cleanly from the ground up.
 
 ### Step 1: Create a New Scene
 
-1. Go to **Scene → New Scene** (or press `Ctrl+N`).
-2. Click **Other Node** in the Scene dock.
-3. Search for `CharacterBody2D` and create it.
-4. Rename it to `Player`.
-5. In the Inspector, find **Motion Mode** and set it to **Floating**. (The default, Grounded, is for side-scrollers. In a top-down game there's no floor or ceiling, so you want Floating: it treats every collision as a wall, which is exactly right for a character that slides around in all directions.)
+1. Choose **Scene → New Scene** (`Ctrl+N` / `Cmd+N` on macOS).
+2. Click **Other Node** in the **Scene** dock.
+3. Search for `CharacterBody2D` and click **Create**.
+4. Rename the root node from `CharacterBody2D` to `Player`.
+5. In the **Inspector**, set **Motion Mode** to **Floating**. (The default, **Grounded**, is tuned for side-scrollers with floors, slopes, and ceilings; **Floating** treats every collision surface as a wall, which is what top-down JRPG movement needs.)
 
 ### Step 2: Add Child Nodes
 
-With `Player` selected, add these children (click `+` or press `Ctrl+A`):
+With `Player` selected, add two children (`+` or `Ctrl+A` / `Cmd+A` on macOS):
 
-1. **Sprite2D**, for displaying the character's image
-2. **CollisionShape2D**, for defining the collision hitbox
+1. `Sprite2D` (displays the character graphic)
+2. `CollisionShape2D` (defines the solid hitbox)
 
-Your scene tree should look like:
+Your Scene dock should read:
 
 ```
 Player (CharacterBody2D)
@@ -102,30 +100,29 @@ Player (CharacterBody2D)
 
 ### Step 3: Configure the Sprite
 
-Select the `Sprite2D` node. In the Inspector, set the **Texture** to `icon.svg` (the Godot logo; we'll replace this with real character art in Module 6).
+Select `Sprite2D` and assign **Texture** to `res://icon.svg` in the Inspector. (We'll swap this placeholder for animated 4-directional sprites in Module 6.)
 
 ### Step 4: Configure the Collision Shape
 
-Select the `CollisionShape2D` node. In the Inspector:
-1. Click the **Shape** property (currently `<empty>`).
-2. Select **New RectangleShape2D**.
-3. In the viewport, you'll see a blue rectangle. Drag its handles to roughly match the size of the sprite.
+Select `CollisionShape2D`:
 
-Alternatively, set the shape's **Size** in the Inspector to match your sprite dimensions. For the Godot icon, `Vector2(64, 64)` works. (We'll resize this to something much smaller in Module 5 when we switch to 16x16 tile-based environments.)
+1. Click **Shape** (`<empty>`) in the Inspector and choose **New RectangleShape2D**.
+2. Click the `RectangleShape2D` resource to expand its **Size**.
+3. Godot's default `icon.svg` is `128x128` pixels, so `Vector2(128, 128)` covers the full graphic, while `Vector2(64, 64)` gives a slightly smaller, more forgiving inner hitbox (we'll shrink it further to `14x10` in Module 5 to match 16×16 tile corridors). Set **Size** to `Vector2(64, 64)`.
 
-> **Warning:** A CollisionShape2D with no shape assigned will show a yellow warning triangle in the scene tree. Always assign a shape; otherwise, your CharacterBody2D can't detect collisions.
+> **Warning:** A `CollisionShape2D` without an assigned `Shape` shows a yellow warning triangle in the Scene dock and will never register collisions. Always assign a shape resource.
 
 ### Step 5: Save the Scene
 
-Save as `res://player/player.tscn`. Create the `player` folder first: right-click in the **FileSystem** dock and choose **New Folder**, name it `player`. Keeping scenes organized in folders is a habit worth building now.
+In the **FileSystem** dock, right-click `res://`, choose **Create New → Folder**, and name it `player`. Press `Ctrl+S` (`Cmd+S` on macOS) and save the scene as `res://player/player.tscn`.
 
-> **Note:** The convention is to name folders and files in `snake_case`. The scene file and its primary script should share a name: `player.tscn` and `player.gd`.
+> **Note:** Follow Godot's `snake_case` naming convention for files and folders, and give each scene and its primary script matching names (`player.tscn` + `player.gd`).
 
 ## `move_and_slide()`: Physics-Based Movement
 
-In Module 2, we moved the sprite by directly modifying `position`. That works for a floating image, but it ignores collisions entirely; the sprite would pass through walls. `CharacterBody2D` gives us `move_and_slide()`, which moves the body and automatically handles collisions.
+Directly mutating `position` ignores walls and obstacles. `CharacterBody2D.move_and_slide()` advances the body along its `velocity` vector, sweeps for collisions, and slides smoothly along surfaces.
 
-Attach a new script to the Player node. Save it as `res://player/player.gd`:
+Select the `Player` root node, click **Attach Script**, save it as `res://player/player.gd`, and replace its contents with:
 
 ```gdscript
 extends CharacterBody2D
@@ -134,68 +131,62 @@ extends CharacterBody2D
 @export var speed: float = 200.0
 
 
-func _physics_process(delta: float) -> void:
-    var direction := Vector2(
-        Input.get_axis("ui_left", "ui_right"),
-        Input.get_axis("ui_up", "ui_down"),
-    )
+func _physics_process(_delta: float) -> void:
+	var direction := _get_input_direction()
 
-    if direction != Vector2.ZERO:
-        direction = direction.normalized()
+	if direction != Vector2.ZERO:
+		direction = direction.normalized()
 
-    velocity = direction * speed
-    move_and_slide()
+	velocity = direction * speed
+	move_and_slide()
+
+
+func _get_input_direction() -> Vector2:
+	return Vector2(
+		Input.get_axis("ui_left", "ui_right"),
+		Input.get_axis("ui_up", "ui_down"),
+	)
 ```
 
-This looks similar to our Module 2 script, but with key differences:
+Let's unpack what changed from Module 2's sprite script:
 
-### `_physics_process()` instead of `_process()`
+### 1. `_physics_process(_delta)` and the `_` Convention
 
-We switched from `_process()` to `_physics_process()`. Here's why:
+- **Fixed timestep vs render frame:** `_process(delta)` runs every rendered frame (variable rate), whereas `_physics_process(_delta)` runs on a deterministic fixed tick (60 Hz by default). Collision sweeps and `move_and_slide()` belong in `_physics_process()` so slow frames never cause characters to tunnel through walls.
+- **Why `_delta` has a leading underscore:** GDScript turns on an `UNUSED_PARAMETER` warning by default. Prefixing `delta` as `_delta` tells the compiler "this override requires the signature parameter, and we intentionally don't read it."
 
-- **`_process(delta)`** runs every *rendering* frame. The rate varies based on GPU load and display refresh rate.
-- **`_physics_process(delta)`** runs at a *fixed* rate, 60 times per second by default, regardless of frame rate.
+> **Spiral:** Look back at the lifecycle diagram in **Module 2**: `_physics_process()` ticks independently of `_process()`, and `move_and_slide()` reads `Engine.physics_ticks_per_second` internally so you never multiply `velocity` by `delta`.
 
-For physics-based movement (anything using `move_and_slide()`), always use `_physics_process()`. It ensures consistent collision detection. If physics runs at variable rates, objects can clip through walls during frame rate drops.
+> **See:** [Idle and physics processing](https://docs.godotengine.org/en/stable/tutorials/scripting/idle_and_physics_processing.html) and [CharacterBody2D](https://docs.godotengine.org/en/stable/classes/class_characterbody2d.html) for the full API.
 
-> **See:** [Idle and physics processing](https://docs.godotengine.org/en/stable/tutorials/scripting/idle_and_physics_processing.html), which explains the difference in depth and when to use each.
+### 2. Visualizing Collisions at Runtime
 
-### `velocity` and `move_and_slide()`
+Right now our `CollisionShape2D` is invisible when the game runs. To inspect hitboxes live during testing, open the editor's top menu and enable **Debug → Visible Collision Shapes**. When you run the project, Godot draws translucent overlays over every active `CollisionShape2D` and `Area2D` shape.
 
-`CharacterBody2D` has a built-in `velocity` property (a `Vector2`). We set it to our desired direction × speed, then call `move_and_slide()`. This function:
+## Instancing the Player into `main.tscn`
 
-1. Moves the body along the velocity vector
-2. Detects collisions
-3. Slides along surfaces instead of stopping dead
-4. Automatically handles `delta` internally (which is why we don't multiply by `delta` ourselves)
+Now let's replace our old throwaway `Sprite2D` in `main.tscn` with an instance of our new `Player` scene:
 
-> **Note:** `move_and_slide()` handles delta time internally. You set `velocity` in pixels per second, and the method figures out how far to move this physics tick. Don't multiply by `delta` when setting `velocity` for `move_and_slide()`.
+1. Open `res://main.tscn`.
+2. Delete the old `Sprite2D` child node (`Delete` key or right-click → **Delete Node(s)**).
+3. In the **FileSystem** dock, right-click `res://sprite_2d.gd` and choose **Delete** (deleting inside Godot removes its `.uid` sidecar cleanly too).
+4. With `Main` selected in the Scene dock, click the chain-link **Instantiate Child Scene** button (`Ctrl+Shift+A` / `Cmd+Shift+A` on macOS) or right-click `Main` → **Instantiate Child Scene**, and choose `res://player/player.tscn`.
+5. Select the new `Player` instance and set its **Transform → Position** in the Inspector to `Vector2(320, 180)` so it starts centered in the `640x360` viewport instead of clipped at `(0, 0)`.
 
-> **See:** [CharacterBody2D](https://docs.godotengine.org/en/stable/classes/class_characterbody2d.html), the full API reference for the class, including all properties and methods.
-
-## Instancing the Player into a Scene
-
-Now we need a scene to put our Player in. Go back to `main.tscn`:
-
-1. Open `main.tscn`.
-2. Delete the old `Sprite2D` node (select it, press **Delete** or right-click → **Delete Node**). Also delete the `sprite_2d.gd` file from the **FileSystem** dock (right-click → **Delete**). We won't need it anymore.
-3. You should have just the `Main` (Node2D) root.
-4. Drag `player/player.tscn` from the FileSystem dock into the viewport, or right-click `Main` and choose **Instance Child Scene** and select `player.tscn`.
-
-Your scene tree now shows:
+Your Scene dock now shows:
 
 ```
 Main (Node2D)
 └── Player (player.tscn instance)
 ```
 
-Notice that the Player node has a little "link" icon, which indicates it's an **instance** of another scene. If you click the arrow next to it, you can expand it to see its children (Sprite2D, CollisionShape2D), but they're grayed out because they belong to the instanced scene.
+Notice the clapperboard/scene icon next to `Player` (plus a **+ / link** badge): `Player`'s internal children are hidden by default because they belong to `player.tscn`, not `main.tscn`.
 
-Press F5. You should be able to move around, but there's nothing to collide with yet. We'll add walls in Module 5 when we build the tilemap.
+Press **F5** (`Cmd+B` on macOS) to verify `Player` moves smoothly in `main.tscn`.
 
-## The Scene Tree at Runtime
+## The Scene Tree at Runtime: Transforms and Ownership
 
-When the game runs, every node exists in a single **scene tree**. The tree has a root (always called `root`), and everything branches from there:
+When the game runs, Godot mounts your scene under `root` (`Window`):
 
 ```
 root (Window)
@@ -205,75 +196,50 @@ root (Window)
         └── CollisionShape2D
 ```
 
-You can navigate this tree in code:
+Three mental models govern how nodes interact inside this tree:
 
-```gdscript
-# From any node, get the scene tree:
-get_tree()
+1. **Local vs Global Transforms (`position` vs `global_position`):** Every `Node2D`'s `position` is relative to its parent. Because `Sprite2D` and `CollisionShape2D` sit at `(0, 0)` inside `Player`, moving `Player` to `(320, 180)` moves its visual sprite and hitbox together automatically. Use `position` for local offsets inside a component and `global_position` when comparing world coordinates across different branches (like spawning a player at a map marker).
+2. **Tree Navigation:**
+   ```gdscript
+   get_tree()                     # The SceneTree controller
+   get_tree().root                # The root Window node
+   get_node("/root/Main/Player")  # Absolute path (avoid hardcoding!)
+   get_parent()                   # Parent node (use sparingly)
+   $Sprite2D                      # Child lookup relative to self
+   $"Long Node Name"              # Quotes required when names contain spaces
+   ```
+3. **Call Down, Signal Up:** A parent owns its children and can call methods or read `$ChildNode` directly (`@onready`). A child should **never** assume what parent owns it (`get_parent().something()`); instead, children emit **signals** upward so any parent scene can subscribe without tight coupling.
 
-# Get the root:
-get_tree().root
+> **See:** [Scene tree](https://docs.godotengine.org/en/stable/tutorials/scripting/scene_tree.html), covering node traversal, tree order, and groups.
 
-# Get a specific node by path:
-get_node("/root/Main/Player")
+## Signals: Decoupled Event Communication
 
-# Get the parent of the current node:
-get_parent()
+Signals are Godot's built-in observer/PubSub pattern. A node broadcasts an event ("a body entered my zone") without knowing or caring who is listening.
 
-# Get a child by name (shorthand with $):
-$Sprite2D          # same as get_node("Sprite2D")
-$"Long Node Name"  # use quotes for names with spaces
-```
+Let's wire up a temporary `Area2D` test zone in `main.tscn` to see signals in action:
 
-> **See:** [Scene tree](https://docs.godotengine.org/en/stable/tutorials/scripting/scene_tree.html), covering how the scene tree works at runtime, including node ordering and groups.
+1. Open `res://main.tscn`, select `Main`, and add a child `Area2D` named `TestZone`.
+2. Add a `CollisionShape2D` child to `TestZone`, assign a `RectangleShape2D` with **Size** `Vector2(100, 100)`, and position `TestZone` near `(160, 180)` so the player can walk into it.
+3. Attach a temporary script to `Main` (`res://main.gd` is fine).
+4. Select `TestZone` (`Area2D`), then open the **Signals** dock on the right sidebar next to the **Inspector** (in older Godot 4.x releases, this lived inside the **Node** tab).
+5. Double-click `body_entered(body: Node2D)`.
+6. Choose `Main` as the receiver node and click **Connect**.
 
-## Signals: A First Look
-
-Signals are Godot's event system, a way for nodes to communicate without knowing about each other. A node emits a signal ("something happened"), and other nodes can connect to it ("when that happens, run this function").
-
-Here's a simple example. Add an **Area2D** node to `main.tscn`:
-
-1. Select the `Main` node.
-2. Add a child **Area2D** node. Rename it to `TestZone`.
-3. Add a **CollisionShape2D** as a child of `TestZone`.
-4. Set the shape to a `RectangleShape2D` and make it reasonably large (e.g., 100x100 pixels).
-5. Position it somewhere the player will walk into.
-
-Before connecting the signal, the `Main` node needs a script. Right-click `Main` in the Scene dock and choose **Attach Script**. Accept the defaults (path: `res://main.gd`) and click **Create**.
-
-Now connect the Area2D's signal:
-
-1. Select the `TestZone` (Area2D) node.
-2. Click the **Node** tab (right side of the editor, next to the Inspector tab; it has a signal icon).
-3. Find `body_entered(body: Node2D)` in the signal list.
-4. Double-click it. A connection dialog appears.
-5. Select the `Main` node as the receiver and click **Connect**.
-
-Godot creates a function in `Main`'s script:
+Godot switches to `main.gd` and generates the callback method:
 
 ```gdscript
 func _on_test_zone_body_entered(body: Node2D) -> void:
-    print("Something entered the zone: ", body.name)
+	print("Something entered the zone: ", body.name)
 ```
 
-Run the game and walk into the zone. The output panel prints the player's name. The Area2D detected the collision and told the Main node about it, without either node knowing the other's internal details.
+Press **F5** (`Cmd+B` on macOS) and walk `Player` into the zone. The **Output** panel prints `Something entered the zone: Player`. (If **Debug → Visible Collision Shapes** is enabled, you'll see both rectangles overlap visually too.)
 
-> **Note:** This works because both the Player (CharacterBody2D) and the TestZone (Area2D) are on collision layer 1 by default. If `body_entered` doesn't fire, check that both nodes share a collision layer: select the node, expand **Collision** in the Inspector, and verify that at least one **Layer** bit matches the other node's **Mask** bit. All nodes default to layer 1 and mask 1, so this works out of the box. You only need to change layers when you want certain objects to ignore each other (e.g., letting projectiles pass through walls but hit enemies).
+> **Note:** This triggers because both `Player` (`CharacterBody2D`) and `TestZone` (`Area2D`) default to **Collision → Layer 1** and **Mask 1**. Think of **Layer** as "what category I belong to" and **Mask** as "what categories I scan for." You only adjust these bitmasks when separating channels (for instance, letting ghosts pass through low fences while blocking the hero).
 
-Walking into the `TestZone` prints a message, which is how you know the signal fired. Confirm that in the **What You Should See** check below, then delete the `TestZone` node from `main.tscn`. It was just for learning. We won't need it going forward.
-
-This is the signal pattern we'll use throughout Crystal Saga:
-- Exit zones signal "the player wants to leave" → the SceneManager handles the transition (Module 7)
-- NPCs signal "interaction started" → the dialogue system displays text (Module 11)
-- The battle system signals "turn started" → the UI updates (Module 14)
-
-### Signal Auto-Disconnection
-
-An important detail: when a node is **freed** (removed from the tree and deleted), all signal connections involving that node are automatically cleaned up. You don't need to manually disconnect signals in most cases.
-
-This matters when we start changing scenes in Module 7. When we leave a town and enter a forest, all the town's nodes are freed, and all their signal connections disappear cleanly. No dangling references, no crashes.
-
-> **See:** [Instancing with signals](https://docs.godotengine.org/en/stable/tutorials/scripting/instancing_with_signals.html), which connects scene instancing with signal-based communication.
+This exact signal pattern scales across Crystal Saga:
+- Exit zones emit `body_entered` → `SceneManager` fades to the next area (Module 7)
+- NPCs emit a custom `interacted` signal → the town script opens `DialogueBox` (Modules 10–11)
+- Battle states emit `state_changed` → combat UI updates (Module 14)
 
 ```mermaid
 graph TD
@@ -295,9 +261,19 @@ graph TD
     style SceneHandles fill:#3498db,color:#fff
 ```
 
+### Signal Auto-Disconnection and `queue_free()`
+
+When Godot removes a node from the game, you almost always call `node.queue_free()` instead of freeing it synchronously mid-frame. Immediate deletion in the middle of an active frame can crash if other signals or callbacks in the same tick haven't finished running on that node. `queue_free()` marks the node for safe deletion at the end of the current frame.
+
+Even better: the moment a node is freed, Godot **automatically disconnects every signal** to or from that node.
+
+> **Spiral:** In **Module 7**, calling `get_tree().change_scene_to_file()` frees the entire outgoing town scene cleanly, so every signal wired inside that town tears itself down automatically with zero dangling references.
+
+> **See:** [Instancing with signals](https://docs.godotengine.org/en/stable/tutorials/scripting/instancing_with_signals.html), showing how instanced scenes communicate cleanly via signals.
+
 ## Scene Files: `.tscn` Under the Hood
 
-Scene files (`.tscn`) are plain text. You can open one in any text editor. Here's a simplified look at what `player.tscn` might contain:
+Every `.tscn` file is plain text, so it diffs cleanly in Git. Here is a simplified view of `player.tscn`:
 
 ```ini
 [gd_scene load_steps=3 format=3]
@@ -306,6 +282,7 @@ Scene files (`.tscn`) are plain text. You can open one in any text editor. Here'
 [ext_resource type="Texture2D" path="res://icon.svg" id="2"]
 
 [node name="Player" type="CharacterBody2D"]
+motion_mode = 1
 script = ExtResource("1")
 speed = 200.0
 
@@ -316,57 +293,55 @@ texture = ExtResource("2")
 shape = SubResource("RectangleShape2D_abc12")
 ```
 
-You almost never need to edit these by hand, but knowing they're text files is useful:
-- They diff well in version control (git).
-- You can search for specific values if something seems wrong.
-- Merge conflicts in `.tscn` files are manageable (if ugly).
+You rarely edit `.tscn` files by hand, though knowing the format makes resolving Git merge conflicts or searching for stale node paths trivial.
 
 ## Organizing Your Project
 
-Now is a good time to establish a folder structure. Here's the layout we'll use for Crystal Saga, growing as we add systems:
+Crystal Saga groups each feature into its own folder alongside its scene and scripts:
 
 ```
 CrystalSaga/
 ├── project.godot         # Project configuration
-├── icon.svg              # Default icon (we'll replace later)
+├── icon.svg              # Default icon (placeholder for now)
 ├── player/
-│   ├── player.tscn       # Player scene
-│   └── player.gd         # Player script
-└── main.tscn             # Test scene (will become our first level)
+│   ├── player.tscn       # Reusable Player scene
+│   └── player.gd         # Player movement script
+├── main.tscn             # Temporary Part I test scene (replaced by Willowbrook in Part II)
+└── main.gd               # Temporary TestZone signal test script
 ```
 
-The pattern: **each "thing" gets a folder with its scene and script(s).** As the project grows, we'll add `npcs/`, `ui/`, `scenes/`, `resources/`, `autoloads/`, and more.
-
-## What We've Learned
-
-- **Scenes** are reusable node trees saved as `.tscn` files. They're Godot's primary organizational unit.
-- **Scene composition**: complex behavior comes from combining simple, focused nodes, not from one monolithic script.
-- **CharacterBody2D** is for player-controlled characters. **RigidBody2D** is for physics-driven objects. **Area2D** is for detection zones.
-- **`move_and_slide()`** handles movement and collision response. Use it in `_physics_process()`.
-- **`_physics_process()`** runs at a fixed rate for consistent physics. **`_process()`** runs every rendering frame.
-- **Signals** let nodes communicate without tight coupling. `body_entered` on Area2D detects when bodies enter a zone.
-- Signal connections are **automatically cleaned up** when a node is freed.
-- **Instancing** lets you place one scene inside another, keeping internals hidden.
+As we expand the game, we'll add `scenes/`, `tilesets/`, `autoloads/`, `resources/`, `npcs/`, and `ui/`.
 
 ## Engineering Contract
 
-- **New artifact:** reusable `Player` scene and `player.gd`
-- **Public editor surface:** player speed and collision shape
-- **Runtime contract:** movement uses `CharacterBody2D.move_and_slide()`; the player will be registered in the `player` group in Module 7
-- **Failure behavior:** if no collision shape exists, movement works visually but collision will not block walls
-- **Boundary rule:** levels find the player by group, not by hard-coded scene path
+`res://player/player.tscn` and `res://player/player.gd` now form a reusable `CharacterBody2D` scene using **Floating** motion mode, a `RectangleShape2D` hitbox, and fixed-timestep `move_and_slide()` movement. Levels shouldn't hardcode paths like `/root/Main/Player`; in Module 7 we'll tag `Player` in the `player` group so any area scene or exit zone can identify the hero safely.
 
 ## Engine Gotcha
 
-`CharacterBody2D` does not move automatically when you set `velocity`; you must call `move_and_slide()` during physics processing. For stationary collision, prefer `StaticBody2D` instead of writing a no-op movement body.
+Setting `velocity` on a `CharacterBody2D` does nothing on its own; movement and collision sliding only occur when you call `move_and_slide()` inside `_physics_process()`. And remember not to multiply `velocity` by `delta`, because `move_and_slide()` already applies the physics step internally.
+
+## What We've Learned
+
+- **Scenes** encapsulate reusable node subtrees in `.tscn` text files; instancing lets any level mount `Player` cleanly.
+- **`CharacterBody2D`** (with **Floating** motion mode) gives deterministic top-down movement and wall sliding via `velocity` + `move_and_slide()`.
+- **`_physics_process(_delta)`** runs on a fixed 60 Hz tick for reliable collision; prefix unused parameters with `_` to avoid compiler warnings.
+- **Local vs `global_position`:** Child nodes inherit their parent's transform automatically.
+- **"Call down, signal up":** Parents talk down to children via `$Child`; children broadcast events up via **signals** (wired in Godot 4.6's **Signals** dock).
+- **`queue_free()`** safely defers node deletion to the end of the frame and automatically disconnects all signals on the freed node.
 
 ## What You Should See
 
-When you press F5:
-- The player (Godot icon) moves with arrow keys (and WASD if you added those bindings in Module 2)
-- Walking into the TestZone prints a message in the Output panel
-- The player moves smoothly with physics-based collision
+Press **F5** (`Cmd+B` on macOS) with `main.tscn` as your Main Scene:
+- The `Player` icon starts centered at `(320, 180)` and moves smoothly in 8 directions
+- Walking into `TestZone` prints `Something entered the zone: Player` in the **Output** panel
+- With **Debug → Visible Collision Shapes** enabled, you can see both collision rectangles overlap
+
+### Clean Up the Temporary `TestZone`
+
+Once you've confirmed the `body_entered` print works, clean up the temporary test nodes so `main.tscn` stays tidy:
+1. Delete the `TestZone` node from `main.tscn` and press `Ctrl+S` (`Cmd+S`).
+2. Right-click `Main` → **Detach Script**, then delete `res://main.gd` from the **FileSystem** dock so no unused `_on_test_zone_body_entered()` callback lingers.
 
 ## Next Module
 
-We have a moving, collision-aware player, but the world is empty. First, **Module 4** wraps up Part I with a cheat sheet and a quick review of everything from the editor through scenes and signals. Then in **Module 5: TileMaps and Terrain**, we'll build the town of Willowbrook using Godot's TileMapLayer system. We'll create a tileset from a sprite sheet, paint a multi-layered map, and give our player actual walls to bump into.
+We have a reusable, collision-ready `Player` scene, and that wraps up Part I! Next, **Module 4: Part I Review and Cheat Sheet** pulls together everything from the editor and GDScript to scenes and signals, with quick exercises to lock in the mental models. Then in **Part II (Module 5: The Overworld: TileMaps and Terrain)**, we'll build the town of **Willowbrook** with `TileMapLayer`s and give our hero actual walls and water to collide with.

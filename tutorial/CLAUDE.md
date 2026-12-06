@@ -1,6 +1,6 @@
 # Tutorial: JRPG in Godot 4
 
-A 27-module tutorial series that takes a programmer with zero Godot experience through building a complete tutorial JRPG vertical slice called **Crystal Saga**. The tutorial is rendered as a static website via `website/`.
+A 27-module tutorial series targeting **Godot 4.6.2** that takes a programmer with zero Godot experience through building a complete tutorial JRPG vertical slice called **Crystal Saga**. The tutorial is rendered as a static website via `website/`.
 
 ## Design Principles
 
@@ -10,13 +10,14 @@ A 27-module tutorial series that takes a programmer with zero Godot experience t
 4. **Cite everything.** Every Godot concept links to official documentation so readers can go deeper.
 5. **Spiral learning.** Concepts appear simply at first, then return with more depth. Mark callbacks with `> **Spiral:**` notes.
 6. **JRPG-specific.** Every example, pattern, and design decision is framed through the lens of "how does a JRPG do this?"
-7. **Approachable but not patronizing.** Assume the reader can code. Don't assume they know Godot, game dev, or GDScript.
+7. **Approachable but not patronizing (SWE mental-model bridges).** Assume strong software engineering fundamentals (types, OOP, async, state stores, serialization) and zero Godot or game-dev background. Bridge Godot idioms to familiar SWE concepts (scenes/nodes as component trees, signals as PubSub, autoloads as app-scoped singletons, Resources as typed configs, Controls as Flexbox/Grid) without Unity/Unreal jargon.
 8. **Runnable checkpoints.** Each module ends with a "What You Should See" section so readers can verify they're on track.
 
 ## Writing Rules
 
 - **No double dashes ("--") as punctuation.** Use em-dashes (sparingly), semicolons, colons, commas, or sentence breaks instead.
-- **No AI writing patterns.** Avoid "delve," "tapestry," "landscape," "leverage," "robust," "crucial," "Furthermore," "Moreover," "It's worth noting," "In conclusion."
+- **No AI writing patterns or stale tropes.** Avoid "delve," "tapestry," "landscape," "leverage," "robust," "crucial," "Furthermore," "Moreover," "It's worth noting," "In conclusion," as well as "seamless"/"seamlessly" and "trash mobs." Never write the exact phrase "complete JRPG" (`check_tutorial.py` enforces "complete tutorial JRPG vertical slice" or equivalent), and never leak maintainer checklists or author notes into learner modules.
+- **Canonical 4-callout grammar.** Standardize all blockquotes to `> **See:**` (official Godot doc link), `> **Note:**` (SWE bridge, design tradeoff, or JRPG pattern nuance), `> **Spiral:**` (1-2 callbacks per content module showing a concept returning at deeper scale), and `> **Warning:**` (footgun, silent failure mode, or irreversible editor trap).
 - **Explain new features on first use.** When a GDScript or Godot feature appears for the first time (enum, await, groups, static func, lambdas, .bind(), @export_range, etc.), add a brief inline explanation.
 - **Remind workflows after long gaps.** If the reader last created a `.tres` file 5+ modules ago, add a one-sentence reminder of the steps (right-click folder, New Resource, search type, Create).
 - **Use real game examples.** Background sections reference specific commercial games, not hypothetical scenarios.
@@ -58,22 +59,20 @@ tutorial/
 
 ## Module Anatomy
 
-Each content module follows this structure:
+Each content module follows this structure (enforced by `tutorial/tools/check_tutorial.py`):
 
 1. **Title** (`# Module N: Name`)
-2. **What We Have So Far** — one paragraph recapping the project state
-3. **What We're Building This Module** — concrete deliverables
-4. **Concept sections** — each new concept gets:
-   - A motivational background paragraph (why it matters, real game example)
-   - Implementation code
-   - Explanation of the code
-   - `> **See:**` links to Godot docs
-   - `> **Spiral:**` callbacks to related concepts in other modules
-5. **What We've Learned** — bullet-point summary of all concepts
-6. **What You Should See** — testable description of expected game state
-7. **Next Module** — teaser for the next module
+2. **What We Have So Far** (`## What We Have So Far`, or `## What We Have` in Module 26; omitted in Module 1)
+3. **What We're Building This Module** — concrete deliverables (omitted in Modules 1 and 26)
+4. **Concept sections** — each major concept follows **Motivate (real JRPG) -> SWE Mental-Model Bridge -> Code -> Unpack non-obvious idioms**, using the 4 canonical callouts (`> **See:**`, `> **Note:**`, `> **Spiral:**`, `> **Warning:**`)
+5. **Autoload Reference Card** (`## Autoload Reference Card`, always H2 when added or updated)
+6. **Engineering Contract** (`## Engineering Contract`) — plain-English ownership, public surface, invariants, and failure behavior (never reference untaught future concepts)
+7. **Engine Gotcha** (`## Engine Gotcha`) — vivid 2-3 sentence symptom -> cause -> fix warning
+8. **What We've Learned** — bullet-point summary of all concepts
+9. **What You Should See** — testable description of expected game state
+10. **Next Module** — teaser for the next module (always naming the Review module before the next Part)
 
-Review modules (04, 08, 13, 19, 23, 27) follow a different format: cheat sheets, key concept tables, common mistakes, and consolidated doc references.
+Review modules (04, 08, 13, 19, 23, 27) include `## Key Concepts`, `## Cheat Sheet`, `## Common Mistakes and Fixes`, `## Official Godot Documentation`, plus active-learning `## Check Your Understanding` and `## Try Extending It` sections before `## What's Next` / `## Where to Go from Here`.
 
 ## Autoload Reference Card
 

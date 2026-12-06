@@ -10,6 +10,8 @@ The battle menu (Attack/Magic/Defend/Item), target selection, the damage formula
 
 ## The Battle Menu UI
 
+In Persona 5 and classic Final Fantasy games, the command menu pops into view the instant a character's turn begins, already focused on **Attack** so the player can either tap confirm immediately or tap down to Defend or Item without touching a mouse. Unlike web UIs where clicking focuses an element on demand, a Godot game UI with no focused `Control` simply ignores arrow keys and D-pad input until something calls `grab_focus()`. Designing for keyboard and gamepad focus from the first line makes combat feel crisp.
+
 Create `res://ui/battle/battle_menu.tscn`:
 
 ```
@@ -21,6 +23,8 @@ BattleMenu (PanelContainer)
         ├── DefendButton (Button: "Defend")
         └── ItemButton (Button: "Item")
 ```
+
+Position `BattleMenu` in the lower-left corner so it sits inside the open bottom band (`y = 250` to `360`) without covering your enemy sprites: select `BattleMenu`, click **Layout → Anchors Preset → Bottom Left**, and set a `16px` margin from the bottom-left edge (e.g., `Offset Left = 16`, `Offset Bottom = -16`). Set `MarginContainer` padding (`theme_override_constants` or Inspector **Theme Overrides → Constants**) to `8` on all sides so buttons don't touch the panel border.
 
 Script `res://ui/battle/battle_menu.gd`:
 
@@ -39,6 +43,7 @@ signal action_chosen(action: String)
 func _ready() -> void:
     _attack_btn.pressed.connect(func() -> void: action_chosen.emit("attack"))
     _magic_btn.disabled = true
+    _magic_btn.focus_mode = Control.FOCUS_NONE
     _magic_btn.tooltip_text = "Magic is a future extension."
     _defend_btn.pressed.connect(func() -> void: action_chosen.emit("defend"))
     _item_btn.pressed.connect(func() -> void: action_chosen.emit("item"))
@@ -54,6 +59,13 @@ func hide_menu() -> void:
 ```
 
 Attach this script to the `BattleMenu` root node of `battle_menu.tscn`.
+
+Notice how Godot handles keyboard navigation here:
+
+- **`grab_focus()` on show:** Calling `_attack_btn.grab_focus()` inside `show_menu()` activates the focus graph every time a player turn begins. Inside a `VBoxContainer`, Godot automatically infers top/bottom focus neighbors between sibling `Button` nodes.
+- **Skipping disabled controls:** By default in Godot 4, a disabled `Button` can still receive keyboard focus. Setting `_magic_btn.focus_mode = Control.FOCUS_NONE` ensures pressing Up/Down jumps cleanly between Attack and Defend instead of stalling on a disabled option.
+
+> **Spiral:** This builds directly on the focus navigation and `CanvasLayer` UI overlay patterns you used in Module 11's choice buttons and Module 12's inventory grid.
 
 > **See:** [GUI navigation](https://docs.godotengine.org/en/stable/tutorials/ui/gui_navigation.html): focus navigation between buttons with keyboard/gamepad.
 
@@ -133,9 +145,8 @@ func show_targets(targets: Array[BattlerData]) -> void:
     visible = true
 
     for child in _target_list.get_children():
+        _target_list.remove_child(child)
         child.queue_free()
-
-    await get_tree().process_frame
 
     for target in targets:
         var button := Button.new()
@@ -144,6 +155,8 @@ func show_targets(targets: Array[BattlerData]) -> void:
         _target_list.add_child(button)
 
     await get_tree().process_frame
+    if not visible:
+        return
     if _target_list.get_child_count() > 0:
         _target_list.get_child(0).grab_focus()
 
@@ -166,7 +179,14 @@ TargetSelect (PanelContainer)
     └── TargetList (VBoxContainer)
 ```
 
-Attach `target_select.gd` to the `TargetSelect` root node of `target_select.tscn`.
+Position `TargetSelect` beside `BattleMenu` using **Layout → Anchors Preset → Bottom Center** (or **Bottom Right** with a `16px` margin) so it stays in the bottom UI band, and attach `target_select.gd` to the `TargetSelect` root node.
+
+Two subtle Godot details make `show_targets()` reliable:
+
+- **`remove_child()` before `queue_free()`:** Calling only `queue_free()` leaves old buttons inside `_target_list` until the end of the frame, which would make `_target_list.get_child(0)` grab an old dying button. Detaching each child immediately with `remove_child()` keeps the list clean before adding new target buttons, and checking `if not visible: return` after `await get_tree().process_frame` avoids grabbing focus if the player cancelled or exited the state on that frame.
+- **Consuming `ui_cancel`:** Calling `get_viewport().set_input_as_handled()` in `_unhandled_input()` prevents Escape/Cancel from bubbling up to any global pause overlay we add later.
+
+> **Spiral:** This is the same `_unhandled_input()` + `set_input_as_handled()` contract from Module 11's `DialogueBox` and the dynamic container rebuild pattern from Module 12's `InventoryScreen`.
 
 ## Integrating the Battle Menu into the Battle Scene
 
@@ -280,19 +300,19 @@ If a stat doesn't serve at least one of these purposes, it's clutter.
 
 ### Our Damage Formula
 
-A damage formula should be simple to understand, produce meaningful numbers, and allow for strategic depth. Here's ours:
+A damage formula should be simple to understand, produce meaningful numbers, and allow for strategic depth. Add this static method at the bottom of `res://resources/battler_data.gd`:
 
 ```gdscript
 static func calculate_damage(attacker: BattlerData, target: BattlerData) -> int:
     var raw: int = attacker.current_attack - target.get_effective_defense()
     var variance: int = randi_range(-2, 2)
-    return max(1, raw + variance)
+    return maxi(1, raw + variance)
 ```
 
 This means:
 - **Raw damage** = attacker's attack minus target's effective defense
 - **Variance** adds ±2 randomness
-- **Minimum damage** is always 1 (you always do at least something)
+- **Minimum damage** is always 1 (you always do at least something), enforced with `maxi()` so the return type stays strictly `int`
 
 The Defend action increases `defense_boost`, making `get_effective_defense()` return a higher value, reducing incoming damage.
 
@@ -302,7 +322,7 @@ graph TD
     Defense["target.get_effective_defense()\nbase defense + defense_boost"]
     Raw["raw = attack - defense"]
     Variance["add randi_range(-2, 2)"]
-    Floor["max(1, raw + variance)"]
+    Floor["maxi(1, raw + variance)"]
     Damage["Final damage"]
 
     Attack --> Raw
@@ -316,7 +336,7 @@ graph TD
     style Damage fill:#f39c12,color:#fff
 ```
 
-> **JRPG Pattern:** Most JRPGs keep their damage formula visible and understandable. Players should be able to reason about "if I equip this sword (+5 attack), I'll do roughly 5 more damage per hit." Complex formulas with hidden multipliers frustrate players.
+> **Note:** Most JRPGs keep their damage formula visible and understandable. Players should be able to reason about "if I equip this sword (+5 attack), I'll do roughly 5 more damage per hit." Complex formulas with hidden multipliers frustrate players.
 
 ### Alternative Formulas Used in Real RPGs
 
@@ -363,11 +383,11 @@ We won't implement this in Crystal Saga, but if you find battles feel too determ
 
 ### Isolate Your Formulas
 
-Put all combat math in one file (we use `calculate_damage()` as a static function). When you start tuning your game's balance, you'll change these numbers constantly. Having them scattered across battle states, AI scripts, and item effects makes tuning painful. One file, one place to tweak.
+Put all combat math in one file (we put `calculate_damage()` on `BattlerData` as a static function). When you start tuning your game's balance, you'll change these numbers constantly. Having them scattered across battle states, AI scripts, and item effects makes tuning painful. One file, one place to tweak.
 
 ## Implementing All Actions
 
-Update the `ActionExecute` state to handle each action:
+Update the `ActionExecute` state (`res://systems/battle/states/action_execute_state.gd`) to handle each action, calling `BattlerData.calculate_damage()` and guarding against stale targets:
 
 ```gdscript
 extends BattleState
@@ -377,7 +397,7 @@ func enter(context: Dictionary = {}) -> void:
     var battler: BattlerData = context.get("battler")
     var action: String = context.get("action", "attack")
     var target: BattlerData = context.get("target")
-    var item = context.get("item")
+    var item: ItemData = context.get("item") as ItemData
 
     match action:
         "attack":
@@ -390,12 +410,23 @@ func enter(context: Dictionary = {}) -> void:
             await _execute_enemy_turn(battler)
 
     await get_tree().create_timer(0.3).timeout
+    if not is_inside_tree():
+        return
     battle_manager.transition_to_state("CheckResult")
 
 
 func _execute_attack(attacker: BattlerData, target: BattlerData) -> void:
-    var damage := max(1, attacker.current_attack - target.get_effective_defense() + randi_range(-2, 2))
-    damage = max(1, damage)
+    if not target or not target.is_alive():
+        var fallback_pool := (
+            battle_manager.get_alive_enemies()
+            if attacker.is_player_controlled
+            else battle_manager.get_alive_party()
+        )
+        if fallback_pool.is_empty():
+            return
+        target = fallback_pool[0]
+
+    var damage: int = BattlerData.calculate_damage(attacker, target)
 
     await _play_attack_animation(attacker)
     var actual := target.take_damage(damage)
@@ -408,18 +439,23 @@ func _execute_defend(battler: BattlerData) -> void:
     print(battler.character_data.display_name + " defends!")
 
 
-func _execute_item(user: BattlerData, target: BattlerData, item: ItemData) -> void:
+func _execute_item(_user: BattlerData, target: BattlerData, item: ItemData) -> void:
     if not item:
         return
     var changed := false
     if item.hp_restore > 0:
         var healed := target.heal(item.hp_restore)
-        changed = changed or healed > 0
-        _spawn_damage_number(target, healed, true)
+        if healed > 0:
+            changed = true
+            _spawn_damage_number(target, healed, true)
     if item.mp_restore > 0:
         var old_mp := target.current_mp
-        target.current_mp = min(target.current_mp + item.mp_restore, target.character_data.max_mp)
-        changed = changed or target.current_mp != old_mp
+        target.current_mp = mini(target.current_mp + item.mp_restore, target.character_data.max_mp)
+        var restored_mp := target.current_mp - old_mp
+        if restored_mp > 0:
+            changed = true
+            print(target.character_data.display_name + " recovered " + str(restored_mp) + " MP!")
+            _spawn_damage_number(target, restored_mp, true)
     if changed:
         InventoryManager.remove_item(item)
 
@@ -432,11 +468,15 @@ func _execute_enemy_turn(battler: BattlerData) -> void:
     await _execute_attack(battler, target)
 ```
 
+Notice how `ActionExecute` handles four practical details cleanly:
+
+- **Mixed sync and async branches:** `_execute_attack()` and `_execute_enemy_turn()` use `await` because they wait for the slide animation before applying damage, whereas `_execute_defend()` and `_execute_item()` apply immediately and fall through to the short 0.3s pacing pause.
+- **Target fallback guard:** If a multi-hit or delayed effect ever passes a `target` that already died, `_execute_attack()` redirects to the first alive opponent instead of swinging at `0` HP.
+- **No wasted consumables:** `_execute_item()` only calls `InventoryManager.remove_item(item)` and spawns a healing number when HP or MP actually changed (`healed > 0` or `restored_mp > 0`), so using a Potion at full HP never pops a misleading `"0"` label.
+
 ## Battle Animations with Tweens
 
-Without animation, combat is just numbers changing in a log. The original Final Fantasy proved that even simple sprite slides (a character stepping forward, pausing, then stepping back) transform a math equation into a fight. Floating damage numbers, first popularized by Diablo and now standard in everything from Final Fantasy XIV to Fortnite, give the player instant visual feedback on what just happened. These two elements, motion and numbers, are the minimum viable "game feel" for turn-based combat.
-
-Animations make combat feel impactful. The classic JRPG attack animation: the attacker slides forward, pauses, then slides back.
+Without animation, combat is just numbers changing in a log. The original Final Fantasy proved that even simple sprite slides (a character stepping forward, pausing, then stepping back) transform a math equation into a fight. Floating damage numbers, first popularized by Diablo and now standard in everything from Final Fantasy XIV to Fortnite, give the player instant visual feedback on what just happened.
 
 Add both `_play_attack_animation` and `_find_battler_sprite` to `res://systems/battle/states/action_execute_state.gd` (the same script as the action execution code above):
 
@@ -483,7 +523,7 @@ func _spawn_damage_number(target: BattlerData, amount: int, is_heal: bool = fals
     sprite_node.add_child(label)
     label.position = Vector2(0, -20)
 
-    var tween := create_tween()
+    var tween := label.create_tween()
     tween.set_parallel(true)
     tween.tween_property(label, "position:y", -50.0, 0.8)
     tween.tween_property(label, "modulate:a", 0.0, 0.8)
@@ -492,7 +532,7 @@ func _spawn_damage_number(target: BattlerData, amount: int, is_heal: bool = fals
 
 This creates a label that floats upward and fades out over 0.8 seconds, then removes itself.
 
-> **Note:** `set_parallel(true)` makes the next tweens run simultaneously (moving up AND fading at the same time). `chain()` returns to sequential mode for the cleanup callback.
+> **Note:** Think of `node.create_tween()` as `get_tree().create_tween().bind_node(node)`: the Tween's lifetime is bound to `node` and automatically stops if that node leaves the tree. In `_play_attack_animation()` we `await tween.finished` to synchronize gameplay choreography, whereas in `_spawn_damage_number()` we call `label.create_tween()` without `await` so the floating label animates and frees itself in parallel while the turn moves on. `set_parallel(true)` runs position and alpha together, and `chain()` returns to sequential mode for `label.queue_free`.
 
 ## The Defend Action as a Temporary Buff
 
@@ -523,7 +563,7 @@ func enter(context: Dictionary = {}) -> void:
     var battler: BattlerData = context.get("battler")
     var action: String = context.get("action", "attack")
     var target: BattlerData = context.get("target")
-    var item = context.get("item")
+    var item: ItemData = context.get("item") as ItemData
 
     match action:
         "attack":
@@ -536,12 +576,23 @@ func enter(context: Dictionary = {}) -> void:
             await _execute_enemy_turn(battler)
 
     await get_tree().create_timer(0.3).timeout
+    if not is_inside_tree():
+        return
     battle_manager.transition_to_state("CheckResult")
 
 
 func _execute_attack(attacker: BattlerData, target: BattlerData) -> void:
-    var damage := max(1, attacker.current_attack - target.get_effective_defense() + randi_range(-2, 2))
-    damage = max(1, damage)
+    if not target or not target.is_alive():
+        var fallback_pool := (
+            battle_manager.get_alive_enemies()
+            if attacker.is_player_controlled
+            else battle_manager.get_alive_party()
+        )
+        if fallback_pool.is_empty():
+            return
+        target = fallback_pool[0]
+
+    var damage: int = BattlerData.calculate_damage(attacker, target)
 
     await _play_attack_animation(attacker)
     var actual := target.take_damage(damage)
@@ -554,18 +605,23 @@ func _execute_defend(battler: BattlerData) -> void:
     print(battler.character_data.display_name + " defends!")
 
 
-func _execute_item(user: BattlerData, target: BattlerData, item: ItemData) -> void:
+func _execute_item(_user: BattlerData, target: BattlerData, item: ItemData) -> void:
     if not item:
         return
     var changed := false
     if item.hp_restore > 0:
         var healed := target.heal(item.hp_restore)
-        changed = changed or healed > 0
-        _spawn_damage_number(target, healed, true)
+        if healed > 0:
+            changed = true
+            _spawn_damage_number(target, healed, true)
     if item.mp_restore > 0:
         var old_mp := target.current_mp
-        target.current_mp = min(target.current_mp + item.mp_restore, target.character_data.max_mp)
-        changed = changed or target.current_mp != old_mp
+        target.current_mp = mini(target.current_mp + item.mp_restore, target.character_data.max_mp)
+        var restored_mp := target.current_mp - old_mp
+        if restored_mp > 0:
+            changed = true
+            print(target.character_data.display_name + " recovered " + str(restored_mp) + " MP!")
+            _spawn_damage_number(target, restored_mp, true)
     if changed:
         InventoryManager.remove_item(item)
 
@@ -611,7 +667,7 @@ func _spawn_damage_number(target: BattlerData, amount: int, is_heal: bool = fals
     sprite_node.add_child(label)
     label.position = Vector2(0, -20)
 
-    var tween := create_tween()
+    var tween := label.create_tween()
     tween.set_parallel(true)
     tween.tween_property(label, "position:y", -50.0, 0.8)
     tween.tween_property(label, "modulate:a", 0.0, 0.8)
@@ -620,15 +676,11 @@ func _spawn_damage_number(target: BattlerData, amount: int, is_heal: bool = fals
 
 ## Engineering Contract
 
-- **Global state:** Player actions consume InventoryManager items but battle decisions stay scene-local.
-- **Public surface:** Battle menu emits action strings; target select emits chosen battlers; ActionExecute consumes command dictionaries.
-- **Invariant:** Commands only use implemented fields: `action`, `battler`, `target`, and optional `item`.
-- **Failure behavior:** Magic remains disabled until a future ability system exists.
-- **Copy semantics:** Commands hold references to current runtime battlers; they should be executed immediately, not saved.
+Player actions read from `InventoryManager` when using consumables, while all battle choices and execution stay scene-local. `BattleMenu` emits action strings, `TargetSelect` emits chosen `BattlerData` targets, and `ActionExecute` consumes command dictionaries containing `action`, `battler`, `target`, and optional `item` (with `Magic` staying disabled until a future ability system exists). Commands hold direct references to active runtime `BattlerData` objects, so they are executed immediately rather than saved across scenes.
 
 ## Engine Gotcha
 
-Signals connected in `enter()` must be disconnected in `exit()`. Otherwise returning to PlayerChoice can stack duplicate signal connections and execute one button press multiple times.
+**Duplicate signal connections on state re-entry:** Signals connected in `enter()` must be disconnected in `exit()`. Otherwise, returning to `PlayerChoice` on the next turn stacks another handler onto `action_chosen`, causing one button press to fire multiple attacks.
 
 ## What We've Learned
 

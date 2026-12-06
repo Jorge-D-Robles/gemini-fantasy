@@ -12,9 +12,7 @@ The dialogue box is arguably the most important UI element in any JRPG. In Under
 
 ## UI Fundamentals: Control Nodes
 
-Game UI needs to work at any screen size. When a player resizes the window or plays on a phone, the dialogue box should still be at the bottom, the health bar should still be in the corner, and menus should still be centered. Node2D nodes use fixed pixel coordinates that break when the resolution changes. Godot's Control nodes solve this with anchors and containers, the same layout system that powers every web browser and phone app, adapted for games.
-
-Godot's UI system is built on **Control** nodes, a family of nodes designed specifically for user interfaces. Unlike Node2D (which uses pixel coordinates), Control nodes use **anchors**, **margins**, and **containers** to create responsive layouts.
+Game UI needs to work at any screen size. When a player resizes the window or plays on a handheld, the dialogue box should still hug the bottom edge and menus should still center cleanly. `Node2D` nodes live in world-space pixel coordinates that drift with the camera. Godot's **Control** nodes solve this with responsive layout rules, closer to CSS Flexbox/Grid than absolute positioning.
 
 Key Control nodes we'll use:
 
@@ -25,10 +23,16 @@ Key Control nodes we'll use:
 | `VBoxContainer` | Stacks children vertically |
 | `HBoxContainer` | Stacks children horizontally |
 | `Label` | Displays plain text |
-| `RichTextLabel` | Displays text with BBCode formatting |
+| `RichTextLabel` | Displays formatted text using **BBCode** tags like `[b]bold[/b]` or `[color=yellow]gold[/color]` |
 | `TextureRect` | Displays an image |
 
-Control nodes automatically size and position themselves based on their parent container. **Anchors** define where a node pins itself relative to its parent (e.g., "Bottom Wide" means "stick to the bottom edge and stretch the full width"). **Containers** like VBoxContainer handle child arrangement automatically: you add children and the container lays them out. This means our dialogue box will work correctly regardless of screen resolution.
+Before dragging nodes into the tree, learn the **three rules of Godot's Control layout engine**:
+
+1. **Anchors vs Offsets:** **Anchors** are normalized `[0.0 .. 1.0]` fractions of the parent rect (`0` = top/left, `1` = bottom/right). **Offsets** (renamed from Godot 3 "margins") are fixed pixel distances *from* those anchor points. When an anchor spans `0.0` to `1.0` with `0` offsets, the control stretches responsively with the viewport.
+2. **Containers own child geometry:** Any child inside a `Container` (`PanelContainer`, `MarginContainer`, `VBoxContainer`) has its `position` and `size` overwritten on every layout pass. Don't drag children around manually inside a container; negotiate size with **`custom_minimum_size`** and **Size Flags** (`Fill`, `Expand`).
+3. **`CanvasLayer` + `mouse_filter`:** Wrapping our UI in a **`CanvasLayer`** pins it to screen-space viewport coordinates, immune to `Camera2D` scroll and zoom (`layer = 10` keeps dialogue above the world and below `SceneManager`'s `layer = 100` transition fade). And every Control has a **`mouse_filter`** (`Stop` blocks clicks from reaching anything behind it, `Pass` lets unhandled clicks bubble up, `Ignore` makes overlays transparent to mouse input).
+
+> **Spiral:** Remember `SceneManager`'s `TransitionLayer` (`layer = 100`) from Module 7? We're starting a clean `CanvasLayer` budget here: `10` for dialogue, `20` for modal menus in Module 12, and `100` for transitions on top of everything.
 
 > **See:** [Size and anchors](https://docs.godotengine.org/en/stable/tutorials/ui/size_and_anchors.html), how Control nodes position themselves.
 
@@ -77,7 +81,7 @@ The `dialogue` array replaces the old `dialogue_lines`. Update each NPC `.tres` 
 5. Expand the new DialogueLine and fill in `speaker_name` (e.g., "Merchant Hilda") and `text` (the dialogue line). Leave `portrait` empty for now.
 6. Repeat for each line of dialogue.
 
-> **Tip:** Creating sub-resources inside arrays can feel clunky at first. Each array element needs to be clicked, then "New DialogueLine" selected, then expanded to fill in fields. It's tedious but straightforward.
+> **Note:** Creating sub-resources inside arrays can feel clunky at first. Each array element needs to be clicked, then **New DialogueLine** selected, then expanded to fill in fields. It's a little repetitive, but keeps every conversation type-safe in the Inspector.
 
 > **Spiral:** This is the Resource pattern from Module 9 in action. We define a data type (`DialogueLine`), use it in another Resource (`NPCData`), and the editor gives us a clean UI for editing dialogue without touching code.
 
@@ -122,9 +126,10 @@ graph TD
 - Layer: `10` (draws above the game world but below the SceneManager's transition overlay at layer 100)
 
 **PanelContainer**
-- Layout → **Anchor Preset**: choose "Bottom Wide" from the preset dropdown (at the top of the 2D viewport when a Control node is selected)
-- "Bottom Wide" sets all anchors to 1.0, which pins the panel to the very bottom edge. We want it to take up the bottom 25% of the screen, so manually change the **Top** anchor from `1.0` to `0.75` in the Inspector under **Layout → Anchor Points**
-- Final anchors: left=0, right=1, bottom=1, top=0.75
+- Click **Layout → Anchors Preset** in the 2D viewport toolbar (or Inspector under **Layout → Anchors Preset**) and choose **Bottom Wide**.
+- "Bottom Wide" sets `left = 0.0`, `right = 1.0`, `top = 1.0`, and `bottom = 1.0`, pinning the panel along the bottom edge with a negative `offset_top` so it has height. We want the box to occupy the bottom 25% of the screen cleanly, so in the Inspector open **Layout → Transform → Anchor Points** and change **Top** from `1.0` to `0.75`.
+- Next, open **Layout → Transform → Anchor Offsets** right below it and set all four offsets (**Left**, **Top**, **Right**, **Bottom**) to `0`. Without zeroing `Top` offset, that leftover negative offset from "Bottom Wide" makes the panel taller than 25%.
+- Final anchors: `left = 0`, `right = 1`, `top = 0.75`, `bottom = 1` (all offsets `0`).
 
 **MarginContainer**
 - Under Theme Overrides → Constants, set margins: left=16, right=16, top=12, bottom=12
@@ -302,29 +307,23 @@ if _current_tween and _current_tween.is_valid():
     _current_tween.kill()
 ```
 
-Before creating a new tween, we kill any existing one. This prevents overlapping tweens if the player advances quickly. `create_tween()` tweens are automatically cleaned up when the creating node is freed, but we might create multiple tweens during a single dialogue sequence.
+Before creating a new tween, we kill any existing one so rapid button presses can't leave two tweens fighting over `visible_ratio`. Calling `create_tween()` on a Node automatically binds the `Tween` to that node (`bind_node(self)`), so Godot cleans it up if the dialogue box is freed.
 
-> **Warning:** A Tween stored in a variable can outlive its creating node if the variable is held elsewhere. In our case, `_current_tween` is a member of the dialogue box itself, so it's cleaned up when the box is freed. But be careful with Tweens passed between objects.
+> **Warning:** A `Tween` stored in a variable behaves like a `RefCounted` object that only stays tied to the creating node while bound. Don't pass a node's `Tween` across unrelated objects with different lifetimes, and always check `is_valid()` before calling `kill()`.
 
 > **See:** [Tween](https://docs.godotengine.org/en/stable/classes/class_tween.html), the Tween API, including `kill()`, `is_valid()`, and chaining methods.
 
 ## Connecting Dialogue to NPCs
 
-Now we'll wire the dialogue system into the game. Add the dialogue box to the scene.
+Now we'll wire `DialogueBox` into Willowbrook. Because Crystal Saga only has three playable area scenes (`Willowbrook`, `Whisperwood`, and `CrystalCavern`) and dialogue state shouldn't bleed across scene loads, instancing `dialogue_box.tscn` directly inside each area scene keeps dependencies explicit and local (later in Module 25, global menus like `PauseMenu` use an autoload when they truly need to cross scene boundaries).
 
-### Option A: Instance in Each Scene
+Instance `dialogue_box.tscn` as a **direct child of the `Willowbrook` root node**, **below `YSortGroup`** in the Scene dock. Two details matter here:
+1. `willowbrook.gd` looks it up as `$DialogueBox`, so the node name and direct-child placement must match exactly.
+2. Placing `DialogueBox` *below* `YSortGroup` ensures `DialogueBox._unhandled_input()` runs *before* `NPC._unhandled_input()` in Godot's reverse-tree propagation order, so pressing `interact` to advance or close dialogue never re-triggers the NPC underneath.
 
-Add an instance of `dialogue_box.tscn` to each scene that needs dialogue (Willowbrook, Whisperwood, etc.).
+> **Spiral:** That reverse depth-first `_unhandled_input()` order is the exact Module 10 pipeline rule in action: scene tree ordering is part of your input priority.
 
-### Option B: Make It an Autoload (Better)
-
-Since dialogue can happen anywhere, it's a good candidate for global access. But instead of a full autoload, we can instance it in the SceneManager (which is already an autoload and has a CanvasLayer).
-
-For simplicity, we'll use **Option A** for now: instance the dialogue box in Willowbrook. We can refactor to a global approach later.
-
-Instance `dialogue_box.tscn` as a **direct child of the `Willowbrook` root node** (not inside YSortGroup). The scene script below references it as `$DialogueBox`, so the name must match exactly.
-
-Replace the contents of `willowbrook.gd` (the Module 10 version with `print()` dialogue is now obsolete):
+Replace the contents of `willowbrook.gd` (the Module 10 `print()` prototype is now replaced):
 
 ```gdscript
 extends Node2D
@@ -341,12 +340,14 @@ func _ready() -> void:
 
 
 func _on_npc_interacted(npc: NPC) -> void:
+    if not npc.npc_data or npc.npc_data.dialogue.is_empty():
+        return
+
     var player := get_tree().get_first_node_in_group("player")
     if player and player.has_method("start_interaction"):
         player.start_interaction()
 
-    if npc.npc_data and not npc.npc_data.dialogue.is_empty():
-        _dialogue_box.start_dialogue(npc.npc_data.dialogue)
+    _dialogue_box.start_dialogue(npc.npc_data.dialogue)
 
 
 func _on_dialogue_finished() -> void:
@@ -354,6 +355,8 @@ func _on_dialogue_finished() -> void:
     if player and player.has_method("end_interaction"):
         player.end_interaction()
 ```
+
+Notice the early return at the top of `_on_npc_interacted()`: if an NPC somehow has missing `npc_data` or an empty `dialogue` array, we bail out **before** calling `player.start_interaction()`. Otherwise `start_dialogue()` wouldn't run, `dialogue_finished` would never emit, and the player would stay frozen in `INTERACT`.
 
 The flow:
 1. Player presses interact near an NPC
@@ -406,7 +409,7 @@ DialogueBox (CanvasLayer)
                 # Buttons are added dynamically
 ```
 
-Add the following to `dialogue_box.gd`: a new signal, a new `@onready` variable, and **replace** the existing `_unhandled_input()`, `_show_current_line()`, and `_advance()` methods with these updated versions. Also add the new `_show_choices()` and `_on_choice_pressed()` methods:
+Now let's wire choices into `dialogue_box.gd`. Three pieces change from our base script: `_unhandled_input()` guards choice focus (forwarding custom `interact` keys like `Z` to the focused button without double-advancing), `_show_current_line()` and `_advance()` manage `ChoiceContainer`, and `_on_choice_pressed()` clears and closes the line *before* emitting `choice_made(choice_index)`. Here are the new and updated pieces first, followed by the full merged script:
 
 ```gdscript
 signal choice_made(choice_index: int)
@@ -418,10 +421,15 @@ func _unhandled_input(event: InputEvent) -> void:
     if not _panel.visible:
         return
 
-    # When choices are on screen, the focused Button owns the input. Consume
-    # interact/ui_accept here and return so we don't also advance the line.
+    # When choices are on screen, let the focused Button own ui_accept, and forward
+    # custom interact keys (like Z) to that Button without advancing the line.
     if _choice_container.visible:
-        if event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
+        if event.is_action_pressed("interact") and not event.is_action_pressed("ui_accept"):
+            var focused := get_viewport().gui_get_focus_owner()
+            if focused is Button and _choice_container.is_ancestor_of(focused):
+                focused.pressed.emit()
+            get_viewport().set_input_as_handled()
+        elif event.is_action_pressed("ui_accept"):
             get_viewport().set_input_as_handled()
         return
 
@@ -481,7 +489,7 @@ func _show_choices(choices: Array[String]) -> void:
 
     # Focus the first button for keyboard/gamepad navigation
     await get_tree().process_frame
-    if _choice_container.get_child_count() > 0:
+    if _panel.visible and _choice_container.get_child_count() > 0:
         _choice_container.get_child(0).grab_focus()
 
 
@@ -502,11 +510,11 @@ func _on_choice_pressed(index: int) -> void:
     choice_made.emit(chosen_index)
 ```
 
-> **Note:** That guard at the top of `_unhandled_input()` is the trick that keeps choices from misbehaving. A focused Button swallows `ui_accept` on its own, so that press never reaches `_unhandled_input()` and you're fine. But your custom `interact` action isn't wired to the Button, so the same press that confirms a choice would also slip through and call `_advance()`, skipping a line behind your back. Checking `_choice_container.visible` and bailing out early kills that double-trigger.
+> **Note:** Two subtle input bugs hide in choice menus if you aren't careful. First, Godot's built-in `Button` responds to `ui_accept` (`Enter`/`Space`), not a custom `interact` action bound to `Z`. Forwarding `interact` (when it isn't also `ui_accept`) to `gui_get_focus_owner()` keeps `Z` working as your confirm key, while `set_input_as_handled()` + early `return` stops the press from falling through to `_advance()` or the `NPC` underneath.
 
 ### The Complete `dialogue_box.gd`
 
-After merging the base script with the choice additions, your complete file should look like this:
+Put everything together so `res://ui/dialogue_box/dialogue_box.gd` matches this complete script:
 
 ```gdscript
 extends CanvasLayer
@@ -538,9 +546,14 @@ func _unhandled_input(event: InputEvent) -> void:
     if not _panel.visible:
         return
     if _choice_container.visible:
-        if event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
+        if event.is_action_pressed("interact") and not event.is_action_pressed("ui_accept"):
+            var focused := get_viewport().gui_get_focus_owner()
+            if focused is Button and _choice_container.is_ancestor_of(focused):
+                focused.pressed.emit()
             get_viewport().set_input_as_handled()
-        return  # Let the Button nodes handle input during choices
+        elif event.is_action_pressed("ui_accept"):
+            get_viewport().set_input_as_handled()
+        return  # Let the Button nodes handle ui_accept during choices
 
     if event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
         get_viewport().set_input_as_handled()
@@ -629,7 +642,7 @@ func _show_choices(choices: Array[String]) -> void:
         _choice_container.add_child(button)
 
     await get_tree().process_frame
-    if _choice_container.get_child_count() > 0:
+    if _panel.visible and _choice_container.get_child_count() > 0:
         _choice_container.get_child(0).grab_focus()
 
 
@@ -667,7 +680,7 @@ func _close() -> void:
 The default PanelContainer looks plain. You can style it with a theme:
 
 1. Select the PanelContainer.
-2. In the Inspector, find **Theme Override → Styles → Panel**.
+2. In the Inspector, find **Theme Overrides → Styles → Panel**.
 3. Create a **New StyleBoxFlat**.
 4. Set:
    - **BG Color:** A dark blue or dark gray (e.g., `Color(0.1, 0.1, 0.2, 0.9)`)
@@ -679,32 +692,26 @@ This gives you the classic JRPG text box look. You can refine it later with cust
 
 ## Freezing the Player During Dialogue
 
-This is already handled by our state machine (Module 6). When `start_interaction()` is called, the player enters INTERACT state and stops processing input. When `end_interaction()` is called, the player returns to IDLE.
+This is already handled by our state machine (Module 6). When `start_interaction()` is called, the player enters `INTERACT` state and stops processing movement. When `end_interaction()` is called, the player returns to `IDLE`.
 
-The dialogue box's `_unhandled_input` handles the interact/accept buttons for advancing text. Since the player's INTERACT state doesn't consume input events, the dialogue box can receive them normally.
+Notice why tree placement matters here too: because `DialogueBox` sits below `YSortGroup` in `Willowbrook`, its `_unhandled_input()` runs before any `NPC`'s `_unhandled_input()` in Godot's reverse-tree order. Calling `set_input_as_handled()` on the final line ensures that closing the textbox never leaks that same button press into the `NPC` underneath to immediately restart the conversation.
 
 ## Engineering Contract
 
-- **Global state:** None; the dialogue box is a UI scene controlled by its caller.
-- **Public surface:** `start_dialogue(lines)`, `dialogue_finished`, and `choice_made`.
-- **Invariant:** Input advances text only when the dialogue panel is visible and choices are not currently owning focus.
-- **Failure behavior:** Empty dialogue arrays close cleanly instead of indexing past the end.
-- **Copy semantics:** DialogueLine resources are read by the UI; transient UI state such as current line index stays inside the dialogue box.
+`DialogueBox` owns no global state; its caller passes an `Array[DialogueLine]` into `start_dialogue(lines)` and listens for `dialogue_finished` (and optionally `choice_made(choice_index)`). Input only advances text while the panel is visible and choices are hidden, empty `lines` arrays exit cleanly without indexing errors, and `_on_choice_pressed()` always advances or closes the box before emitting `choice_made`.
 
 ## Engine Gotcha
 
-Use `_unhandled_input()` for dialogue advance so UI buttons and focused choices get first chance to consume events. Otherwise the same accept press can both choose an option and advance the next line.
+If you place `DialogueBox` *above* `YSortGroup` in the Scene dock, or omit the choice guard in `_unhandled_input()`, Godot's reverse-tree input order lets the `NPC` or `_advance()` swallow your confirm press—causing conversations to restart the instant they close or skip straight past branching choices.
 
 ## What We've Learned
 
-- **Control nodes** (PanelContainer, MarginContainer, VBoxContainer, Label, RichTextLabel) create responsive UI layouts.
-- **CanvasLayer** renders UI on top of the game world at a specified layer.
-- The **typewriter effect** uses `visible_ratio` (a float, tweened from 0.0 to 1.0) for smooth character reveal.
+- **Control nodes** (`PanelContainer`, `MarginContainer`, `VBoxContainer`, `Label`, `RichTextLabel`) lay out UI responsively via normalized **anchors**, pixel **offsets**, container **Size Flags**, and `mouse_filter`.
+- **CanvasLayer** (`layer = 10`) pins UI to screen-space viewport coordinates, isolated from `Camera2D` transforms.
+- The **typewriter effect** tweens `RichTextLabel.visible_ratio` (`0.0` → `1.0`) while ignoring BBCode markup tags via `get_total_character_count()`.
 - **Two-press interaction:** first press skips typing, second press advances to the next line.
-- **Choice dialogue** uses dynamically created Buttons with `grab_focus()` for keyboard navigation.
-- **`DialogueLine`** is a Resource with speaker name, text, and optional choices, giving you clean data separation.
-- **Tween lifecycle:** kill existing tweens before creating new ones. `create_tween()` tweens are auto-cleaned when the node is freed.
-- `_unhandled_input()` respects UI focus: the dialogue box gets input events after UI buttons have had their chance.
+- **Choice dialogue** dynamically spawns `Button` nodes, forwards custom `interact` keys (`Z`) cleanly, and uses `grab_focus()` for keyboard/gamepad navigation.
+- **Tween lifecycle:** `create_tween()` binds to the creating node; always `kill()` any valid `_current_tween` before starting the next line.
 
 ## What You Should See
 

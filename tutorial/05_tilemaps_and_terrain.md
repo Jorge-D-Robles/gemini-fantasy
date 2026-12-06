@@ -12,24 +12,18 @@ By the end, you'll have a real place to explore.
 
 ## How TileMaps Work: A Conceptual Model
 
-Imagine drawing the entire overworld of Chrono Trigger as a single image. It would be enormous, impossible to edit without redrawing entire sections, and you could not add collision without manually painting invisible walls on top. Tilemaps solve all of this. Because every grass patch uses the same 16x16 tile, the game only stores that tile image once and stamps it across the map. Editing is fast: to widen a path, you repaint a few cells instead of redrawing a building. And collision is built in: you mark wall tiles as solid once, and every wall in the game blocks the player automatically. This is why nearly every 2D RPG from Final Fantasy to Stardew Valley uses tilemaps.
+Imagine drawing the entire overworld of Chrono Trigger as a single image. It would be enormous in memory, painful to edit without redrawing entire houses, and impossible to collide with unless you painted invisible walls on top by hand. Tilemaps solve all three problems with the **flyweight pattern**: the game stores each 16×16 tile texture once inside a shared palette and stamps references to those tiles across a grid. Widening a road takes seconds because you only repaint a few cells, and marking a wall tile solid once makes every wall in the game block the player automatically.
 
-Before we touch any code, here's the core idea.
-
-A tilemap is a grid of small images (tiles) assembled into a larger scene, like placing mosaic tiles to create a picture. Instead of drawing an entire town as one massive image, you draw it from reusable 16x16 or 32x32 pixel pieces: a grass tile, a path tile, a wall tile, a roof tile.
-
-Think of it like transparent sheets stacked on top of each other:
+In Godot, you build maps by stacking separate **TileMapLayer** nodes like transparent acetate sheets:
 
 ```
-Layer 4: AbovePlayer:  treetops, roof overhangs (drawn on top of the player)
-Layer 3: Objects:      trees, rocks, signs, fences
-Layer 2: Detail:       flowers, cracks, path borders
-Layer 1: Ground:       grass, dirt, water
+Layer 4: AbovePlayer   treetops, roof overhangs (drawn on top of the player)
+Layer 3: Objects       trees, rocks, signs, fences
+Layer 2: Detail        flowers, cracks, path borders
+Layer 1: Ground        grass, dirt, water
 ```
 
-Each layer is a separate **TileMapLayer** node. The ground layer covers every tile. The detail layer has sparse decorations. The object layer has things the player walks behind. The above-player layer draws on top of everything, including the player.
-
-This is exactly how professional 2D games are built, including most of the JRPGs you've played.
+The ground layer fills every cell, the detail layer adds sparse accents, the object layer holds props the player can walk behind or in front of, and the above-player layer draws over everything. This is how classic and modern 2D JRPGs alike build entire worlds out of compact sprite sheets.
 
 > **See:** [Using TileSets](https://docs.godotengine.org/en/stable/tutorials/2d/using_tilesets.html), creating TileSet resources from tile sheets.
 
@@ -77,7 +71,7 @@ For this tutorial, we recommend **Kenney's Tiny Town pack**, a free, public-doma
 
 This sheet contains grass, paths, water, walls, trees, buildings, and more, all in a 16x16 grid. It's everything we need for Willowbrook.
 
-> **Alternatives:** If you can't download assets, you can create a minimal placeholder. Open any image editor, create a 80x16 PNG with five 16x16 colored squares: green (#4a7c3f) for grass, brown (#8b6914) for path, blue (#3b6bb5) for water, gray (#808080) for walls, and tan (#c4a882) for floor. Save as `res://tilesets/town_tiles.png`. You can replace it with real art later.
+> **Note:** If you can't download assets right now, create a minimal placeholder instead. Open any image editor, create an 80×16 PNG with five 16×16 colored squares side by side: green (`#4a7c3f`) for grass, brown (`#8b6914`) for path, blue (`#3b6bb5`) for water, gray (`#808080`) for walls, and tan (`#c4a882`) for floor. Save it as `res://tilesets/town_tiles.png`. You can swap in real art later without changing your map logic.
 
 For Crystal Saga, we need at least these tile types:
 - Grass (walkable ground)
@@ -86,7 +80,7 @@ For Crystal Saga, we need at least these tile types:
 - Wall/building exterior (not walkable)
 - Building interior floor (walkable)
 
-> **JRPG Pattern:** Most classic JRPGs use 16x16 pixel tiles. Some use 32x32 for more detail. The choice affects the overall aesthetic. We'll use **16x16** tiles for an authentic retro feel. You can use 32x32 if you prefer a more detailed look.
+> **Note:** Most classic JRPGs use 16×16 pixel tiles, while some use 32×32 for extra detail. We'll use **16×16** tiles for an authentic retro feel and clean scaling inside our 640×360 viewport.
 
 ## Creating the TileSet
 
@@ -123,9 +117,7 @@ The TileSet panel appears at the bottom of the editor.
 
 You should see your tile sheet with a grid overlay. Each grid cell is one tile, and Godot has created a tile entry for each one.
 
-> **Note:** If Godot doesn't prompt you automatically, click the three-dot menu (⋮) in the TileSet panel and choose **Create Tiles in Non-Transparent Texture Regions**. If that option isn't available, make sure your Tile Size matches your tile sheet's grid.
-
-> **Warning:** If the grid doesn't align with your tiles, double-check that the **Tile Size** in the TileSet matches your tile sheet's grid size. Misaligned grids are the #1 tileset setup problem.
+> **Note:** If Godot doesn't prompt you automatically, click the three-dot menu (⋮) in the TileSet panel and choose **Create Tiles in Non-Transparent Texture Regions**. If that option is unavailable or the grid lines cut across your art, double-check that the **Tile Size** in the TileSet matches your tile sheet's grid (`16×16`). Misaligned grids are the #1 tileset setup mistake.
 
 ### Step 5: Save the TileSet as an External Resource
 
@@ -138,6 +130,8 @@ Right now, the TileSet is embedded inside the `Ground` node. We want to share it
 3. Save it to `res://tilesets/town_tileset.tres`.
 
 Now we can assign this same TileSet to other TileMapLayer nodes.
+
+> **Spiral:** You've just seen Godot's **Resource** sharing model in action. `TileSet` is a `Resource` (not a `Node`), so saving it as `town_tileset.tres` lets four separate `TileMapLayer` nodes point to one shared object in memory and on disk. We'll build our own custom Resource classes for items, characters, and NPCs in Module 9.
 
 ## Setting Up Multiple Layers
 
@@ -204,16 +198,16 @@ The TileMap editor toolbar offers several painting tools. All of them work in th
 |------|-------------|----------|
 | Paint | Place one tile at a time (click or drag) | Default mode |
 | Line | Draw a straight line of tiles between two points | Hold **Shift** while in Paint mode |
-| Rectangle | Fill a rectangular area with one drag | Hold **Ctrl+Shift** while in Paint mode |
+| Rectangle | Fill a rectangular area with one drag | Hold **Ctrl+Shift** (**Cmd+Shift** on macOS) while in Paint mode |
 | Bucket Fill | Fill a contiguous region with the selected tile | Separate tool button |
 | Eraser | Remove tiles | **Right-click** in any mode |
-| Picker | Grab a tile from the viewport to use as your brush | Hold **Ctrl** and click in Paint mode |
+| Picker | Grab a tile from the viewport to use as your brush | Hold **Ctrl** (**Cmd** on macOS) and click in Paint mode |
 
 The Line and Rectangle modes are temporary holds, not separate tool buttons. You stay in Paint mode and hold the modifier keys when you need them. This is faster than switching tools constantly.
 
-**Selecting multiple tiles:** In the TileSet palette at the bottom, click and drag to select a rectangular group of tiles. When you paint with a multi-tile selection, the entire group is placed as one unit. This is how you place multi-tile objects like buildings, large trees, or decorative structures that span several cells.
+**Selecting multiple tiles:** In the TileSet palette at the bottom, click and drag to select a rectangular group of tiles. When you paint with a multi-tile selection, the entire group stamps down as one unit. This is how you place multi-tile objects like buildings, large trees, or decorative structures that span several cells.
 
-**Randomization:** If you select multiple individual tiles (Shift+click in the palette), the Paint tool randomly picks one of them for each cell you paint. This is useful for ground variation — select three or four grass variants, then paint freely and the ground gets natural-looking variety without you placing each variant by hand.
+**Randomization:** If you want organic variation across grass or dirt, toggle the **Random** button (the dice icon) ON in the TileMap toolbar, then select multiple tiles in the palette (**Shift+click** to add individual tiles to your selection, or **Ctrl+click** / **Cmd+click** to remove one). With Random enabled, Godot picks one of your selected tiles at random for each cell you paint. (Without the dice button toggled on, a multi-tile selection paints as a fixed stamp instead.)
 
 **Scattering:** Set the Scattering value above 0 in the TileMap toolbar to randomly skip cells while painting. Treat this as a rough-in tool only. For Crystal Saga, final decoration should be hand-edited: a few flowers by a path, cracks near old stone, grass tufts where they make visual sense. Do not leave broad percentage-painted decoration in the finished map.
 
@@ -221,15 +215,15 @@ The Line and Rectangle modes are temporary holds, not separate tool buttons. You
 
 ### Building Willowbrook
 
-This is the creative part. You're designing a town by painting tiles directly in the Godot editor — there's no "right answer" and no grid template to follow. Think about what a small starting village looks like in the JRPGs you've played: a few buildings connected by paths, some trees and natural features, and a clear exit leading to the next area.
+This is the creative part. You're designing a town by painting tiles directly in the Godot editor; there's no single "right answer" and no rigid layout you must copy cell-for-cell. Think about what a small starting village looks like in the JRPGs you've played: a few buildings connected by paths, some trees and natural features, and a clear exit leading to the next area.
 
 **Design goals for Willowbrook:**
 
 - **Paths** that connect buildings and lead to an exit on the south edge (the player will walk to the forest in Module 7)
 - **Two or three buildings** (a shop, an inn, and an elder's house are enough for now)
-- **Some water** on one side — a pond or a stream running along an edge
+- **Some water** on one side, such as a pond or a stream running along an edge
 - **Trees** around the perimeter to create natural boundaries and make the town feel nestled in the surrounding wilderness
-- **Open space** — don't fill every cell. Leave room for the player to walk around, and leave some grass visible. Real towns have empty space.
+- **Open space**: don't fill every cell. Leave room for the player to walk around, and leave some grass visible. Real towns have empty space.
 
 **If you've never designed a tilemap before,** here's a starter layout to work from. You can modify it freely; the goal is to give you a concrete starting point rather than a blank canvas:
 
@@ -254,9 +248,9 @@ Place buildings as 2x2 or 3x2 clusters of wall/roof tiles. The path runs north-s
 
 **Paint it layer by layer:**
 
-1. **Ground layer first.** Select the `Ground` layer in the scene tree. Pick a grass tile from the palette. Use **Bucket Fill** to cover a generous area (around 30x20 tiles or larger — you can always shrink it later). Now switch to the **Paint** tool, select a path or dirt tile, and paint the paths by hand. Drag them in natural shapes: a main road through town, a few branches to the buildings. Add water tiles along one edge. Press **F6** to run the scene and walk around. Adjust until it feels like a good size — not so small that it's cramped, not so large that it's empty.
+1. **Ground layer first.** Select the `Ground` layer in the scene tree. Pick a grass tile from the palette. Use **Bucket Fill** to cover a generous area (around 30×20 tiles or larger; you can always shrink it later). Now switch to the **Paint** tool, select a path or dirt tile, and paint the paths by hand. Drag them in natural shapes: a main road through town, a few branches to the buildings. Add water tiles along one edge. Press **F6** to run the scene and walk around. Adjust until it feels like a good size: not so small that it's cramped, not so large that it's empty.
 
-2. **Objects layer.** Select the `Objects` layer. Paint buildings as rectangular clusters of wall and roof tiles. Place trees around the edges and between buildings. Add fences, signs, or rocks where they make sense. Use **Ctrl+click** (Picker) to grab tiles from the viewport when you want to reuse something you already placed. If your tile sheet has multi-tile objects (like a 2x2 tree), select all the tiles as a group in the palette and place them together.
+2. **Objects layer.** Select the `Objects` layer. Paint buildings as rectangular clusters of wall and roof tiles. Place trees around the edges and between buildings. Add fences, signs, or rocks where they make sense. Use **Ctrl+click** (**Cmd+click** on macOS) as the Picker to grab tiles from the viewport when you want to reuse something you already placed. If your tile sheet has multi-tile objects (like a 2×2 tree), select all the tiles as a group in the palette and place them together.
 
 3. **Detail layer.** Select the `Detail` layer. This is for the finishing touches: flowers along paths, cracks in stone, grass variations over the base ground, path border tiles that soften the edge between dirt and grass. **Keep it sparse and intentional.** Place a few details where the player's eye should go. If you use Scattering to sketch ideas, immediately hand-edit the result so the final map does not look sprayed on.
 
@@ -264,7 +258,7 @@ Place buildings as 2x2 or 3x2 clusters of wall/roof tiles. The path runs north-s
 
 After each layer, press **F6** to run and walk around. Does it look right? Is there enough room to move? Are the buildings visible? Adjust as you go.
 
-> **Tip:** Middle-click and drag to pan the viewport. Scroll wheel to zoom. Right-click erases, and **Ctrl+click** picks a tile from the viewport. Get comfortable with these controls and painting goes fast.
+> **Note:** Middle-click and drag to pan the viewport, and use the scroll wheel to zoom. Right-click erases in any mode, and **Ctrl+click** (**Cmd+click** on macOS) picks a tile from the viewport. Get comfortable with those controls and painting goes fast.
 
 ## Adding Collision to Tiles
 
@@ -284,7 +278,7 @@ Right now, the player walks through everything. We need to mark certain tiles as
 3. Now click on each tile that should be solid: wall tiles, water tiles, tree trunks, and building exteriors. Each click fills the tile with a blue collision rectangle.
 4. If you need to remove collision from a tile, right-click it to clear it.
 
-> **Alternative method:** If you prefer more control, switch to the **Select** tab instead. Click on a tile, then in the properties panel on the right, expand **Physics → Physics Layer 0**. Click **Add Collision Polygon**, or right-click the collision area and choose **Reset to default tile shape** to fill the entire tile. The Paint method above is faster for marking many tiles at once.
+> **Note:** *Alternative method:* If you prefer more control, switch to the **Select** tab instead. Click on a tile, then in the properties panel on the right, expand **Physics → Physics Layer 0**. Click **Add Collision Polygon**, or right-click the collision area and choose **Reset to default tile shape** to fill the entire tile. The Paint method above is faster for marking many tiles at once.
 
 Repeat until every tile type that should block the player has collision: walls, water, tree trunks, building exteriors.
 
@@ -292,11 +286,13 @@ Repeat until every tile type that should block the player has collision: walls, 
 
 > **Warning:** All four TileMapLayers share the same TileSet, so a tile marked as solid will block the player on *any* layer it appears. If the player seems stuck in open areas, check whether a ground tile (like grass or dirt) was accidentally given collision. Only mark tiles that should actually block movement: walls, water, tree trunks, and building exteriors.
 
-### Step 3: Test It
+> **Spiral:** Remember collision layers and masks from Module 3? Each Physics Layer you add to a TileSet has its own **Collision Layer** and **Collision Mask** bitmasks in the Inspector (both defaulting to Layer 1 / Mask 1). Later, if you want a flying mount or boat that crosses water while still hitting walls, you can put water tiles on Physics Layer 1 (Collision Layer 2) and toggle the player's mask bits instead of rewriting your map. Each `TileMapLayer` also exposes a `collision_enabled` toggle if you ever need a decorative layer to ignore physics completely.
 
-First, resize the player's collision shape to fit the tile-based world. Open `player/player.tscn`, select the `CollisionShape2D` node, and in the Inspector set the shape's **Size** to `Vector2(14, 10)` and **Position** to `Vector2(0, 4)`. The 64x64 collision from Module 3 was sized for the Godot icon, and it's far too large for 16x16 tile corridors. The smaller shape represents the player's feet, so they can walk through tile-width paths.
+### Step 3: Test It (and Inspect Your Colliders Live)
 
-Instance the Player scene into `Willowbrook` (drag `player/player.tscn` from the FileSystem dock into the viewport). Run with **F6** (which runs the current scene directly, not F5, which runs the main scene). Try walking into walls and water. The player should collide and slide along surfaces.
+First, resize the player's collision shape to fit the tile-based world. Open `res://player/player.tscn`, select the `CollisionShape2D` node, and in the Inspector set the shape's **Size** to `Vector2(14, 10)` and the `CollisionShape2D` node's **Position** to `Vector2(0, 4)`. The 64×64 collision from Module 3 was sized for the Godot icon, and it's far too large for 16×16 tile corridors. The smaller shape represents the player's feet, so they can walk through tile-width paths.
+
+Instance the Player scene into `Willowbrook` (drag `res://player/player.tscn` from the FileSystem dock into the viewport). Before pressing **F6**, turn on **Debug → Visible Collision Shapes** in the top menu bar. Now press **F6** (which runs the current scene directly, not F5, which runs the main scene). You'll see translucent blue overlays on every solid tile and on the player's `(14, 10)` hitbox. Try walking into walls and water: the player collides and slides cleanly along surfaces. Toggle **Visible Collision Shapes** back off whenever you want a clean view.
 
 > **Note:** Your main scene is still `main.tscn` from Module 1. That's fine; we use F6 to test Willowbrook directly. In Module 7, we'll build a proper SceneManager and set up scene transitions.
 
@@ -331,9 +327,9 @@ In the Camera2D Inspector:
 - **Limit → Right:** your map's width in pixels (e.g., `640`)
 - **Limit → Bottom:** your map's height in pixels (e.g., `480`)
 
-To calculate your map's pixel dimensions: count the tiles you painted horizontally and vertically, then multiply by the tile size. For example, a 40×30 map with 16px tiles is 640×480 pixels. If you're unsure of your exact count, use a generous estimate like `800` × `600`. You can fine-tune later.
+To calculate your map's pixel dimensions: count the tiles you painted horizontally and vertically, then multiply by the tile size. For example, a 40×30 map with 16px tiles is 640×480 pixels. (Notice how our `640×360` viewport from Module 1 shows `40×22.5` tiles at once and scales cleanly by 2× to `1280×720` and 3× to `1920×1080`.)
 
-One thing to watch: these limits belong to this map, not the whole game. The 640×480 values only fit Willowbrook, so every new area you build will want its own numbers to match its own size. If you'd rather not fuss with this yet, leave every limit at `0` and the camera roams free; you can dial them in per area down the road. We'll come back to limits when we build the second area, Whisperwood, in Module 7.
+One important catch: those pixel limits belong to **Willowbrook**, not to every map in the game. `Camera2D`'s Inspector defaults are actually `-10000000` (Left/Top) and `10000000` (Right/Bottom) — essentially unlimited. (Do **not** set all four limits to `0`, or you will pin the camera to the `(0, 0)` origin!) You can set `640×480` right now to verify Willowbrook's edges stop scrolling, and in **Module 7** we'll revisit how to assign limits per area once Whisperwood Forest exists.
 
 > **See:** [Camera2D](https://docs.godotengine.org/en/stable/classes/class_camera2d.html), covering all Camera2D properties including limits, zoom, smoothing, and drag margins.
 
@@ -343,12 +339,12 @@ If your tiles look blurry, have gaps between them, or shimmer when the camera mo
 
 1. **Project Settings → Rendering → Textures → Canvas Textures → Default Texture Filter:** `Nearest` (set in Module 1)
 2. **Project Settings → Display → Window → Stretch → Mode:** `canvas_items`
-3. **Camera2D → Position Smoothing:** Keep the speed moderate (3-8). Very high values can cause sub-pixel jitter.
-4. **Import settings on tile sheet:** Select the PNG in FileSystem, go to the Import tab, ensure **Filter** is `Nearest` (or `Off`). Click **Reimport**.
+3. **Camera2D → Position Smoothing:** Keep the speed moderate (3–8). Very high values can cause sub-pixel jitter. Because `CharacterBody2D` moves on the fixed physics tick (`60 Hz`) while `Camera2D` smoothing interpolates on every render frame, moderate smoothing keeps motion fluid; if you ever see single-pixel shimmer on tiles during slow pans, also check **Project Settings → Rendering → 2D → Snap → Snap 2D Transforms to Pixel** (trading fractional sub-pixel smoothness for strict pixel-grid alignment).
+4. **Texture import & per-node filter:** Select your tile sheet PNG in the FileSystem dock and check the **Import** tab: ensure **Compress → Mode** is **Lossless** (not VRAM Compressed, which introduces block artifacts on pixel art). In Godot 4, texture filtering is **not** in the Import tab; it lives on **CanvasItem → Texture → Filter** in each node's Inspector (keep it at `Inherit` so it uses your `Nearest` project default).
 
 > **See:** [Viewport and canvas transforms](https://docs.godotengine.org/en/stable/tutorials/2d/2d_transforms.html), explaining how coordinates, viewports, and rendering relate in 2D.
 
-> **Warning:** Blurry tiles and "pixel swimming" (tiles that seem to jitter by one pixel as the camera scrolls) are the most common visual issues in pixel art games. The fix is almost always in the texture filter and viewport stretch settings.
+> **Warning:** Blurry tiles and "pixel swimming" (tiles that seem to jitter by one pixel as the camera scrolls) are the most common visual issues in pixel art games. The fix is almost always in the `Nearest` texture filter, `Lossless` PNG compression, and viewport stretch settings.
 
 ## Organizing the Scene
 
@@ -376,29 +372,27 @@ When you're ready, you can:
 
 Swapping the art is just changing the tile sheet image and reassigning it in the TileSet. The map layout, collision, and layer structure stay the same.
 
+Before moving on, let's pin down the architectural boundary we just established for Willowbrook so later modules can depend on it cleanly.
+
 ## Engineering Contract
 
-- **Global state:** None; the map is scene-local content.
-- **Public surface:** Named TileMapLayer nodes (`Ground`, `Detail`, `Objects`, `AbovePlayer`) that later modules can rely on.
-- **Invariant:** Collision belongs on blocking tiles, visual decoration stays sparse and intentional, and player walkable space stays readable.
-- **Failure behavior:** Bad tile coordinates or missing collision are corrected in the TileSet/scene before scripting depends on them.
-- **Copy semantics:** TileSet and atlas resources are shared project assets; scene edits reference them rather than cloning them.
+- **Ownership & state:** Willowbrook holds no global state; its tile data and collision live locally inside `willowbrook.tscn` and its shared `town_tileset.tres` resource.
+- **Public scene surface:** Later modules expect the four named `TileMapLayer` nodes (`Ground`, `Detail`, `Objects`, `AbovePlayer`).
+- **Invariants & failure handling:** Solid collision stays restricted to blocking tiles (walls, water, trunks) in `town_tileset.tres`, and misaligned grid coordinates or stray ground collision are caught with **Debug → Visible Collision Shapes** before scripting starts.
+- **Copy semantics:** `town_tileset.tres` is a single shared project asset; every `TileMapLayer` points to that resource rather than cloning it.
 
 ## Engine Gotcha
 
-TileMapLayer is the Godot 4 workflow this series uses. Treat terrain painting and collision as editor-authored data: if a terrain set or collision layer is not configured in the TileSet, script calls cannot infer it for you.
-
-TileMapLayer also serializes cell coordinates as 16-bit signed integers, so keep authored maps within -32768 to 32767 cells on each axis. Crystal Saga's areas are tiny compared with that limit, but it matters if you later build giant streamed worlds.
+When tiles appear blurred or show faint seams as the camera scrolls, don't hunt for a filter dropdown inside the PNG **Import** tab (that setting was removed in Godot 4). Check **Project Settings → Rendering → Textures → Canvas Textures → Default Texture Filter** (`Nearest`), ensure the PNG's **Import → Compress → Mode** is **Lossless**, and verify `TileMapLayer` nodes keep **CanvasItem → Texture → Filter** on `Inherit` (or `Nearest`). Also note that `TileMapLayer` serializes cell coordinates as 16-bit signed integers (`-32768` to `32767` per axis): Crystal Saga's maps are tiny by comparison, though open-world chunking matters if you ever stream giant maps.
 
 ## What We've Learned
 
-- **TileMapLayer** nodes render grids of tiles from a **TileSet** resource.
-- **TileSets** are created from tile sheet images (atlases). Set the tile size before creating the atlas.
-- **Multiple layers** (Ground, Detail, Objects, AbovePlayer) create depth and visual richness.
-- **Physics layers** on the TileSet make tiles solid. Set collision on the tile definition, not on each placed tile.
-- **Camera2D** follows the player. Use position smoothing and limits for a polished feel.
-- **Pixel-perfect settings:** `Nearest` texture filter, `canvas_items` stretch mode, and consistent tile sizes prevent blurriness and jitter.
-- `TileMapLayer` replaces the deprecated `TileMap` node, using one node per layer.
+- **TileMapLayer** nodes render grids of tiles from a shared **TileSet** resource (replacing the deprecated `TileMap` node, one node per layer).
+- **TileSets** slice a tile sheet atlas; always set **Tile Size** before creating the atlas source.
+- **Four layers** (`Ground`, `Detail`, `Objects`, `AbovePlayer`) separate base terrain, sparse accents, Y-sortable props, and overhead canopies.
+- **Physics layers** on the TileSet define tile collision once per tile definition (with their own `collision_layer` / `collision_mask` bitmasks), and **Debug → Visible Collision Shapes** lets you inspect them live.
+- **Camera2D** follows the player with render-frame smoothing and map-specific pixel limits (`±10000000` when unlimited, never `0`).
+- **Pixel-perfect settings:** `Nearest` default texture filter, `Lossless` PNG import compression, `canvas_items` stretch mode, and moderate smoothing prevent blurriness and jitter.
 
 ## What You Should See
 

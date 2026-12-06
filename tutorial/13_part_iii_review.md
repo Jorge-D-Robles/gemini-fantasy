@@ -12,35 +12,27 @@ The result is a working game architecture. Resources for data, signals for commu
 
 ### Module 9: Resources, the Data Layer
 
-- Learned that **Resources** are Godot's universal data container: type-safe, editor-friendly objects that can be saved as `.tres` files and shared across the project.
-- Defined three custom Resource classes (`ItemData`, `CharacterData`, `NPCData`) using `class_name`, `@export`, `@export_group()`, `@export_multiline`, and enum-typed exports.
-- Created `.tres` data files in the Inspector for potions, equipment, and the hero's stats, filling in typed fields through dropdown menus and text editors instead of writing raw data.
-- Established the **three-file pattern**: a Resource class (`.gd`) defines the structure, a `.tres` file holds specific values, and a consumer script uses the data at runtime.
-- Learned when to use `preload()` (compile-time, constant paths, no null check needed) versus `load()` (runtime, dynamic paths, always null-check the result).
+- **Typed data schemas:** Built `ItemData`, `CharacterData`, and `NPCData` extending `Resource` (`RefCounted`) with `class_name`, `@export` properties, `@export_group()`, `@export_multiline`, and enums, turning Inspector `.tres` files into validated game configs.
+- **Three-file separation:** Decoupled schema (`.gd`), content (`.tres`), and runtime consumers (`InventoryManager`, `BattlerData`, `PartyManager`), establishing canonical IDs across the series.
+- **Caching & safe loading:** Mastered `ResourceLoader`'s path-keyed cache (shallow `duplicate()` vs `duplicate(true)`), compile-time `preload()`, and runtime `load(...) as Type` with null checks.
 
 ### Module 10: NPCs and Interaction
 
-- Built a reusable NPC scene (`CharacterBody2D` + `AnimatedSprite2D` + `Area2D` + `Label`) driven by an `@export var npc_data: NPCData`. Swapping the resource changes the NPC's identity without changing the script.
-- Implemented the **Area2D interaction pattern**: the NPC's `InteractionZone` detects the player via `body_entered`/`body_exited` signals, toggles an interaction prompt, and listens for the `interact` input action.
-- Used `_unhandled_input()` instead of `_input()` or `_process()` polling, so the NPC only responds to input that UI elements have not already consumed, and called `set_input_as_handled()` to prevent other nodes from double-processing the same press.
-- Connected NPC signals to scene scripts (`willowbrook.gd`) to demonstrate **separation of concerns**: the NPC detects interaction and emits a signal; the scene script decides what to do with it.
-- Defined a custom `interact` input action in Project Settings so the same code works for keyboard and gamepad.
+- **Data-driven NPCs:** Created one reusable `npc.tscn` (`CharacterBody2D` + `AnimatedSprite2D` + `Area2D` + `Label`) in the `"npcs"` group, driven by `@export var npc_data: NPCData` and guarded against missing data.
+- **5-stage reverse-tree input pipeline:** Used `_unhandled_input()` (after `_input`, `_gui_input`, `_shortcut_input`, `_unhandled_key_input`) plus `set_input_as_handled()` so UI always wins over world triggers.
+- **Triggers vs actions:** Kept `NPC` responsible only for proximity and facing (`interacted` signal), while scene scripts (`willowbrook.gd`) own the response.
 
 ### Module 11: The Dialogue System
 
-- Created the `DialogueLine` Resource (speaker name, text, optional portrait, optional choices) and upgraded `NPCData` from `Array[String]` to `Array[DialogueLine]` for structured dialogue data.
-- Built a dialogue box UI scene using **Control nodes** (`CanvasLayer` > `PanelContainer` > `MarginContainer` > `VBoxContainer` > `Label` + `RichTextLabel`) with anchors and containers for responsive layout.
-- Implemented the **typewriter effect** by tweening `RichTextLabel.visible_ratio` from `0.0` to `1.0`, with proper tween lifecycle management (kill before creating a new one).
-- Added the **two-press interaction** pattern (first press skips typing, second press advances or closes), the standard JRPG dialogue control.
-- Extended dialogue with **branching choices**: dynamically creating `Button` nodes in a `ChoiceContainer`, using `grab_focus()` for keyboard navigation, and emitting `choice_made` signals.
+- **Structured conversations:** Upgraded `NPCData` from raw strings to `Array[DialogueLine]` Resources with speaker names, portraits, and branching `choices`.
+- **Responsive Control layout:** Built `DialogueBox` on a `CanvasLayer` (`layer = 10`) using normalized anchors, zeroed offsets, container layout, and `RichTextLabel` BBCode formatting.
+- **Typewriter & choice UX:** Tweened `visible_ratio` with clean tween cancellation, implemented two-press skip/advance, and spawned focusable choice `Button`s that support both `ui_accept` and custom `interact` keys (`Z`).
 
 ### Module 12: The Inventory System
 
-- Created the **InventoryManager autoload** to persist items across scene changes, tracking items as `{item: ItemData, count: int}` dictionaries matched by `item.id`.
-- Built a signal-driven architecture: InventoryManager emits `item_added`, `item_removed`, `inventory_changed`, and `gold_changed`. The UI listens and refreshes, and the manager never touches UI directly.
-- Constructed the inventory UI with dynamically instanced `ItemSlot` scenes in a `GridContainer`, each slot emitting `slot_selected` and `slot_activated` signals for description display and item use.
-- Learned how **pausing** works: `get_tree().paused = true` freezes the game world, while `process_mode = PROCESS_MODE_ALWAYS` on the inventory's CanvasLayer lets the menu continue to function.
-- Used `_gui_input()` and `accept_event()` for Control-node input handling, and `focus_mode = FOCUS_ALL` with `grab_focus()` for keyboard/gamepad-navigable item slots.
+- **Centralized state store:** Built `InventoryManager` as an autoload tracking `{item: ItemData, count: int}` stacks by `id` and emitting signals without touching UI.
+- **Navigable UI grid:** Split `InventoryScreen` (`CanvasLayer`, `layer = 20`) from reusable `ItemSlot` cells, drawing focus highlights via `NOTIFICATION_FOCUS_ENTER`/`EXIT` and guarding async `_refresh()` calls.
+- **Pause isolation:** Learned how `get_tree().paused = true` freezes the world while `process_mode = PROCESS_MODE_ALWAYS` keeps menus interactive.
 
 ## Key Concepts
 
@@ -109,7 +101,7 @@ graph TD
 | `visible_ratio` | A float (0.0 to 1.0) controlling how much of a RichTextLabel's text is shown | Powers the typewriter effect via tweening | Module 11 |
 | Tween lifecycle | Creating, chaining, killing, and checking validity of Tweens | Prevents overlapping animations when the player advances dialogue quickly | Module 11 |
 | `grab_focus()` | Programmatically gives keyboard/gamepad focus to a Control node | Makes UI navigable without a mouse, which is critical for JRPGs | Module 11 |
-| Autoload | A node auto-instanced at startup, accessible globally by name | Persists data (inventory, gold) across scene changes | Module 12 |
+| Autoload | A node auto-instanced at startup, accessible globally by name | Persists data (inventory, gold) across scene changes | Module 7 (revisited in Module 12) |
 | `process_mode` | Controls whether a node runs during pause | Lets the inventory UI function while the game world is frozen | Module 12 |
 | `_gui_input()` | Input callback specific to Control nodes | Handles button presses, focus changes, and mouse events on UI elements | Module 12 |
 | Signal-driven UI updates | Manager emits signals; UI listens and refreshes itself | Keeps the data layer and presentation layer fully decoupled | Module 12 |
@@ -118,45 +110,22 @@ graph TD
 
 ### Custom Resource Classes
 
-Define a class:
+Define a typed Resource class (`res://resources/item_data.gd` includes `EquipSlot`, Equipment Stats, and Economy groups too):
 
 ```gdscript
-# res://resources/item_data.gd
 extends Resource
 class_name ItemData
-## Data definition for an inventory item.
 
 enum ItemType { CONSUMABLE, EQUIPMENT, KEY_ITEM }
 
 @export var id: String = ""
 @export var display_name: String = ""
 @export_multiline var description: String = ""
-@export var icon: Texture2D
 @export var item_type: ItemType = ItemType.CONSUMABLE
-
-@export_group("Consumable Effects")
 @export var hp_restore: int = 0
-@export var mp_restore: int = 0
 ```
 
-Create an instance in code (for testing):
-
-```gdscript
-var potion := ItemData.new()
-potion.id = "potion"
-potion.display_name = "Potion"
-potion.hp_restore = 50
-```
-
-Create an instance in the editor: right-click a folder in the FileSystem dock, select **New Resource**, search for `ItemData`, click **Create**, name the file, and fill in the exported fields in the Inspector.
-
-Load a `.tres` file at compile time:
-
-```gdscript
-const POTION := preload("res://data/items/potion.tres")
-```
-
-Load a `.tres` file at runtime (dynamic path):
+Load statically with `const POTION := preload("res://data/items/potion.tres")`, or dynamically with a null check:
 
 ```gdscript
 var item: ItemData = load("res://data/items/" + item_id + ".tres") as ItemData
@@ -165,65 +134,15 @@ if item == null:
     return
 ```
 
-Duplicate to avoid shared-reference mutations:
-
-```gdscript
-var my_copy: ItemData = shared_item.duplicate()
-my_copy.hp_restore = 99  # Only affects the copy
-```
-
-### The Resource Pattern (Data vs Logic)
-
-The point: separate **what the data is** from **what the code does with it**.
-
-```
-resources/item_data.gd        : defines the shape (fields, types, enums)
-data/items/potion.tres        : holds specific values (Potion, 50 HP, 25 gold)
-autoloads/inventory_manager.gd: manages a collection of items at runtime
-```
-
-This separation means:
-- **Game designers** (or future you) can tweak values in the Inspector without touching code.
-- **Consumer scripts** work with any `ItemData`; they do not care whether it is a potion or a sword.
-- **Resource classes** change rarely; data instances change often. Changes to data never break code.
-
-The same pattern applies everywhere: `CharacterData` for stats, `NPCData` for NPC configuration, `DialogueLine` for dialogue content.
+Create `.tres` instances in the editor via right-click folder → **New Resource** → pick `class_name` → **Create**, and call `shared_item.duplicate()` (or `duplicate(true)` for nested collections) before mutating a Resource at runtime.
 
 ### Area2D Interaction Pattern
 
-The NPC's `InteractionZone` (an `Area2D` with a `CollisionShape2D` larger than the NPC's body) detects proximity:
-
-```gdscript
-# In the NPC script
-@onready var _interaction_zone: Area2D = $InteractionZone
-@onready var _interaction_prompt: Label = $InteractionPrompt
-
-var _player_in_range: bool = false
-
-
-func _ready() -> void:
-    _interaction_zone.body_entered.connect(_on_player_entered)
-    _interaction_zone.body_exited.connect(_on_player_exited)
-    _interaction_prompt.visible = false
-
-
-func _on_player_entered(body: Node2D) -> void:
-    if body.is_in_group("player"):
-        _player_in_range = true
-        _interaction_prompt.visible = true
-
-
-func _on_player_exited(body: Node2D) -> void:
-    if body.is_in_group("player"):
-        _player_in_range = false
-        _interaction_prompt.visible = false
-```
-
-Then handle input only when in range:
+Each `NPC` (`CharacterBody2D` in group `"npcs"`) uses an `Area2D` (`InteractionZone`) to toggle `_player_in_range` and `"!"`, then fires `interacted(self)` from `_unhandled_input()` while ignoring missing `npc_data`:
 
 ```gdscript
 func _unhandled_input(event: InputEvent) -> void:
-    if not _player_in_range:
+    if not npc_data or not _player_in_range:
         return
 
     if event.is_action_pressed("interact"):
@@ -232,65 +151,19 @@ func _unhandled_input(event: InputEvent) -> void:
         interacted.emit(self)
 ```
 
-The key points: use `_unhandled_input()` (not `_input()` or `_process()` polling), check the `_player_in_range` flag, call `set_input_as_handled()` to prevent other nodes from also reacting, and emit a signal instead of performing the action directly.
-
-### NPC Architecture
-
-The NPC scene tree:
-
-```
-NPC (CharacterBody2D)
-├── Sprite (AnimatedSprite2D)
-├── CollisionShape2D           : small, feet-only (makes the NPC solid)
-├── InteractionZone (Area2D)
-│   └── InteractionShape       : large circle (~24px radius, detection range)
-└── InteractionPrompt (Label)  : "!" text, hidden by default
-```
-
-The NPC is driven by data, not hardcoded values:
-
-```gdscript
-@export var npc_data: NPCData
-
-func _apply_npc_data() -> void:
-    if npc_data.sprite_frames:
-        _sprite.sprite_frames = npc_data.sprite_frames
-
-    var dir_name := _direction_to_string(npc_data.facing_direction)
-    var idle_anim := "idle_" + dir_name
-    if _sprite.sprite_frames and _sprite.sprite_frames.has_animation(idle_anim):
-        _sprite.play(idle_anim)
-```
-
-Different `NPCData` `.tres` files produce different NPCs from the same scene. The scene script (`willowbrook.gd`) wires the NPC's `interacted` signal to game systems like dialogue.
+Godot processes input in 5 stages (`_input` → `_gui_input` → `_shortcut_input` → `_unhandled_key_input` → `_unhandled_input`), walking the scene tree bottom-to-top—which is why `DialogueBox` sits below `YSortGroup` in `willowbrook.tscn`.
 
 ### The Dialogue System
 
-**Data format:** a `DialogueLine` Resource per line of conversation:
+**Data format:** `DialogueLine` (`speaker_name`, `text`, `portrait`, `choices: Array[String]`).
 
-```gdscript
-extends Resource
-class_name DialogueLine
-
-@export var speaker_name: String = ""
-@export_multiline var text: String = ""
-@export var portrait: Texture2D
-@export var choices: Array[String] = []
-```
-
-**Starting dialogue:** pass an array of `DialogueLine` resources:
-
-```gdscript
-_dialogue_box.start_dialogue(npc.npc_data.dialogue)
-```
-
-**Typewriter effect:** tween `visible_ratio` on a `RichTextLabel`:
+**Typewriter effect:** tween `visible_ratio` on `RichTextLabel` with a `0.05`s minimum floor:
 
 ```gdscript
 func _start_typing() -> void:
     _is_typing = true
     var char_count: int = _text_label.get_total_character_count()
-    var duration: float = char_count / characters_per_second
+    var duration: float = max(char_count / characters_per_second, 0.05)
 
     if _current_tween and _current_tween.is_valid():
         _current_tween.kill()
@@ -300,25 +173,27 @@ func _start_typing() -> void:
     _current_tween.finished.connect(_on_typing_finished)
 ```
 
-**Two-press input:** skip typing on first press, advance on second:
+**Two-press & choice input:** forward custom `interact` (`Z`) to the focused choice `Button`, let `ui_accept` go to the `Button`, and otherwise skip typing or advance:
 
 ```gdscript
 func _unhandled_input(event: InputEvent) -> void:
     if not _panel.visible:
         return
     if _choice_container.visible:
-        if event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
+        if event.is_action_pressed("interact") and not event.is_action_pressed("ui_accept"):
+            var focused := get_viewport().gui_get_focus_owner()
+            if focused is Button and _choice_container.is_ancestor_of(focused):
+                focused.pressed.emit()
+            get_viewport().set_input_as_handled()
+        elif event.is_action_pressed("ui_accept"):
             get_viewport().set_input_as_handled()
         return
     if event.is_action_pressed("interact") or event.is_action_pressed("ui_accept"):
         get_viewport().set_input_as_handled()
-        if _is_typing:
-            _skip_typing()
-        else:
-            _advance()
+        _skip_typing() if _is_typing else _advance()
 ```
 
-**Branching choices:** dynamically create buttons when a `DialogueLine` has choices:
+**Branching choices:** spawn buttons in `ChoiceContainer`, guard `_panel.visible` after `await` before calling `grab_focus()`, and advance/close the line *before* emitting `choice_made(chosen_index)`:
 
 ```gdscript
 func _show_choices(choices: Array[String]) -> void:
@@ -330,21 +205,11 @@ func _show_choices(choices: Array[String]) -> void:
         _choice_container.add_child(button)
 
     await get_tree().process_frame
-    if _choice_container.get_child_count() > 0:
+    if _panel.visible and _choice_container.get_child_count() > 0:
         _choice_container.get_child(0).grab_focus()
 ```
 
-**Signal flow** for a complete dialogue interaction:
-
-```
-Player presses interact near NPC
-  -> NPC emits interacted(self)
-  -> Scene script calls player.start_interaction() and dialogue_box.start_dialogue()
-  -> DialogueBox emits dialogue_started
-  -> [Player advances through lines]
-  -> DialogueBox emits dialogue_finished
-  -> Scene script calls player.end_interaction()
-```
+**Signal flow:** `NPC.interacted` → scene script calls `player.start_interaction()` + `_dialogue_box.start_dialogue()` → `dialogue_finished` → `player.end_interaction()`.
 
 ### RichTextLabel and BBCode
 
@@ -428,37 +293,42 @@ PanelContainer (background)
         └── DescriptionLabel (RichTextLabel)
 ```
 
-**Dynamic slot creation:** clear old slots, create new ones from data:
+**Dynamic slot creation & async guard:** clear description text, increment a refresh token before `await process_frame`, and bail if another refresh or `close()` occurred mid-frame:
 
 ```gdscript
-const ItemSlotScene := preload("res://ui/inventory/item_slot.tscn")
-
 func _refresh() -> void:
+    _refresh_token += 1
+    var token := _refresh_token
+    _description_label.text = ""
+
     for child in _item_grid.get_children():
         child.queue_free()
 
     await get_tree().process_frame
+    if token != _refresh_token or not _is_open:
+        return
 
-    # Create a slot for each inventory entry
-    var items := InventoryManager.get_all_items()
-    for entry in items:
+    for entry in InventoryManager.get_all_items():
         var slot: PanelContainer = ItemSlotScene.instantiate()
         _item_grid.add_child(slot)
         slot.setup(entry.item, entry.count)
         slot.slot_selected.connect(_on_slot_selected)
         slot.slot_activated.connect(_on_slot_activated)
 
-    # Focus the first slot for keyboard navigation
     if _item_grid.get_child_count() > 0:
         _item_grid.get_child(0).call_deferred("grab_focus")
 ```
 
-Why `queue_free()` plus `await process_frame`: deferred deletion is the safer UI default because it lets Godot finish the current frame before removing nodes. Waiting one frame before adding replacements keeps the refreshed grid clean without relying on immediate deletion.
-
-**Pausing the game while the menu is open:**
+**Public menu lifecycle & pausing:** both `open()` and `open_from_pause()` (used by Module 25's `PauseMenu`) share `_show()`:
 
 ```gdscript
 func open() -> void:
+    _show()
+
+func open_from_pause() -> void:
+    _show()
+
+func _show() -> void:
     _is_open = true
     _panel.visible = true
     get_tree().paused = true   # Freeze the game world
@@ -470,90 +340,40 @@ func close() -> void:
     get_tree().paused = false  # Resume the game world
 ```
 
-Set `process_mode = PROCESS_MODE_ALWAYS` on the InventoryScreen's root `CanvasLayer` node in the Inspector. Without this, the menu itself will freeze along with everything else.
+Set `process_mode = PROCESS_MODE_ALWAYS` on the `InventoryScreen` root `CanvasLayer` so the menu keeps running while paused.
 
 ### Signal Patterns Recap
 
-Part III introduced several signal patterns. Here is every signal connection used across Modules 9-12:
+Part III follows one rule: the node or manager that **knows something happened** emits a signal; the scene or UI that **needs to respond** connects to it:
 
-**NPC interaction (Module 10):**
-
-```gdscript
-# NPC detects player proximity
-_interaction_zone.body_entered.connect(_on_player_entered)
-_interaction_zone.body_exited.connect(_on_player_exited)
-
-# NPC emits when player presses interact
-signal interacted(npc: NPC)
-
-# Scene script connects all NPCs in a group
-for npc in get_tree().get_nodes_in_group("npcs"):
-    npc.interacted.connect(_on_npc_interacted)
-```
-
-**Dialogue events (Module 11):**
-
-```gdscript
-# Dialogue box lifecycle signals
-signal dialogue_started
-signal dialogue_finished
-signal line_advanced
-signal choice_made(choice_index: int)
-
-# Scene script connects to dialogue_finished for cleanup
-_dialogue_box.dialogue_finished.connect(_on_dialogue_finished)
-```
-
-**Inventory changes (Module 12):**
-
-```gdscript
-# InventoryManager emits on every change
-signal item_added(item: ItemData, new_count: int)
-signal item_removed(item: ItemData, new_count: int)
-signal inventory_changed
-signal gold_changed(new_amount: int)
-
-# UI subscribes in _ready()
-InventoryManager.inventory_changed.connect(_refresh)
-InventoryManager.gold_changed.connect(_on_gold_changed)
-```
-
-**Item slot UI (Module 12):**
-
-```gdscript
-# Each slot emits when focused or activated
-signal slot_selected(item: ItemData)
-signal slot_activated(item: ItemData)
-
-# Inventory screen connects after instancing each slot
-slot.slot_selected.connect(_on_slot_selected)
-slot.slot_activated.connect(_on_slot_activated)
-```
-
-The consistent pattern: the object that **knows something happened** emits a signal. The object that **needs to respond** connects to that signal. Neither needs a reference to the other's internals.
+- **NPCs:** `_interaction_zone.body_entered/exited` → `NPC.interacted(self)` → `willowbrook.gd`
+- **Dialogue:** `DialogueBox` emits `dialogue_started`, `line_advanced`, `choice_made(index)`, `dialogue_finished`
+- **Inventory:** `InventoryManager` emits `item_added`, `item_removed`, `inventory_changed`, `gold_changed`; `ItemSlot` emits `slot_selected(item)` and `slot_activated(item)`
 
 ## Common Mistakes and Fixes
 
 | Mistake | Symptom | Fix |
 |---------|---------|-----|
-| Forgetting `class_name` on a Resource class | The type does not appear in "New Resource" dialog or `@export` type hints | Add `class_name YourType` on the second line of the `.gd` file, then re-save |
-| Using `load()` without a null check | Game crashes with a null-reference error when a path is wrong | Always check: `var res = load(path) as Type` then `if res == null: push_error(...)` |
-| Duplicate or empty `id` fields on `.tres` files | Items stack incorrectly in inventory; wrong item gets removed | Give every `.tres` file a unique `id` that matches the filename (e.g., `"potion"` for `potion.tres`) |
-| Not setting `process_mode` to `Always` on the inventory CanvasLayer | Game freezes permanently when the inventory opens (pause locks the menu too) | Select the InventoryScreen root node in the editor, set **Process > Mode** to **Always** |
-| Using `_input()` instead of `_unhandled_input()` for NPC interaction | Interact button fires even when a UI menu is open | Switch to `_unhandled_input()` and call `get_viewport().set_input_as_handled()` |
-| Not killing the previous tween before creating a new one | Text glitches when the player advances dialogue rapidly, causing overlapping animations | Check `if _current_tween and _current_tween.is_valid(): _current_tween.kill()` before `create_tween()` |
-| Rebuilding a UI list without waiting a frame after `queue_free()` | Old nodes may still exist until the end of the frame | Call `queue_free()` on old children, then `await get_tree().process_frame` before adding replacements |
-| Forgetting to add the player to the `"player"` group | NPC interaction zone never detects the player; `body_entered` fires but `is_in_group("player")` is false | Select the Player node, go to Node tab > Groups, add `player` |
+| Forgetting `class_name` on a Resource class | Type missing from "New Resource" dialog or `@export` hints | Add `class_name YourType` at the top of the `.gd` file and save |
+| Using `load()` without a null check | Null-reference crash when a path or type is wrong | Cast safely (`load(path) as Type`) and check `if res == null: push_error(...)` |
+| Duplicate or empty `id` fields on `.tres` files | Items stack together or the wrong item is removed | Give every `.tres` a unique `id` matching its filename (e.g., `"potion"`) |
+| Placing `DialogueBox` above `YSortGroup` | Closing dialogue immediately re-triggers the NPC underneath | Place `DialogueBox` *below* `YSortGroup` so reverse-tree `_unhandled_input()` hits UI first |
+| Leaving negative offsets after "Bottom Wide" | Dialogue panel extends higher than the bottom 25% | Set all 4 **Anchor Offsets** to `0` after changing `Anchor Points → Top` to `0.75` |
+| Not setting `process_mode` to `Always` on `InventoryScreen` | Game freezes permanently when opening inventory | Select `InventoryScreen` root and set **Process → Mode** to **Always** |
+| Relying on `PanelContainer` for an automatic focus ring | Arrow keys move focus and update description, but slots show no highlight | Handle `NOTIFICATION_FOCUS_ENTER`/`EXIT` in `item_slot.gd` with a border `StyleBoxFlat` |
+| Rebuilding a UI list after `queue_free()` without an async guard | Rapid signal emissions double-populate the grid | Track a `_refresh_token` across `await get_tree().process_frame` and check `_is_open` |
+| Forgetting the `"player"` or `"npcs"` group | NPCs never detect the player or never connect in `_ready()` | Add `Player` to `"player"` and `NPC` root in `npc.tscn` to `"npcs"` via the **Groups** dock |
 
 ## Official Godot Documentation
 
 ### Core Classes
 
-- [Resource](https://docs.godotengine.org/en/stable/classes/class_resource.html): base class for all resources; `duplicate()`, `resource_path`
+- [Resource](https://docs.godotengine.org/en/stable/classes/class_resource.html): base class for all resources (`RefCounted`, `duplicate()`, `resource_path`)
 - [Node](https://docs.godotengine.org/en/stable/classes/class_node.html): `_ready()`, `_process()`, `_unhandled_input()`, `process_mode`, `get_tree()`
 - [SceneTree](https://docs.godotengine.org/en/stable/classes/class_scenetree.html): `paused`, `get_nodes_in_group()`, `get_first_node_in_group()`, `create_timer()`
-- [Viewport](https://docs.godotengine.org/en/stable/classes/class_viewport.html): `set_input_as_handled()`
-- [InputEvent](https://docs.godotengine.org/en/stable/classes/class_inputevent.html): `is_action_pressed()`, `is_action_just_pressed()`
+- [Viewport](https://docs.godotengine.org/en/stable/classes/class_viewport.html): `set_input_as_handled()`, `gui_get_focus_owner()`
+- [InputEvent](https://docs.godotengine.org/en/stable/classes/class_inputevent.html): `is_action_pressed()`, `is_action_released()`, `is_action()`
+- [Input](https://docs.godotengine.org/en/stable/classes/class_input.html): polling singleton (`is_action_just_pressed()`, `is_action_pressed()`)
 
 ### Physics and Detection
 
@@ -571,9 +391,9 @@ The consistent pattern: the object that **knows something happened** emits a sig
 
 ### UI and Control Nodes
 
-- [Control](https://docs.godotengine.org/en/stable/classes/class_control.html): base UI node; `focus_mode`, `grab_focus()`, `_gui_input()`, anchors, margins
+- [Control](https://docs.godotengine.org/en/stable/classes/class_control.html): base UI node; `focus_mode`, `grab_focus()`, `_gui_input()`, anchors, offsets
 - [CanvasLayer](https://docs.godotengine.org/en/stable/classes/class_canvaslayer.html): renders children on a separate layer; `layer` property
-- [PanelContainer](https://docs.godotengine.org/en/stable/classes/class_panelcontainer.html): styled background panel
+- [PanelContainer](https://docs.godotengine.org/en/stable/classes/class_panelcontainer.html): styled background panel (`panel` theme StyleBox)
 - [MarginContainer](https://docs.godotengine.org/en/stable/classes/class_margincontainer.html): adds padding around its child
 - [VBoxContainer](https://docs.godotengine.org/en/stable/classes/class_vboxcontainer.html): stacks children vertically
 - [HBoxContainer](https://docs.godotengine.org/en/stable/classes/class_hboxcontainer.html): stacks children horizontally
@@ -593,14 +413,39 @@ The consistent pattern: the object that **knows something happened** emits a sig
 
 - [Resources (tutorial)](https://docs.godotengine.org/en/stable/tutorials/scripting/resources.html): creating and using Resources
 - [GDScript exports](https://docs.godotengine.org/en/stable/tutorials/scripting/gdscript/gdscript_exports.html): `@export`, `@export_group`, `@export_multiline`, enum exports
+- [Using InputEvent](https://docs.godotengine.org/en/stable/tutorials/inputs/inputevent.html): the 5-stage input propagation pipeline and reverse-tree traversal
 - [Input examples](https://docs.godotengine.org/en/stable/tutorials/inputs/input_examples.html): setting up custom input actions
-- [Size and anchors](https://docs.godotengine.org/en/stable/tutorials/ui/size_and_anchors.html): positioning Control nodes
+- [Size and anchors](https://docs.godotengine.org/en/stable/tutorials/ui/size_and_anchors.html): positioning Control nodes with anchors and offsets
 - [GUI containers](https://docs.godotengine.org/en/stable/tutorials/ui/gui_containers.html): automatic layout with VBox, HBox, Grid, Margin containers
 - [Control node gallery](https://docs.godotengine.org/en/stable/tutorials/ui/control_node_gallery.html): visual catalog of all Control nodes
 - [GUI navigation](https://docs.godotengine.org/en/stable/tutorials/ui/gui_navigation.html): keyboard/gamepad focus navigation
 - [BBCode in RichTextLabel](https://docs.godotengine.org/en/stable/tutorials/ui/bbcode_in_richtextlabel.html): text formatting with BBCode tags
 - [Pausing games](https://docs.godotengine.org/en/stable/tutorials/scripting/pausing_games.html): `SceneTree.paused` and `process_mode`
 
+## Check Your Understanding
+
+1. **Resource sharing:** You load `res://data/characters/aiden.tres` in two scripts and modify `current_hp` on one of them. Why does the other script see the mutated HP, and why wouldn't a shallow `duplicate()` protect nested arrays like `NPCData.dialogue`?
+   <details>
+   <summary>Answer</summary>
+   <code>ResourceLoader</code> caches loaded Resources by <code>resource_path</code>, so both callers receive the same <code>RefCounted</code> instance in memory. A shallow <code>duplicate()</code> copies scalar fields on the top-level Resource, while nested <code>Array</code>, <code>Dictionary</code>, or sub-resource properties still reference the originals unless you pass <code>duplicate(true)</code> (or reload with <code>CACHE_MODE_IGNORE</code>).
+   </details>
+
+2. **Input priority:** Why does pressing `interact` (`Z`) on the last line of dialogue close `DialogueBox` cleanly instead of immediately talking to the NPC again, even though `_player_in_range` is still `true`?
+   <details>
+   <summary>Answer</summary>
+   <code>_unhandled_input()</code> traverses the scene tree in reverse depth-first order. Because <code>DialogueBox</code> sits below <code>YSortGroup</code> in <code>willowbrook.tscn</code>, its <code>_unhandled_input()</code> runs first and calls <code>get_viewport().set_input_as_handled()</code> before the event can reach <code>NPC._unhandled_input()</code>.
+   </details>
+
+3. **Pause isolation:** `InventoryScreen` pauses the tree (`get_tree().paused = true`) and runs `await get_tree().process_frame` inside `_refresh()`. Why doesn't `InventoryScreen` freeze itself on that `await`?
+   <details>
+   <summary>Answer</summary>
+   <code>InventoryScreen</code> sets <code>process_mode = PROCESS_MODE_ALWAYS</code> on its root <code>CanvasLayer</code>, overriding the tree-wide pause for itself and all of its inherited children so UI input and frame updates continue normally.
+   </details>
+
+## Try Extending It
+
+`DialogueLine` (Module 11) already exports a `portrait: Texture2D` field that our `DialogueBox` doesn't render yet. Try adding a `TextureRect` (`PortraitRect`) inside an `HBoxContainer` alongside the `VBoxContainer` in `dialogue_box.tscn`, set its `custom_minimum_size` to `Vector2(48, 48)`, and toggle `_portrait_rect.visible = line.portrait != null` inside `_show_current_line()`.
+
 ## What's Next
 
-Part IV is combat. In Module 14 we build the battle scene, implement a node-based state machine for battle flow, and create the turn order system. Modules 15-18 add player actions, a dungeon, enemy AI, and a victory/leveling loop. Everything from Part III (Resources, signals, UI patterns) carries directly into it.
+Part III gave Crystal Saga a data backbone, talkable NPCs, branching dialogue, and a working inventory. Next up in **Part IV: Combat**, we put all of those pieces to work under pressure. In **Module 14: Battle Foundations**, you'll build the battle arena, upgrade from an enum state machine to a polymorphic node-based state machine, and turn `CharacterData` into live combatants on a speed-sorted turn queue.

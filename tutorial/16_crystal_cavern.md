@@ -59,11 +59,13 @@ CrystalCavern (Node2D)
 ├── YSortGroup (Node2D, y_sort_enabled)
 │   ├── Objects (TileMapLayer) : large crystal formations, stalagmites
 │   ├── Player (instance)
+│   ├── BossDoor (instance)
 │   └── ... (treasure chests, save crystal)
 ├── AbovePlayer (TileMapLayer) : cave ceiling overhangs, arches
 ├── Exits (Node2D)
 │   ├── ExitToWhisperwood (Area2D + exit_zone.gd)
-│   └── ... (spawn points)
+│   ├── from_whisperwood (Marker2D, group: spawn_points)
+│   └── default (Marker2D, group: spawn_points)
 ├── EncounterZones (Node2D)
 │   ├── MainCorridor (Area2D + CollisionShape2D)
 │   └── DeepCavern (Area2D + CollisionShape2D)
@@ -72,7 +74,7 @@ CrystalCavern (Node2D)
 └── InventoryScreen (instance)
 ```
 
-Instance the DialogueBox and InventoryScreen the same way as in Willowbrook: drag `dialogue_box.tscn` and `inventory_screen.tscn` from the FileSystem dock into the CrystalCavern root node. These are needed for treasure chest messages and the pause menu inventory.
+Instance `DialogueBox` and `InventoryScreen` the same way as in Willowbrook: drag `dialogue_box.tscn` and `inventory_screen.tscn` from the FileSystem dock onto the `CrystalCavern` root node. `DialogueBox` handles the pre-boss cutscene we'll add in Module 17, and `InventoryScreen` lets players open their bag inside the dungeon.
 
 ### Room-Based Layout
 
@@ -124,7 +126,9 @@ Each "room" is a region of the tilemap. Passages connect them. The fork creates 
 
 Treasure chests are the oldest reward mechanism in RPGs. In the original Dragon Quest, finding a chest in a dungeon was a moment of genuine excitement, because the player risked death to explore a dead end and the chest validated that risk. Chests serve two design purposes: they reward exploration (players who check every corner find better gear) and they pace the dungeon (a Potion in a mid-dungeon chest might be the difference between reaching the boss and having to retreat).
 
-A chest is an interactable that gives the player an item. It's a reusable scene.
+To make a chest feel physical and interactive, we combine two Godot physics nodes in one reusable scene: a `StaticBody2D` root (the solid collider that stops the player from walking through the chest) and a child `Area2D` sensor (`InteractionZone`, slightly larger than the chest so the player can trigger it while standing next to it).
+
+> **Spiral:** This is the exact same `StaticBody2D` + `Area2D` + `_unhandled_input()` composition you built for NPCs in Module 10, just with an item payout instead of dialogue.
 
 Create `res://entities/interactable/treasure_chest.tscn`:
 
@@ -164,7 +168,6 @@ func _ready() -> void:
     _zone.body_entered.connect(_on_body_entered)
     _zone.body_exited.connect(_on_body_exited)
     _prompt.visible = false
-    # add_to_group("interactables")  # Nothing reads this group yet; left for a future query helper
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -212,7 +215,7 @@ Set the `@export var item` in the Inspector by dragging the `.tres` file into th
 
 The save crystal before a boss room is one of the most recognizable design patterns in JRPGs. In every Final Fantasy game, seeing that glowing crystal means two things: "danger is ahead" and "you won't lose your progress." Save points are as much a narrative device as a mechanical one; they build anticipation. The absence of save points in a long corridor creates anxiety; their appearance after a tough fight creates relief.
 
-A classic JRPG save point, a glowing crystal the player interacts with. For now, it just prints "Your progress has been saved!". We'll wire it to the actual save system in Module 22.
+Let's build that glowing crystal as a reusable scene. For now it prints `"Your progress has been saved!"` on interaction; Module 22 will wire it to `SaveManager` and the save slot UI.
 
 Create `res://entities/interactable/save_crystal.tscn`:
 
@@ -241,7 +244,6 @@ func _ready() -> void:
     _zone.body_entered.connect(_on_body_entered)
     _zone.body_exited.connect(_on_body_exited)
     _prompt.visible = false
-    # add_to_group("save_points")  # Nothing reads this group yet; left for a future query helper
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -291,7 +293,9 @@ Place two zones:
 
 ## The Boss Room Door
 
-A locked passage that requires a key item or a quest flag. Create `res://entities/interactable/boss_door.tscn`:
+A locked door at the end of a dungeon does two jobs: it physically gates the climax until the player is ready (or has found a key item in a side branch), and it tells the player "cross this threshold and the boss fight begins." From Dragon Quest's Thief's Key to Metroid's missile doors, gating a passage with an item check turns exploration into progression.
+
+Create `res://entities/interactable/boss_door.tscn`:
 
 ```
 BossDoor (StaticBody2D)
@@ -354,7 +358,9 @@ func _on_body_exited(body: Node2D) -> void:
         _interaction_prompt.visible = false
 ```
 
-For the Crystal Saga slice, leave `required_item_id` empty and the door just opens when you interact with it. Want a little puzzle? Make it require a "Crystal Key" hidden in the treasure room, so the player has to explore the dead end before they can face the boss. The shipped build leaves the door unlocked (see Module 26).
+Instance `boss_door.tscn` inside `YSortGroup` at the narrow entrance to the boss room so its `CollisionShape2D` blocks the corridor until the player interacts with it. For the Crystal Saga slice, leave `required_item_id` empty so the door opens right away when interacted with (the shipped flow leaves it unlocked, as noted in Module 26). Want a quick puzzle? Set `required_item_id` to `"crystal_key"` and hide that item in the dead-end chest so players have to explore before facing the boss.
+
+> **Note:** Right now `boss_door.gd` logs `unlock_message` to the Output panel and calls `queue_free()` when unlocked. If you want an in-game message when locked, pass a `DialogueLine` to `$DialogueBox`, and note that Module 22 shows how to persist opened/unlocked dungeon objects using `GameManager` world flags.
 
 ## Connecting the Scenes
 
@@ -375,17 +381,15 @@ Add spawn points (Marker2D nodes as children of Exits, added to the `spawn_point
 
 > **See:** [Area2D](https://docs.godotengine.org/en/stable/classes/class_area2d.html), used for interaction zones and encounter regions. The `body_entered`/`body_exited` signals detect when the player enters.
 
+> **Spiral:** The exit zones connecting Crystal Cavern and Whisperwood reuse the exact `exit_zone.gd` and `spawn_points` contract you built in Module 7.
+
 ## Engineering Contract
 
-- **Global state:** None in this module; save crystal and chest persistence are wired in Module 22.
-- **Public surface:** Dungeon scenes expose encounter zones, boss triggers, save crystals, exits, and stable object IDs.
-- **Invariant:** Treasure chest IDs are stable strings even before save/load uses them.
-- **Failure behavior:** Missing chest items or IDs should warn during testing rather than silently corrupt progression.
-- **Copy semantics:** Scene-local `is_opened` state resets on reload until Module 22 stores it in GameManager flags.
+No global autoload state is added here; `SaveCrystal` and `TreasureChest` persistence are wired in Module 22. Dungeon scenes expose encounter zones, save crystals, exits, and stable string IDs (`chest_id`) even while `is_opened` stays scene-local and resets on reload until Module 22 stores it in `GameManager` flags. Missing chest items or empty IDs should warn during testing rather than silently breaking progression.
 
 ## Engine Gotcha
 
-Area2D triggers do not block movement by themselves. Use StaticBody2D or TileMapLayer collision for walls/objects, and Area2D only for interaction or trigger volumes.
+**`Area2D` triggers never block movement:** An `Area2D` only detects overlaps (`body_entered`/`body_exited`) and lets the player walk straight through it. Use `StaticBody2D` or `TileMapLayer` physics layers for solid walls, chests, and doors, and reserve `Area2D` for interaction ranges and encounter regions.
 
 ## What We've Learned
 

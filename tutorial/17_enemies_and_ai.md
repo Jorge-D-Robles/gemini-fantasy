@@ -10,9 +10,7 @@ Enemy data types, three enemy species with basic AI, a random encounter system t
 
 ## EnemyData Resource
 
-Enemies need different data than party members. A Slime doesn't have equipment slots or growth rates, but it does have XP rewards, gold drops, and an AI personality. In Pokemon, every species has a catch rate, habitat, and evolution chain, data that makes no sense on a trainer's character sheet. By giving enemies their own Resource type, we can tailor the Inspector to show exactly what matters for enemy design.
-
-Enemies need their own data. Create `res://resources/enemy_data.gd`:
+Enemies need different data than party members. A Slime doesn't have equipment slots or growth rates, but it does have XP rewards, gold drops, and an AI personality. In Pokemon, every species has a catch rate, habitat, and evolution chain, data that makes no sense on a trainer's character sheet. Giving enemies their own `EnemyData` Resource lets us tailor the Inspector to show exactly what matters for enemy design. Create `res://resources/enemy_data.gd`:
 
 ```gdscript
 extends Resource
@@ -40,9 +38,7 @@ enum AIType { AGGRESSIVE, CAUTIOUS, BALANCED }
 @export_range(0.0, 1.0) var drop_chance: float = 0.25  # Shows a slider in the Inspector clamped to 0-1
 ```
 
-> `@export_range(min, max)` constrains the Inspector widget to a slider within the given range. Useful for probabilities, percentages, and any value with natural bounds.
-
-> Notice AIController (below) has `class_name` but no `extends` line. When omitted, GDScript scripts extend `RefCounted` by default. Since AIController only has static methods and is never instanced as a node, that's fine.
+> **Note:** `@export_range(min, max)` constrains the Inspector widget to a slider within the given range. Useful for probabilities, percentages, and any value with natural bounds.
 
 Create three enemies as `.tres` files in `res://data/enemies/`. Follow the same workflow from Module 9: right-click the folder in the FileSystem dock, choose **New Resource**, search for `EnemyData`, click **Create**, name the file, then fill in the exported fields in the Inspector.
 
@@ -78,7 +74,7 @@ static func choose_enemy_action(
     battler: BattlerData,
     enemy_data: EnemyData,
     party: Array[BattlerData],
-    allies: Array[BattlerData],
+    _allies: Array[BattlerData],
 ) -> Dictionary:
     match enemy_data.ai_type:
         EnemyData.AIType.AGGRESSIVE:
@@ -116,6 +112,10 @@ static func _ai_balanced(battler: BattlerData, targets: Array[BattlerData]) -> D
         return {action = "defend", battler = battler, target = battler}
     return {action = "attack", battler = battler, target = target}
 ```
+
+> **Note:** Notice `AIController` has `class_name` without an `extends` line. When omitted, GDScript scripts extend `RefCounted` by default. Since `AIController` is a stateless namespace of `static func` helpers (and `_allies` is reserved for future healer/buff AI), it never needs to live in the scene tree.
+
+> **Spiral:** Every AI strategy returns the exact same Command dictionary format (`{action, battler, target}`) you introduced for player actions in Module 15, so `ActionExecute` processes hero and monster decisions through one unified pipeline.
 
 ```mermaid
 graph TD
@@ -167,6 +167,8 @@ The weighted selection we're using here has a name: the **oddment table** (also 
 
 The power of this pattern: you can add or remove entries without recalculating the others. If you add a new "Crystal Spider" encounter at weight 0.4, all existing probabilities shift proportionally. No manual rebalancing needed. You'll see this same pattern used for item drops, shop stock, NPC dialogue variety, and AI decision-making in commercial RPGs.
 
+> **Note:** Implementing the cumulative-weight loop yourself makes the math transparent, and for production code Godot also provides `RandomNumberGenerator.rand_weighted(weights)` (plus deterministic `.seed` control for unit tests and reproducible replays).
+
 ```mermaid
 graph TD
     Walk["Player walks"] --> Dist{"Moved 16px?"}
@@ -197,6 +199,7 @@ signal encounter_triggered(encounter: EncounterData)
 var _step_count: int = 0
 var _threshold: int = 0
 var _in_encounter_zone: bool = false
+var _active_zone: Node = null
 var _current_encounters: Array[EncounterData] = []
 var _encounter_rate: float = 0.6  # 60% chance per threshold hit; tune this for your dungeon
 var _last_player_position: Vector2 = Vector2.ZERO
@@ -246,14 +249,17 @@ func _pick_weighted_encounter() -> EncounterData:
     var roll: float = randf() * total_weight
     var cumulative: float = 0.0
     for enc in _current_encounters:
-        cumulative += max(0.0, enc.weight)
-        if roll <= cumulative:
+        if enc.weight <= 0.0:
+            continue
+        cumulative += enc.weight
+        if roll < cumulative:
             return enc
 
-    return null
+    return _current_encounters[-1]
 
 
-func enter_zone(encounters: Array[EncounterData], rate: float) -> void:
+func enter_zone(zone: Node, encounters: Array[EncounterData], rate: float) -> void:
+    _active_zone = zone
     _in_encounter_zone = true
     _current_encounters = encounters
     _encounter_rate = rate
@@ -264,7 +270,12 @@ func enter_zone(encounters: Array[EncounterData], rate: float) -> void:
         _last_player_position = player.global_position
 
 
-func exit_zone() -> void:
+func exit_zone(zone: Node) -> void:
+    # Only deactivate if leaving the zone currently in control; adjacent zones
+    # often fire body_entered on the new zone before body_exited on the old one.
+    if _active_zone != zone:
+        return
+    _active_zone = null
     _in_encounter_zone = false
     _current_encounters.clear()
 ```
@@ -316,12 +327,12 @@ func _ready() -> void:
 
 func _on_body_entered(body: Node2D) -> void:
     if body.is_in_group("player") and _encounter_system:
-        _encounter_system.enter_zone(encounters, encounter_rate)
+        _encounter_system.enter_zone(self, encounters, encounter_rate)
 
 
 func _on_body_exited(body: Node2D) -> void:
     if body.is_in_group("player") and _encounter_system:
-        _encounter_system.exit_zone()
+        _encounter_system.exit_zone(self)
 ```
 
 ### Adding enemy_data to BattlerData
@@ -375,11 +386,14 @@ func _on_encounter_triggered(encounter: EncounterData) -> void:
     hero.character_data = load("res://data/characters/aiden.tres")
     hero.is_player_controlled = true
 
-    # Must use Dictionary format, matches SceneManager.start_battle() from Module 14
-    SceneManager.start_battle({party = [hero], enemies = enemy_battlers})
+    # Must use typed Array[BattlerData] inside Dictionary for initialize_battle()
+    var party_list: Array[BattlerData] = [hero]
+    SceneManager.start_battle({party = party_list, enemies = enemy_battlers})
 ```
 
 That `char_data.portrait = enemy.sprite` line inside `BattlerData.from_enemy()` is the bridge between your enemy data and the battle presentation. `BattlerSprite` already knows how to read `character_data.portrait`, so once you fill in the `sprite` field on each `EnemyData` resource, those visuals now appear in battle automatically.
+
+> **Note:** Now that Crystal Cavern has real random encounters, you can remove the temporary `KEY_B` test-battle `_input()` handler you added to `willowbrook.gd` in Module 14 (or keep it around if you still want a fast combat shortcut while tuning).
 
 ### Using AI in Battle
 
@@ -406,6 +420,8 @@ func _execute_enemy_turn(battler: BattlerData) -> void:
         var target: BattlerData = targets[randi() % targets.size()]
         await _execute_attack(battler, target)
 ```
+
+Notice how `ActionExecute` handles both AI-driven enemies and fallback enemies (like Module 14's debug Slime without `EnemyData`) through the exact same `_execute_attack()` and `_execute_defend()` methods.
 
 ## The Boss: Crystal Guardian
 
@@ -476,12 +492,19 @@ func _start_boss_battle() -> void:
     hero.is_player_controlled = true
 
     var boss := BattlerData.from_enemy(boss_data)
+    var party_list: Array[BattlerData] = [hero]
+    var enemy_list: Array[BattlerData] = [boss]
 
     SceneManager.start_battle({
-        party = [hero],
-        enemies = [boss],
+        party = party_list,
+        enemies = enemy_list,
+        can_flee = false,
     })
 ```
+
+Notice how `BossTrigger` freezes the player with `player.set_disabled(true)` during the pre-battle dialogue, awaits `dialogue_box.dialogue_finished`, and then transitions straight into battle without needing to re-enable movement (because `SceneManager.start_battle()` replaces the dungeon scene until the fight finishes). Passing `can_flee = false` is equally important: if the player could flee from the boss, `return_from_battle()` would drop them right back inside `BossTrigger`'s `Area2D` and restart the fight in a loop.
+
+> **Spiral:** That pre-boss cutscene builds directly on Module 6's `player.set_disabled(true)` state hook and Module 11's `DialogueLine` + `dialogue_finished` signal contract.
 
 ## Flee Mechanic
 
@@ -515,11 +538,20 @@ Then add a Flee button to `res://ui/battle/battle_menu.tscn` (add a 5th Button n
 
 # Add in _ready():
 _flee_btn.pressed.connect(func() -> void: action_chosen.emit("flee"))
+
+
+func set_flee_enabled(enabled: bool) -> void:
+    _flee_btn.disabled = not enabled
+    _flee_btn.focus_mode = Control.FOCUS_ALL if enabled else Control.FOCUS_NONE
 ```
 
-Before handling flee, add one shared exit helper to `res://systems/battle/battle_manager.gd`. Victory, defeat, flee, and any scripted escape should all preserve current battle HP/MP before leaving:
+Next, give `BattleManager` (`res://systems/battle/battle_manager.gd`) a `can_flee` flag plus one shared exit helper so victory, defeat, flee, and any scripted escape all preserve current battle HP/MP before leaving:
 
 ```gdscript
+# Add with BattleManager's properties:
+var can_flee: bool = true
+
+
 func sync_party_to_character_data() -> void:
     for battler in party:
         if battler.character_data:
@@ -527,10 +559,24 @@ func sync_party_to_character_data() -> void:
             battler.character_data.current_mp = battler.current_mp
 ```
 
-Handle flee in the PlayerChoice state (`player_choice_state.gd`), inside the `_on_action_chosen` match block:
+In `SceneManager.start_battle()` (`res://autoloads/scene_manager.gd`), right before `battle_scene.initialize_battle(...)`, pass the flag through:
+
+```gdscript
+    if "can_flee" in battle_scene:
+        battle_scene.can_flee = encounter_data.get("can_flee", true)
+```
+
+Finally, update `PlayerChoice` (`player_choice_state.gd`) to respect `battle_manager.can_flee` in `enter()` and handle `"flee"` inside `_on_action_chosen`:
+
+```gdscript
+# Add in PlayerChoice.enter(), right before _battle_menu.show_menu():
+    _battle_menu.set_flee_enabled(battle_manager.can_flee)
+```
 
 ```gdscript
         "flee":
+            if not battle_manager.can_flee:
+                return
             var success := AIController.attempt_flee(
                 battle_manager.get_alive_party(),
                 battle_manager.get_alive_enemies(),
@@ -545,7 +591,7 @@ Handle flee in the PlayerChoice state (`player_choice_state.gd`), inside the `_o
                 battle_manager.transition_to_state("CheckResult")
 ```
 
-> **JRPG Pattern:** Most JRPGs don't let you flee from boss battles. Add a `can_flee: bool` to your EncounterData and disable the Flee button when it's false.
+> **Note:** Disabling Flee in boss encounters (`can_flee = false`) follows classic JRPG rules (Final Fantasy, Dragon Quest) and keeps players from escaping onto a boss trigger tile. For regular encounters you can even add `@export var can_flee: bool = true` to `EncounterData` for special ambush fights.
 
 > **See:** [Resource](https://docs.godotengine.org/en/stable/classes/class_resource.html). EnemyData and EncounterData both extend Resource. The `@export_group` and `@export_range` annotations organize the Inspector.
 
@@ -553,15 +599,11 @@ Handle flee in the PlayerChoice state (`player_choice_state.gd`), inside the `_o
 
 ## Engineering Contract
 
-- **Global state:** Encounter logic starts battles through SceneManager but encounter counters are scene-local.
-- **Public surface:** `EncounterData`, `EnemyData`, enemy-to-battler conversion, encounter zones, and AI action selection.
-- **Invariant:** Encounter pools must contain enemies and have positive total weight before a battle can be rolled.
-- **Failure behavior:** Empty pools or non-positive weights return no encounter and log a warning instead of crashing.
-- **Copy semantics:** EnemyData is static content; BattlerData is the mutable runtime copy used in combat.
+Encounter counters and active-zone tracking live locally in the dungeon scene while battles still launch through `SceneManager`. `EncounterData` pools must contain enemies with positive total weight (empty pools or non-positive weights log a warning and return `null` cleanly). `EnemyData` stays static content while `BattlerData` holds the mutable runtime combat copy, and `can_flee` gates whether `PlayerChoice` permits escaping.
 
 ## Engine Gotcha
 
-Random encounter systems often fail at boundaries: empty arrays, zero weights, and missing Resources. Guard those cases before calling `randf_range()` or indexing into an encounter pool.
+**Adjacent `Area2D` overlap ordering:** When two encounter zones touch or slightly overlap, Godot often fires `body_entered` on the new zone *before* `body_exited` on the old one. Passing `zone` (`self`) into `enter_zone()`/`exit_zone()` ensures leaving the old zone never accidentally clears encounters inside the new zone.
 
 ## What We've Learned
 
