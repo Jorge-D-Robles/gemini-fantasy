@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 510" width="920" height="510" role="img" aria-labelledby="m06-title m06-desc">
+  <title id="m06-title">16x16 Pixel-Grid Geometry for TileMapLayer.y_sort_origin</title>
+  <desc id="m06-desc">Side-by-side 16x16 pixel-grid comparison showing TileMapLayer.y_sort_origin = 0 (tile center at y=8 matching centered Player AnimatedSprite2D) versus y_sort_origin = +8 (ground bottom edge at y=16 matching a sprite offset by (0, -8)), plus the y_sort_origin = 16 gotcha.</desc>
+
+  <defs>
+    <pattern id="px-grid-10" width="10" height="10" patternUnits="userSpaceOnUse">
+      <path d="M 10 0 L 0 0 0 10" fill="none" stroke="#334155" stroke-width="0.7" stroke-opacity="0.55"/>
+    </pattern>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+  </defs>
+
+  <rect width="920" height="510" fill="#0f172a"/>
+
+  <!-- Header -->
+  <text x="32" y="34" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="18" font-weight="700" fill="#e2e8f0">16x16 Y-Sort Geometry: TileMapLayer.y_sort_origin</text>
+  <text x="32" y="54" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12.5" fill="#94a3b8">Godot 4 sorts TileMapLayer tiles from their center (y = 8), plus the integer y_sort_origin offset</text>
+
+  <!-- ==================== LEFT CARD: y_sort_origin = 0 ==================== -->
+  <rect x="28" y="72" width="420" height="350" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+  <rect x="28" y="72" width="420" height="40" rx="8" fill="#0c2d48"/>
+  <rect x="28" y="102" width="420" height="10" fill="#0c2d48"/>
+  <text x="46" y="97" font-family="JetBrains Mono, ui-monospace, monospace" font-size="13" font-weight="700" fill="#38bdf8">y_sort_origin = 0</text>
+  <text x="432" y="97" text-anchor="end" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#34d399">Crystal Saga Default</text>
+
+  <!-- Column subtitles -->
+  <text x="150" y="128" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600" fill="#e2e8f0">Objects Tile (16x16)</text>
+  <text x="344" y="128" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600" fill="#e2e8f0">Player (Centered = true)</text>
+
+  <!-- Y-axis ticks -->
+  <text x="62" y="146" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" fill="#94a3b8">y=0</text>
+  <text x="62" y="222" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" font-weight="700" fill="#38bdf8">y=8</text>
+  <text x="62" y="300" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" fill="#94a3b8">y=16</text>
+
+  <!-- Left Grid A: Tile (160x160 at x=70, y=138) -->
+  <rect x="70" y="138" width="160" height="160" fill="#0b1220" stroke="#475569" stroke-width="1.2"/>
+  <rect x="70" y="138" width="160" height="160" fill="url(#px-grid-10)"/>
+  <!-- Stylized 16x16 tree trunk/post -->
+  <rect x="110" y="158" width="80" height="80" rx="14" fill="#166534" fill-opacity="0.5" stroke="#34d399" stroke-width="1.2"/>
+  <rect x="130" y="238" width="40" height="50" fill="#78350f" fill-opacity="0.7" stroke="#fbbf24" stroke-width="1"/>
+
+  <!-- Left Grid B: Player (160x160 at x=264, y=138) -->
+  <rect x="264" y="138" width="160" height="160" fill="#0b1220" stroke="#475569" stroke-width="1.2"/>
+  <rect x="264" y="138" width="160" height="160" fill="url(#px-grid-10)"/>
+  <!-- Player body silhouette centered -->
+  <rect x="304" y="158" width="80" height="130" rx="10" fill="#1e1633" fill-opacity="0.65" stroke="#a78bfa" stroke-width="1.2"/>
+  <!-- Feet-only CollisionShape2D: Size (12, 8) at Position (0, 4) -> spans y=8..16 -->
+  <rect x="284" y="218" width="120" height="80" fill="#a78bfa" fill-opacity="0.14" stroke="#a78bfa" stroke-dasharray="4 3" stroke-width="1.3"/>
+  <text x="344" y="274" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="9.5" fill="#c4b5fd">Hitbox 12x8 @ (0,4)</text>
+
+  <!-- Alignment Line at y=8 (SVG y=218) -->
+  <line x1="66" y1="218" x2="430" y2="218" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 4"/>
+  <circle cx="150" cy="218" r="6" fill="#38bdf8" stroke="#0f172a" stroke-width="2"/>
+  <circle cx="344" cy="218" r="6" fill="#34d399" stroke="#0f172a" stroke-width="2"/>
+
+  <rect x="108" y="192" width="84" height="18" rx="3" fill="#0f172a" stroke="#38bdf8" stroke-width="1"/>
+  <text x="150" y="205" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" font-weight="700" fill="#38bdf8">8 + 0 = 8</text>
+
+  <rect x="296" y="192" width="96" height="18" rx="3" fill="#0f172a" stroke="#34d399" stroke-width="1"/>
+  <text x="344" y="205" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" font-weight="700" fill="#34d399">origin (0, 0)</text>
+
+  <!-- Left Explanation Box -->
+  <rect x="44" y="316" width="388" height="92" rx="6" fill="#0f172a" stroke="#34d399" stroke-opacity="0.5" stroke-width="1"/>
+  <text x="56" y="336" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#34d399">MATCH: Both sort anchors sit at y = 8 (vertical center)</text>
+  <text x="56" y="355" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#e2e8f0">&#8226; TileMapLayer places a 16x16 tile's origin at center (y = 8).</text>
+  <text x="56" y="373" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#e2e8f0">&#8226; Player AnimatedSprite2D has Centered = true at (0, 0).</text>
+  <text x="56" y="391" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#94a3b8">&#8226; Result: Player walks cleanly behind and in front of tiles.</text>
+
+  <!-- ==================== RIGHT CARD: y_sort_origin = +8 ==================== -->
+  <rect x="472" y="72" width="420" height="350" rx="8" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5"/>
+  <rect x="472" y="72" width="420" height="40" rx="8" fill="#29200e"/>
+  <rect x="472" y="102" width="420" height="10" fill="#29200e"/>
+  <text x="490" y="97" font-family="JetBrains Mono, ui-monospace, monospace" font-size="13" font-weight="700" fill="#fbbf24">y_sort_origin = +8</text>
+  <text x="876" y="97" text-anchor="end" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#fde68a">Tall 16x32 / Feet Origin</text>
+
+  <text x="594" y="128" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600" fill="#e2e8f0">Base Tile (16x16 cell)</text>
+  <text x="788" y="128" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="600" fill="#e2e8f0">Sprite Offset (0, -8)</text>
+
+  <!-- Y-axis ticks -->
+  <text x="506" y="146" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" fill="#94a3b8">y=0</text>
+  <text x="506" y="222" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" fill="#94a3b8">y=8</text>
+  <text x="506" y="300" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" font-weight="700" fill="#fbbf24">y=16</text>
+
+  <!-- Right Grid A: Tile (160x160 at x=514, y=138) -->
+  <rect x="514" y="138" width="160" height="160" fill="#0b1220" stroke="#475569" stroke-width="1.2"/>
+  <rect x="514" y="138" width="160" height="160" fill="url(#px-grid-10)"/>
+  <rect x="564" y="148" width="60" height="148" rx="6" fill="#78350f" fill-opacity="0.55" stroke="#fbbf24" stroke-width="1.1"/>
+  <!-- Tile center dot + downward +8 offset arrow -->
+  <circle cx="594" cy="218" r="4" fill="#94a3b8"/>
+  <line x1="594" y1="224" x2="594" y2="290" stroke="#fbbf24" stroke-width="2" marker-end="url(#arr-amber)"/>
+  <rect x="602" y="246" width="54" height="18" rx="3" fill="#0f172a" stroke="#fbbf24" stroke-width="1"/>
+  <text x="629" y="259" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" font-weight="700" fill="#fbbf24">+8 px</text>
+
+  <!-- Right Grid B: Player shifted up (160x160 at x=708, y=138) -->
+  <rect x="708" y="138" width="160" height="160" fill="#0b1220" stroke="#475569" stroke-width="1.2"/>
+  <rect x="708" y="138" width="160" height="160" fill="url(#px-grid-10)"/>
+  <rect x="734" y="158" width="108" height="136" rx="10" fill="#1e1633" fill-opacity="0.65" stroke="#a78bfa" stroke-width="1.2"/>
+  <text x="788" y="206" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="9.5" fill="#c4b5fd">Sprite pos (0, -8)</text>
+
+  <!-- Alignment Line at y=16 (SVG y=298) -->
+  <line x1="510" y1="298" x2="874" y2="298" stroke="#fbbf24" stroke-width="2" stroke-dasharray="6 4"/>
+  <circle cx="594" cy="298" r="6" fill="#fbbf24" stroke="#0f172a" stroke-width="2"/>
+  <circle cx="788" cy="298" r="6" fill="#34d399" stroke="#0f172a" stroke-width="2"/>
+
+  <rect x="546" y="274" width="96" height="18" rx="3" fill="#0f172a" stroke="#fbbf24" stroke-width="1"/>
+  <text x="594" y="287" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" font-weight="700" fill="#fbbf24">8 + 8 = 16</text>
+
+  <rect x="740" y="274" width="96" height="18" rx="3" fill="#0f172a" stroke="#34d399" stroke-width="1"/>
+  <text x="788" y="287" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" font-weight="700" fill="#34d399">feet @ y = 16</text>
+
+  <!-- Right Explanation Box -->
+  <rect x="488" y="316" width="388" height="92" rx="6" fill="#0f172a" stroke="#fbbf24" stroke-opacity="0.5" stroke-width="1"/>
+  <text x="500" y="336" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#fbbf24">MATCH: Both sort anchors meet at ground (y = 16)</text>
+  <text x="500" y="355" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#e2e8f0">&#8226; Adding +8 shifts tile sort point down half a 16px tile.</text>
+  <text x="500" y="373" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#e2e8f0">&#8226; Use when tall 16x32 props or shifted sprites anchor at feet.</text>
+  <text x="500" y="391" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#94a3b8">&#8226; Both anchors align right on the bottom tile edge.</text>
+
+  <!-- ==================== GOTCHA FOOTER ==================== -->
+  <rect x="28" y="436" width="864" height="58" rx="8" fill="#2d121d" stroke="#f43f5e" stroke-width="1.4"/>
+  <text x="46" y="458" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#f43f5e">Engine Gotcha: Never set y_sort_origin = 16 on 16x16 tiles!</text>
+  <text x="46" y="478" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" fill="#fecdd3">8 (tile center) + 16 = 24 px — 8 px below the tile bottom edge, making the player render behind trees even while standing south of them.</text>
+</svg>

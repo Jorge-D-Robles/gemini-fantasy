@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 530" width="920" height="530" role="img" aria-labelledby="m05-title m05-desc">
+  <title id="m05-title">Stacked 4-Layer TileMapLayer Z-Order</title>
+  <desc id="m05-desc">Isometric stack of the four TileMapLayer nodes in Willowbrook showing draw order from bottom to top: Ground, Detail, YSortGroup containing Objects, Player, and NPCs sorted by Y coordinate, and AbovePlayer on top, all sharing town_tileset.tres.</desc>
+
+  <defs>
+    <marker id="arr-up" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#e2e8f0"/>
+    </marker>
+  </defs>
+
+  <rect width="920" height="530" fill="#0f172a"/>
+
+  <!-- Header -->
+  <text x="32" y="34" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="18" font-weight="700" fill="#e2e8f0">TileMapLayer Stack &amp; Z-Order Architecture</text>
+  <text x="32" y="54" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12.5" fill="#94a3b8">Four stacked acetate layers in Willowbrook — drawn bottom-to-top with dynamic Y-sorting in the middle</text>
+
+  <!-- ==================== LEFT: ISOMETRIC STACK ==================== -->
+  <!-- Draw Order vertical indicator -->
+  <line x1="44" y1="418" x2="44" y2="108" stroke="#475569" stroke-width="2" marker-end="url(#arr-up)"/>
+  <text x="44" y="96" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" fill="#e2e8f0">TOP</text>
+  <text x="44" y="436" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" fill="#94a3b8">1st</text>
+
+  <!-- Layer 1: Ground (Bottom, y center ~388, tip at 436) -->
+  <polygon points="88,388 282,340 476,388 282,436" fill="#0f2922" fill-opacity="0.92" stroke="#34d399" stroke-width="1.8"/>
+  <line x1="185" y1="364" x2="379" y2="412" stroke="#34d399" stroke-opacity="0.25" stroke-width="1"/>
+  <line x1="185" y1="412" x2="379" y2="364" stroke="#34d399" stroke-opacity="0.25" stroke-width="1"/>
+  <text x="282" y="388" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="12.5" font-weight="700" fill="#34d399">1. Ground</text>
+  <text x="282" y="404" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" fill="#a7f3d0">Grass, dirt path, water</text>
+
+  <!-- Layer 2: Detail (y center ~312) -->
+  <polygon points="88,312 282,264 476,312 282,360" fill="#29200e" fill-opacity="0.80" stroke="#fbbf24" stroke-width="1.8"/>
+  <circle cx="178" cy="312" r="3.5" fill="#fbbf24" opacity="0.8"/>
+  <circle cx="378" cy="306" r="3" fill="#fbbf24" opacity="0.8"/>
+  <circle cx="394" cy="320" r="3.2" fill="#fbbf24" opacity="0.8"/>
+  <text x="282" y="312" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="12.5" font-weight="700" fill="#fbbf24">2. Detail</text>
+  <text x="282" y="328" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" fill="#fde68a">Flowers, path edges, cracks</text>
+
+  <!-- Layer 3: YSortGroup (y center ~220) -->
+  <polygon points="80,220 282,164 484,220 282,276" fill="#0c2d48" fill-opacity="0.85" stroke="#38bdf8" stroke-width="2"/>
+  <text x="282" y="192" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="12" font-weight="700" fill="#38bdf8">3. YSortGroup</text>
+
+  <!-- Sub-elements inside YSortGroup showing dynamic Y ordering -->
+  <rect x="174" y="203" width="66" height="22" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="1"/>
+  <text x="207" y="218" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" fill="#bae6fd">Objects</text>
+
+  <rect x="249" y="210" width="66" height="23" rx="4" fill="#1e1633" stroke="#a78bfa" stroke-width="1.5"/>
+  <text x="282" y="225" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" font-weight="700" fill="#a78bfa">Player</text>
+
+  <rect x="324" y="203" width="66" height="22" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="1"/>
+  <text x="357" y="218" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" fill="#bae6fd">NPCs</text>
+
+  <text x="282" y="248" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" fill="#e2e8f0">Sorted live by Y coordinate</text>
+
+  <!-- Layer 4: AbovePlayer (Top, y center ~128) -->
+  <polygon points="88,128 282,80 476,128 282,176" fill="#2d121d" fill-opacity="0.80" stroke="#f43f5e" stroke-width="1.8"/>
+  <text x="282" y="128" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="12.5" font-weight="700" fill="#f43f5e">4. AbovePlayer</text>
+  <text x="282" y="144" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" fill="#fecdd3">Treetop canopy, roof overhangs</text>
+
+  <!-- Connector lines from layers to right panel -->
+  <line x1="480" y1="128" x2="532" y2="128" stroke="#f43f5e" stroke-dasharray="3 3" stroke-width="1.2"/>
+  <line x1="488" y1="220" x2="532" y2="220" stroke="#38bdf8" stroke-dasharray="3 3" stroke-width="1.2"/>
+  <line x1="480" y1="312" x2="532" y2="312" stroke="#fbbf24" stroke-dasharray="3 3" stroke-width="1.2"/>
+  <line x1="480" y1="388" x2="532" y2="388" stroke="#34d399" stroke-dasharray="3 3" stroke-width="1.2"/>
+
+  <!-- ==================== RIGHT: SCENE TREE & CONTRACT ==================== -->
+  <rect x="534" y="78" width="358" height="358" rx="8" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+  <rect x="534" y="78" width="358" height="34" rx="8" fill="#131c2e"/>
+  <rect x="534" y="102" width="358" height="10" fill="#131c2e"/>
+  <text x="552" y="100" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#e2e8f0">Willowbrook Scene Tree (Draw Order)</text>
+
+  <!-- Scene tree diagram inside right panel -->
+  <text x="552" y="134" font-family="JetBrains Mono, ui-monospace, monospace" font-size="12" font-weight="700" fill="#e2e8f0">Willowbrook (Node2D)</text>
+
+  <!-- Ground row -->
+  <rect x="568" y="148" width="308" height="32" rx="5" fill="#0f2922" stroke="#34d399" stroke-width="1"/>
+  <text x="578" y="168" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" font-weight="600" fill="#34d399">&#9500;&#9472; Ground (TileMapLayer)</text>
+  <text x="866" y="168" text-anchor="end" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="9.5" fill="#a7f3d0">Drawn 1st</text>
+
+  <!-- Detail row -->
+  <rect x="568" y="188" width="308" height="32" rx="5" fill="#29200e" stroke="#fbbf24" stroke-width="1"/>
+  <text x="578" y="208" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" font-weight="600" fill="#fbbf24">&#9500;&#9472; Detail (TileMapLayer)</text>
+  <text x="866" y="208" text-anchor="end" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="9.5" fill="#fde68a">Drawn 2nd</text>
+
+  <!-- YSortGroup container -->
+  <rect x="568" y="228" width="308" height="136" rx="6" fill="#0c2d48" stroke="#38bdf8" stroke-width="1.4"/>
+  <text x="578" y="248" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" font-weight="700" fill="#38bdf8">&#9500;&#9472; YSortGroup (Node2D)</text>
+  <text x="598" y="264" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" fill="#bae6fd">y_sort_enabled = true</text>
+
+  <rect x="590" y="274" width="274" height="34" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.6" stroke-width="1"/>
+  <text x="600" y="289" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" font-weight="600" fill="#e2e8f0">&#9500;&#9472; Objects (TileMapLayer)</text>
+  <text x="614" y="302" font-family="JetBrains Mono, ui-monospace, monospace" font-size="9.5" fill="#38bdf8">y_sort_enabled = true, y_sort_origin = 0</text>
+
+  <rect x="590" y="314" width="274" height="20" rx="4" fill="#1e1633" stroke="#a78bfa" stroke-width="1"/>
+  <text x="600" y="328" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#a78bfa">&#9500;&#9472; Player (player.tscn instance)</text>
+
+  <rect x="590" y="338" width="274" height="20" rx="4" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.5" stroke-width="1"/>
+  <text x="600" y="352" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#bae6fd">&#9492;&#9472; NPCs (npc.tscn instances)</text>
+
+  <!-- AbovePlayer row -->
+  <rect x="568" y="372" width="308" height="34" rx="5" fill="#2d121d" stroke="#f43f5e" stroke-width="1"/>
+  <text x="578" y="393" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" font-weight="600" fill="#f43f5e">&#9492;&#9472; AbovePlayer (TileMapLayer)</text>
+  <text x="866" y="393" text-anchor="end" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="9.5" fill="#fecdd3">Drawn Last</text>
+
+  <text x="552" y="424" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#94a3b8">All siblings inside YSortGroup must share z_index = 0.</text>
+
+  <!-- ==================== FOOTER: SHARED TILESET RESOURCE ==================== -->
+  <rect x="32" y="454" width="860" height="54" rx="8" fill="#1e293b" stroke="#fbbf24" stroke-opacity="0.6" stroke-width="1.2"/>
+  <text x="50" y="476" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12" font-weight="700" fill="#fbbf24">Shared TileSet Resource (Flyweight Pattern):</text>
+  <text x="342" y="476" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11.5" fill="#e2e8f0">res://tilesets/town_tileset.tres (16x16 px)</text>
+  <text x="50" y="496" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" fill="#94a3b8">All 4 TileMapLayer nodes point to one external .tres resource — Physics Layer 0 collision defined once per tile applies everywhere.</text>
+</svg>

@@ -12,6 +12,11 @@ A title screen (New Game / Continue / Settings), a global pause menu, a proper G
 
 The title screen is the first thing every player sees. *Final Fantasy VII*'s iconic opening (the logo fading in over the reactor hum, a clean Continue/New Game choice) set the tone for a 40-hour adventure before the player pressed a single button. A title screen establishes mood, gives clear entry points, and signals that this is a finished game rather than a raw level test.
 
+<figure>
+  <img src="images/concepts/title-screen-mockup.jpg" alt="16-bit pixel-art title screen backdrop showing a floating crystal sanctuary with waterfalls suspended above misty pine valleys, snow-capped peaks, and a distant illuminated village beneath a twilight starry sky, without overlaid text or menu buttons" width="960" height="536" loading="lazy">
+  <figcaption>Visual backdrop for <code>TitleScreen</code>'s <code>Background</code> <code>TextureRect</code>: the floating crystal sanctuary sits behind your overlaid <code>Crystal Saga</code> logo, New Game / Continue / Settings menu, and <code>v1.0</code> label.</figcaption>
+</figure>
+
 Create `res://ui/title_screen/title_screen.tscn`:
 
 ```
@@ -295,11 +300,20 @@ Every `Node` in Godot has a `process_mode` property that defaults to `PROCESS_MO
 
 Because `PauseMenu` sets `process_mode = Node.PROCESS_MODE_ALWAYS`, its children (`Background`, buttons, and any `SettingsPanel` added under it) automatically inherit `ALWAYS` too. Notice why `PauseMenu` uses `ALWAYS` rather than `WHEN_PAUSED`: it must listen for Escape in `_unhandled_input()` while the game is *unpaused* in order to open in the first place! Meanwhile, because `MusicManager` also uses `ALWAYS` (from Module 24), opening **Settings** while paused lets you hear your music volume adjustments live.
 
+<figure>
+  <img src="diagrams/m25-pause-inheritance.svg" alt="SceneTree process_mode inheritance diagram when get_tree().paused is true, showing Willowbrook and INHERIT children frozen while PauseMenu, MusicManager, SceneManager, and pause-capable UIs marked ALWAYS remain active" width="900" height="544" loading="lazy">
+  <figcaption><code>process_mode</code> inheritance under <code>get_tree().paused = true</code>: nodes walk up the tree until they hit a non-<code>INHERIT</code> mode or fall back to <code>/root</code>'s <code>PAUSABLE</code> default.</figcaption>
+</figure>
+
 > **Note:** When you open Inventory, Equipment, or Quest Log from `PauseMenu`, `_hide_for_submenu()` hides the pause overlay while keeping `get_tree().paused = true`, and hands control to that panel's `open_from_pause()` API. Pressing Escape inside that submenu calls its `close()` method, which sets `get_tree().paused = false` and returns you directly to gameplay.
 
 > **See:** [Pausing games](https://docs.godotengine.org/en/stable/tutorials/scripting/pausing_games.html). Covers `process_mode` inheritance and `get_tree().paused`.
 
 > **Spiral:** Notice how `PauseMenu` stays decoupled from each area scene: `InventoryScreen` (Module 12), `QuestLog` (Module 20), and `EquipmentPanel` (Module 21) live in the area scene and register in groups, while `PauseMenu` simply calls their `open_from_pause()` entry points instead of mutating `.visible` directly.
+
+Toggle `get_tree().paused` and click nodes in the simulator below to watch `INHERIT`, `PAUSABLE`, `WHEN_PAUSED`, and `ALWAYS` propagate through the Crystal Saga scene tree:
+
+<div class="interactive-widget" data-widget="pause-tree-sim"></div>
 
 ## The Game Over Screen
 

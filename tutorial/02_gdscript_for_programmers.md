@@ -82,6 +82,11 @@ When a scene loads or a node is added via `add_child()`, Godot runs initializati
 
 That bottom-up `_ready()` order is one of Godot's smartest design choices: inside a parent's `_ready()`, you are guaranteed that every child node has already initialized its own `@onready` variables and finished its own `_ready()`.
 
+<figure>
+  <img src="diagrams/m02-lifecycle-order.svg" alt="Two-pass tree initialization diagram showing _init() running at allocation, _enter_tree() traversing top-down from Parent to Child A and Child B, and _ready() firing bottom-up from children to Parent before the frame loop and _exit_tree()" width="920" height="490" loading="lazy">
+  <figcaption>How Godot walks a multi-node tree: <code>_enter_tree()</code> descends top-down as nodes attach, then <code>_ready()</code> unwinds bottom-up so parents can safely access initialized children.</figcaption>
+</figure>
+
 ```gdscript
 func _ready() -> void:
 	print("I'm alive! My position is: ", position)

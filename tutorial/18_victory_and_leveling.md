@@ -90,6 +90,8 @@ xychart-beta
     bar [10, 40, 90, 160, 250, 360, 490, 640, 810, 1000]
 ```
 
+> **Spiral:** Want to explore cumulative XP alongside combat stats? Jump back to [Module 15's interactive Battle Sandbox](15-player-actions.html#alternative-formulas-used-in-real-rpgs), which includes a live `CharacterData.xp_for_level()` level slider and bar chart.
+
 ### Stat Growth
 
 When a character levels up, their stats increase based on **growth rates** defined in CharacterData.

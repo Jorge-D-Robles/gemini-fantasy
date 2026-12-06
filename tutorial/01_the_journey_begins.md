@@ -6,6 +6,11 @@ By the end of this module, you'll have Godot installed, a brand new project crea
 
 More importantly, you'll build the core mental model for **how Godot thinks about games**: as trees of small, single-purpose building blocks called nodes, composed into reusable scenes. Every mechanic we write in this series, from overworld movement and NPC dialogue to turn-based combat and inventory menus, is just a different arrangement of nodes in a scene tree.
 
+<figure>
+  <img src="images/concepts/willowbrook-town.jpg" alt="16-bit pixel-art concept mockup of Willowbrook village featuring timber-framed cottages, cobblestone paths meeting at a central stone fountain, flower beds, wooden fences, surrounding willow and oak trees, and the hero speaking with an elder" width="960" height="536" loading="lazy">
+  <figcaption>Crystal Saga's starting village, Willowbrook — the kind of tile-based world you'll assemble out of nodes and scenes in Part II.</figcaption>
+</figure>
+
 ## What is Godot?
 
 Godot is a free, open-source game engine for 2D and 3D games. It runs on Windows, macOS, and Linux, and exports to desktop, mobile, and the web. Development began in 2007, the engine was open-sourced in 2014, and its 2D toolset has matured rapidly since.
@@ -49,6 +54,11 @@ The editor opens. Take a quick look around; if you've used a modern IDE, the lay
 ## The Editor Interface
 
 Don't try to memorize every button today. Every panel earns its keep over the next few modules:
+
+<figure>
+  <img src="diagrams/m01-editor-docks.svg" alt="Spatial schematic of Godot 4.6.2's five main editor docks: Scene dock at top-left, FileSystem dock at bottom-left, 2D Viewport in the center, Inspector on the right, and Output and Debugger panels along the bottom" width="920" height="560" loading="lazy">
+  <figcaption>Godot 4.6.2's default editor layout maps cleanly to familiar IDE panels: tree structure on the left, live canvas in the center, properties on the right, and runtime diagnostics below.</figcaption>
+</figure>
 
 ### The Viewport (center)
 

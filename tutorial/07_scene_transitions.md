@@ -351,6 +351,11 @@ Design a simple forest area (at least 20x15 tiles). Use grass tiles for ground, 
 - An entrance on the north side (connecting to Willowbrook)
 - Leave a visual path gap on the south side for the future Crystal Cavern entrance (do **not** attach an `ExitZone` there yet; `crystal_cavern.tscn` won't exist until Module 16)
 
+<figure>
+  <img src="images/concepts/whisperwood-forest.jpg" alt="Top-down 16-bit pixel-art concept mockup of Whisperwood Forest showing a sunlit misty evergreen clearing, tall pine trees, a winding dirt path lined with glowing cyan lanterns, mossy boulders, ferns, wildflowers, and a wooden treasure chest on the left" width="960" height="536" loading="lazy">
+  <figcaption>Visual target for Whisperwood Forest: a winding dirt path framed by dense pines and mossy boulders, with canopy tiles on <code>AbovePlayer</code> overhanging the trail.</figcaption>
+</figure>
+
 **Whisperwood scene structure checklist** (make sure you have all of these):
 
 1. `Whisperwood` (Node2D), root

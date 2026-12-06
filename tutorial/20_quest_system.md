@@ -587,6 +587,11 @@ This first quest log keeps the presentation simple: it only lists **active** que
 | **GameManager** | **20** | **Game flags, world state tracking** |
 | **QuestManager** | **20** | **Quest tracking, objective checking** |
 
+<figure>
+  <img src="diagrams/m20-autoload-dag.svg" alt="Directed acyclic dependency graph of all eight Crystal Saga autoloads in registration order from SceneManager to PauseMenu, separating startup _ready() dependencies from runtime method calls" width="940" height="560" loading="lazy">
+  <figcaption>Registration order and dependency DAG for all eight Crystal Saga autoloads: startup <code>_ready()</code> hooks must point upward to already-initialized singletons.</figcaption>
+</figure>
+
 > **See:** [Singletons (Autoload)](https://docs.godotengine.org/en/stable/tutorials/scripting/singletons_autoload.html). GameManager and QuestManager are both autoloads. This tutorial covers when and why to use the autoload pattern.
 
 > **See:** [Resources](https://docs.godotengine.org/en/stable/tutorials/scripting/resources.html). QuestData extends Resource. This guide covers custom Resources, `@export` properties, and `.tres` file creation.

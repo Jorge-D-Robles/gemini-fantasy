@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" width="900" height="520" role="img" aria-labelledby="svg-title svg-desc">
+  <title id="svg-title">Battle Screen 640x360 Coordinate Blueprint</title>
+  <desc id="svg-desc">Exact 640x360 Godot viewport blueprint for battle.tscn showing EnemySlot0..2 at x=160, PartySlot0..2 at x=480, y=90/160/230, and BattleUI bottom band y=250..360.</desc>
+  <defs>
+    <style>
+      .sans { font-family: Inter, system-ui, -apple-system, sans-serif; }
+      .mono { font-family: JetBrains Mono, ui-monospace, monospace; }
+    </style>
+    <marker id="arrow-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#38bdf8" /></marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#fbbf24" /></marker>
+    <marker id="arrow-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#a78bfa" /></marker>
+    <marker id="arrow-rose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#f43f5e" /></marker>
+    <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#34d399" /></marker>
+    <marker id="arrow-muted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#94a3b8" /></marker>
+    <marker id="arrow-dim" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#64748b" /></marker>
+  </defs>
+  <rect width="900" height="520" rx="12" fill="#0f172a" />
+
+<text x="28" y="34" class="sans" font-size="18" font-weight="700" fill="#f8fafc">Battle Screen Coordinate Blueprint (640×360)</text>
+  <text x="28" y="54" class="sans" font-size="12" fill="#94a3b8">1:1 viewport scale showing Marker2D combatant slots and BattleUI (CanvasLayer layer 10) anchors</text>
+  <g transform="translate(626.8,22.0)"><rect width="245.2" height="24" rx="6" fill="#fbbf24" fill-opacity="0.14" stroke="#fbbf24" stroke-opacity="0.55" stroke-width="1" /><text x="122.6" y="15.6" text-anchor="middle" class="mono" font-size="11" font-weight="600" fill="#fbbf24">res://scenes/battle/battle.tscn</text></g>
+  <line x1="28" y1="68" x2="872" y2="68" stroke="#334155" stroke-width="1" />
+<line x1="120" y1="88" x2="120" y2="96" stroke="#64748b" stroke-width="1.2" />
+<text x="120" y="84" text-anchor="middle" class="mono" font-size="10.5" fill="#94a3b8">x=0</text>
+<line x1="280" y1="88" x2="280" y2="96" stroke="#64748b" stroke-width="1.2" />
+<text x="280" y="84" text-anchor="middle" class="mono" font-size="10.5" fill="#94a3b8">x=160</text>
+<line x1="440" y1="88" x2="440" y2="96" stroke="#64748b" stroke-width="1.2" />
+<text x="440" y="84" text-anchor="middle" class="mono" font-size="10.5" fill="#94a3b8">x=320</text>
+<line x1="600" y1="88" x2="600" y2="96" stroke="#64748b" stroke-width="1.2" />
+<text x="600" y="84" text-anchor="middle" class="mono" font-size="10.5" fill="#94a3b8">x=480</text>
+<line x1="760" y1="88" x2="760" y2="96" stroke="#64748b" stroke-width="1.2" />
+<text x="760" y="84" text-anchor="middle" class="mono" font-size="10.5" fill="#94a3b8">x=640</text>
+<line x1="112" y1="96" x2="120" y2="96" stroke="#64748b" stroke-width="1.2" />
+<text x="108" y="99.5" text-anchor="end" class="mono" font-size="10.5" fill="#94a3b8">y=0</text>
+<line x1="112" y1="186" x2="120" y2="186" stroke="#64748b" stroke-width="1.2" />
+<text x="108" y="189.5" text-anchor="end" class="mono" font-size="10.5" fill="#94a3b8">y=90</text>
+<line x1="112" y1="256" x2="120" y2="256" stroke="#64748b" stroke-width="1.2" />
+<text x="108" y="259.5" text-anchor="end" class="mono" font-size="10.5" fill="#94a3b8">y=160</text>
+<line x1="112" y1="326" x2="120" y2="326" stroke="#64748b" stroke-width="1.2" />
+<text x="108" y="329.5" text-anchor="end" class="mono" font-size="10.5" fill="#94a3b8">y=230</text>
+<line x1="112" y1="346" x2="120" y2="346" stroke="#64748b" stroke-width="1.2" />
+<text x="108" y="349.5" text-anchor="end" class="mono" font-size="10.5" fill="#fbbf24">y=250</text>
+<line x1="112" y1="456" x2="120" y2="456" stroke="#64748b" stroke-width="1.2" />
+<text x="108" y="459.5" text-anchor="end" class="mono" font-size="10.5" fill="#94a3b8">y=360</text>
+<rect x="120" y="96" width="640" height="360" fill="#141b2d" stroke="#38bdf8" stroke-width="1.6" />
+<line x1="280" y1="96" x2="280" y2="346" stroke="#f43f5e" stroke-opacity="0.35" stroke-dasharray="4 4" />
+<line x1="440" y1="96" x2="440" y2="346" stroke="#64748b" stroke-opacity="0.25" stroke-dasharray="4 4" />
+<line x1="600" y1="96" x2="600" y2="346" stroke="#34d399" stroke-opacity="0.35" stroke-dasharray="4 4" />
+<line x1="120" y1="186" x2="760" y2="186" stroke="#64748b" stroke-opacity="0.28" stroke-dasharray="4 4" />
+<line x1="120" y1="256" x2="760" y2="256" stroke="#64748b" stroke-opacity="0.28" stroke-dasharray="4 4" />
+<line x1="120" y1="326" x2="760" y2="326" stroke="#64748b" stroke-opacity="0.28" stroke-dasharray="4 4" />
+<rect x="120" y="346" width="640" height="110" fill="#1e293b" fill-opacity="0.65" />
+<line x1="120" y1="346" x2="760" y2="346" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="6 4" />
+<g transform="translate(216.0,110.0)"><rect width="128.0" height="22" rx="6" fill="#f43f5e" fill-opacity="0.14" stroke="#f43f5e" stroke-opacity="0.55" stroke-width="1" /><text x="64.0" y="14.6" text-anchor="middle" class="mono" font-size="10.5" font-weight="600" fill="#f43f5e">EnemyPositions</text></g>
+<g transform="translate(536.0,110.0)"><rect width="128.0" height="22" rx="6" fill="#34d399" fill-opacity="0.14" stroke="#34d399" stroke-opacity="0.55" stroke-width="1" /><text x="64.0" y="14.6" text-anchor="middle" class="mono" font-size="10.5" font-weight="600" fill="#34d399">PartyPositions</text></g>
+<line x1="290" y1="150" x2="590" y2="150" stroke="#64748b" stroke-width="1.2" marker-start="url(#arrow-dim)" marker-end="url(#arrow-dim)" />
+<rect x="355" y="139" width="170" height="22" rx="6" fill="#141b2d" stroke="#334155" />
+<text x="440" y="154" text-anchor="middle" class="sans" font-size="11" fill="#94a3b8">320px Attack Lunge Stage</text>
+<circle cx="280" cy="186" r="11" fill="#f43f5e" fill-opacity="0.18" stroke="#f43f5e" stroke-width="1.5" />
+<line x1="274" y1="186" x2="286" y2="186" stroke="#f43f5e" stroke-width="1.2" />
+<line x1="280" y1="180" x2="280" y2="192" stroke="#f43f5e" stroke-width="1.2" />
+<text x="262" y="184" text-anchor="end" class="mono" font-size="11" font-weight="600" fill="#f8fafc">EnemySlot0</text>
+<text x="262" y="198" text-anchor="end" class="mono" font-size="10" fill="#f43f5e">(160, 90)</text>
+<circle cx="280" cy="256" r="11" fill="#f43f5e" fill-opacity="0.18" stroke="#f43f5e" stroke-width="1.5" />
+<line x1="274" y1="256" x2="286" y2="256" stroke="#f43f5e" stroke-width="1.2" />
+<line x1="280" y1="250" x2="280" y2="262" stroke="#f43f5e" stroke-width="1.2" />
+<text x="262" y="254" text-anchor="end" class="mono" font-size="11" font-weight="600" fill="#f8fafc">EnemySlot1</text>
+<text x="262" y="268" text-anchor="end" class="mono" font-size="10" fill="#f43f5e">(160, 160)</text>
+<circle cx="280" cy="326" r="11" fill="#f43f5e" fill-opacity="0.18" stroke="#f43f5e" stroke-width="1.5" />
+<line x1="274" y1="326" x2="286" y2="326" stroke="#f43f5e" stroke-width="1.2" />
+<line x1="280" y1="320" x2="280" y2="332" stroke="#f43f5e" stroke-width="1.2" />
+<text x="262" y="324" text-anchor="end" class="mono" font-size="11" font-weight="600" fill="#f8fafc">EnemySlot2</text>
+<text x="262" y="338" text-anchor="end" class="mono" font-size="10" fill="#f43f5e">(160, 230)</text>
+<circle cx="600" cy="186" r="11" fill="#34d399" fill-opacity="0.18" stroke="#34d399" stroke-width="1.5" />
+<line x1="594" y1="186" x2="606" y2="186" stroke="#34d399" stroke-width="1.2" />
+<line x1="600" y1="180" x2="600" y2="192" stroke="#34d399" stroke-width="1.2" />
+<text x="618" y="184" text-anchor="start" class="mono" font-size="11" font-weight="600" fill="#f8fafc">PartySlot0</text>
+<text x="618" y="198" text-anchor="start" class="mono" font-size="10" fill="#34d399">(480, 90)</text>
+<circle cx="600" cy="256" r="11" fill="#34d399" fill-opacity="0.18" stroke="#34d399" stroke-width="1.5" />
+<line x1="594" y1="256" x2="606" y2="256" stroke="#34d399" stroke-width="1.2" />
+<line x1="600" y1="250" x2="600" y2="262" stroke="#34d399" stroke-width="1.2" />
+<text x="618" y="254" text-anchor="start" class="mono" font-size="11" font-weight="600" fill="#f8fafc">PartySlot1</text>
+<text x="618" y="268" text-anchor="start" class="mono" font-size="10" fill="#34d399">(480, 160)</text>
+<circle cx="600" cy="326" r="11" fill="#34d399" fill-opacity="0.18" stroke="#34d399" stroke-width="1.5" />
+<line x1="594" y1="326" x2="606" y2="326" stroke="#34d399" stroke-width="1.2" />
+<line x1="600" y1="320" x2="600" y2="332" stroke="#34d399" stroke-width="1.2" />
+<text x="618" y="324" text-anchor="start" class="mono" font-size="11" font-weight="600" fill="#f8fafc">PartySlot2</text>
+<text x="618" y="338" text-anchor="start" class="mono" font-size="10" fill="#34d399">(480, 230)</text>
+<line x1="440" y1="186" x2="440" y2="256" stroke="#64748b" stroke-width="1.2" marker-start="url(#arrow-dim)" marker-end="url(#arrow-dim)" />
+<text x="448" y="225" class="mono" font-size="10" fill="#94a3b8">70px pitch</text>
+<rect x="136" y="354" width="172" height="86" rx="6" fill="#0b1120" stroke="#38bdf8" stroke-width="1.4" />
+<text x="146" y="369" class="mono" font-size="10.5" font-weight="700" fill="#38bdf8">BattleMenu</text>
+<text x="146" y="386" class="mono" font-size="10" fill="#fbbf24">▸ Attack (focused)</text>
+<text x="146" y="400" class="mono" font-size="10" fill="#64748b">  Magic (disabled)</text>
+<text x="146" y="414" class="mono" font-size="10" fill="#e2e8f0">  Defend</text>
+<text x="146" y="428" class="mono" font-size="10" fill="#e2e8f0">  Item</text>
+<rect x="336" y="362" width="222" height="78" rx="6" fill="#0b1120" stroke="#a78bfa" stroke-width="1.4" />
+<text x="346" y="378" class="mono" font-size="10.5" font-weight="700" fill="#a78bfa">TargetSelect</text>
+<text x="346" y="398" class="mono" font-size="10" fill="#e2e8f0">▸ Slime (HP: 30)</text>
+<text x="346" y="415" class="mono" font-size="10" fill="#94a3b8">  Slime B (HP: 30)</text>
+<text x="346" y="431" class="sans" font-size="9.5" fill="#64748b">Anchor: Bottom Center / Right (16px)</text>
+<text x="746" y="384" text-anchor="end" class="mono" font-size="10.5" font-weight="600" fill="#fbbf24">Bottom UI Band</text>
+<text x="746" y="400" text-anchor="end" class="mono" font-size="10" fill="#e2e8f0">y = 250..360 (110px)</text>
+<text x="746" y="416" text-anchor="end" class="sans" font-size="10" fill="#94a3b8">BattleUI CanvasLayer L10</text>
+<text x="776" y="118" class="mono" font-size="11" font-weight="700" fill="#f8fafc">Scene Tree</text>
+<text x="776" y="140" class="mono" font-size="10" fill="#e2e8f0">Battle (Node2D)</text>
+<text x="776" y="158" class="mono" font-size="10" fill="#94a3b8">├─ Background</text>
+<text x="776" y="176" class="mono" font-size="10" fill="#34d399">├─ PartyPositions</text>
+<text x="776" y="194" class="mono" font-size="10" fill="#34d399">│  └─ PartySlot0..2</text>
+<text x="776" y="212" class="mono" font-size="10" fill="#f43f5e">├─ EnemyPositions</text>
+<text x="776" y="230" class="mono" font-size="10" fill="#f43f5e">│  └─ EnemySlot0..2</text>
+<text x="776" y="248" class="mono" font-size="10" fill="#38bdf8">├─ BattleUI (L10)</text>
+<text x="776" y="266" class="mono" font-size="10" fill="#38bdf8">│  ├─ BattleMenu</text>
+<text x="776" y="284" class="mono" font-size="10" fill="#a78bfa">│  └─ TargetSelect</text>
+<text x="776" y="302" class="mono" font-size="10" fill="#fbbf24">└─ StateMachine</text>
+<text x="120" y="488" class="sans" font-size="11.5" fill="#94a3b8">Offsets: BattleMenu uses <tspan class="mono" fill="#38bdf8">Bottom Left (Offset Left=16, Bottom=-16, Padding=8)</tspan>; TargetSelect sits beside it inside <tspan class="mono" fill="#fbbf24">y=250..360</tspan>.</text>
+</svg>

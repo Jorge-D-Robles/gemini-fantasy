@@ -1,0 +1,181 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 490" width="920" height="490" role="img" aria-labelledby="m02-title m02-desc">
+  <title id="m02-title">Godot SceneTree Lifecycle Order</title>
+  <desc id="m02-desc">Four-stage SceneTree lifecycle traversal on a Parent and Child node hierarchy: _init() object allocation before tree entry, top-down _enter_tree() from Parent to Children, bottom-up _ready() from Children to Parent, the active frame loop, and bottom-up _exit_tree() on removal.</desc>
+
+  <defs>
+    <marker id="arr-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arr-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f43f5e"/>
+    </marker>
+    <marker id="arr-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+
+  <rect width="920" height="490" fill="#0f172a"/>
+
+  <!-- Header -->
+  <text x="32" y="34" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="18" font-weight="700" fill="#e2e8f0">SceneTree Node Lifecycle Traversal</text>
+  <text x="32" y="54" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12.5" fill="#94a3b8">Deterministic pass order on a Parent / Child subtree (e.g. CharacterBody2D + Sprite2D + CollisionShape2D)</text>
+
+  <!-- ==================== STAGE 1: _init() ==================== -->
+  <rect x="28" y="74" width="204" height="316" rx="8" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5"/>
+  <rect x="28" y="74" width="204" height="44" rx="8" fill="#29200e"/>
+  <rect x="28" y="106" width="204" height="12" fill="#29200e"/>
+  <text x="130" y="96" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="13.5" font-weight="700" fill="#fbbf24">1. _init()</text>
+  <text x="130" y="112" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#fde68a">Allocated in Memory</text>
+
+  <!-- Detached nodes (no tree yet) -->
+  <rect x="64" y="138" width="132" height="34" rx="5" fill="#0f172a" stroke="#fbbf24" stroke-dasharray="4 3" stroke-width="1.2"/>
+  <text x="130" y="159" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11.5" fill="#e2e8f0">Parent</text>
+
+  <rect x="40" y="206" width="84" height="34" rx="5" fill="#0f172a" stroke="#fbbf24" stroke-dasharray="4 3" stroke-width="1.2"/>
+  <text x="82" y="227" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" fill="#e2e8f0">Child A</text>
+
+  <rect x="136" y="206" width="84" height="34" rx="5" fill="#0f172a" stroke="#fbbf24" stroke-dasharray="4 3" stroke-width="1.2"/>
+  <text x="178" y="227" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" fill="#e2e8f0">Child B</text>
+
+  <text x="130" y="191" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" fill="#94a3b8">No SceneTree yet</text>
+
+  <!-- Stage 1 notes -->
+  <rect x="40" y="264" width="180" height="114" rx="6" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="50" y="283" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="700" fill="#fbbf24">Rules &amp; Gotcha</text>
+  <text x="50" y="301" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#e2e8f0">&#8226; Runs when object is</text>
+  <text x="58" y="315" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#e2e8f0">instantiated in RAM.</text>
+  <text x="50" y="334" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#f43f5e">&#8226; $Child is NULL here!</text>
+  <text x="50" y="352" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#94a3b8">&#8226; Use @onready to defer</text>
+  <text x="58" y="366" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#94a3b8">child node lookups.</text>
+
+  <!-- Stage transition arrow 1 -> 2 -->
+  <line x1="234" y1="220" x2="246" y2="220" stroke="#94a3b8" stroke-width="2" marker-end="url(#arr-slate)"/>
+
+  <!-- ==================== STAGE 2: _enter_tree() ==================== -->
+  <rect x="248" y="74" width="204" height="316" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+  <rect x="248" y="74" width="204" height="44" rx="8" fill="#0c2d48"/>
+  <rect x="248" y="106" width="204" height="12" fill="#0c2d48"/>
+  <text x="350" y="96" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="13.5" font-weight="700" fill="#38bdf8">2. _enter_tree()</text>
+  <text x="350" y="112" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="600" fill="#bae6fd">TOP-DOWN (Parent &#8594; Child)</text>
+
+  <!-- Tree connectors -->
+  <line x1="350" y1="172" x2="306" y2="204" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-sky)"/>
+  <line x1="350" y1="172" x2="394" y2="204" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-sky)"/>
+
+  <!-- Nodes with order badges -->
+  <rect x="284" y="138" width="132" height="34" rx="5" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+  <circle cx="297" cy="155" r="8" fill="#38bdf8"/>
+  <text x="297" y="159" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" fill="#0f172a">1</text>
+  <text x="358" y="159" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11.5" fill="#e2e8f0">Parent</text>
+
+  <rect x="260" y="206" width="84" height="34" rx="5" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+  <circle cx="272" cy="223" r="8" fill="#38bdf8"/>
+  <text x="272" y="227" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" fill="#0f172a">2</text>
+  <text x="311" y="227" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#e2e8f0">Child A</text>
+
+  <rect x="356" y="206" width="84" height="34" rx="5" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+  <circle cx="368" cy="223" r="8" fill="#38bdf8"/>
+  <text x="368" y="227" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" fill="#0f172a">3</text>
+  <text x="407" y="227" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#e2e8f0">Child B</text>
+
+  <!-- Stage 2 notes -->
+  <rect x="260" y="264" width="180" height="114" rx="6" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="270" y="283" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="700" fill="#38bdf8">Pass 1: Join Tree</text>
+  <text x="270" y="301" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#e2e8f0">&#8226; Parent enters tree first,</text>
+  <text x="278" y="315" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#e2e8f0">then children in order.</text>
+  <text x="270" y="334" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#94a3b8">&#8226; Re-runs if node is</text>
+  <text x="278" y="348" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#94a3b8">removed &amp; re-added.</text>
+  <text x="270" y="366" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#94a3b8">&#8226; Children not ready yet.</text>
+
+  <!-- Stage transition arrow 2 -> 3 -->
+  <line x1="454" y1="220" x2="466" y2="220" stroke="#94a3b8" stroke-width="2" marker-end="url(#arr-slate)"/>
+
+  <!-- ==================== STAGE 3: _ready() ==================== -->
+  <rect x="468" y="74" width="204" height="316" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+  <rect x="468" y="74" width="204" height="44" rx="8" fill="#0f2922"/>
+  <rect x="468" y="106" width="204" height="12" fill="#0f2922"/>
+  <text x="570" y="96" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="13.5" font-weight="700" fill="#34d399">3. _ready()</text>
+  <text x="570" y="112" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="600" fill="#a7f3d0">BOTTOM-UP (Child &#8594; Parent)</text>
+
+  <!-- Bottom-up arrows -->
+  <line x1="526" y1="206" x2="564" y2="174" stroke="#34d399" stroke-width="2" marker-end="url(#arr-emerald)"/>
+  <line x1="614" y1="206" x2="576" y2="174" stroke="#34d399" stroke-width="2" marker-end="url(#arr-emerald)"/>
+
+  <!-- Nodes with order badges -->
+  <rect x="504" y="138" width="132" height="34" rx="5" fill="#0f172a" stroke="#34d399" stroke-width="1.5"/>
+  <circle cx="517" cy="155" r="8" fill="#34d399"/>
+  <text x="517" y="159" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" fill="#0f172a">3</text>
+  <text x="578" y="159" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11.5" fill="#e2e8f0">Parent</text>
+
+  <rect x="480" y="206" width="84" height="34" rx="5" fill="#0f172a" stroke="#34d399" stroke-width="1.5"/>
+  <circle cx="492" cy="223" r="8" fill="#34d399"/>
+  <text x="492" y="227" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" fill="#0f172a">1</text>
+  <text x="531" y="227" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#e2e8f0">Child A</text>
+
+  <rect x="576" y="206" width="84" height="34" rx="5" fill="#0f172a" stroke="#34d399" stroke-width="1.5"/>
+  <circle cx="588" cy="223" r="8" fill="#34d399"/>
+  <text x="588" y="227" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" fill="#0f172a">2</text>
+  <text x="627" y="227" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#e2e8f0">Child B</text>
+
+  <!-- Stage 3 notes -->
+  <rect x="480" y="264" width="180" height="114" rx="6" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="490" y="283" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="700" fill="#34d399">Pass 2: Safe Contract</text>
+  <text x="490" y="301" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#e2e8f0">&#8226; @onready vars populate</text>
+  <text x="498" y="315" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#e2e8f0">right before _ready().</text>
+  <text x="490" y="334" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#a7f3d0">&#8226; Children are guaranteed</text>
+  <text x="498" y="348" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#a7f3d0">ready for Parent._ready().</text>
+  <text x="490" y="366" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#94a3b8">&#8226; Runs once on first entry.</text>
+
+  <!-- Stage transition arrow 3 -> 4 -->
+  <line x1="674" y1="220" x2="686" y2="220" stroke="#94a3b8" stroke-width="2" marker-end="url(#arr-slate)"/>
+
+  <!-- ==================== STAGE 4: _exit_tree() ==================== -->
+  <rect x="688" y="74" width="204" height="316" rx="8" fill="#1e293b" stroke="#f43f5e" stroke-width="1.5"/>
+  <rect x="688" y="74" width="204" height="44" rx="8" fill="#2d121d"/>
+  <rect x="688" y="106" width="204" height="12" fill="#2d121d"/>
+  <text x="790" y="96" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="13.5" font-weight="700" fill="#f43f5e">4. _exit_tree()</text>
+  <text x="790" y="112" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="600" fill="#fecdd3">BOTTOM-UP (Child &#8594; Parent)</text>
+
+  <!-- Bottom-up teardown arrows -->
+  <line x1="746" y1="206" x2="784" y2="174" stroke="#f43f5e" stroke-width="2" marker-end="url(#arr-rose)"/>
+  <line x1="834" y1="206" x2="796" y2="174" stroke="#f43f5e" stroke-width="2" marker-end="url(#arr-rose)"/>
+
+  <!-- Nodes with order badges -->
+  <rect x="724" y="138" width="132" height="34" rx="5" fill="#0f172a" stroke="#f43f5e" stroke-width="1.5"/>
+  <circle cx="737" cy="155" r="8" fill="#f43f5e"/>
+  <text x="737" y="159" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" fill="#0f172a">3</text>
+  <text x="798" y="159" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11.5" fill="#e2e8f0">Parent</text>
+
+  <rect x="700" y="206" width="84" height="34" rx="5" fill="#0f172a" stroke="#f43f5e" stroke-width="1.5"/>
+  <circle cx="712" cy="223" r="8" fill="#f43f5e"/>
+  <text x="712" y="227" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" fill="#0f172a">1</text>
+  <text x="751" y="227" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#e2e8f0">Child A</text>
+
+  <rect x="796" y="206" width="84" height="34" rx="5" fill="#0f172a" stroke="#f43f5e" stroke-width="1.5"/>
+  <circle cx="808" cy="223" r="8" fill="#f43f5e"/>
+  <text x="808" y="227" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" fill="#0f172a">2</text>
+  <text x="847" y="227" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#e2e8f0">Child B</text>
+
+  <!-- Stage 4 notes -->
+  <rect x="700" y="264" width="180" height="114" rx="6" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="710" y="283" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="700" fill="#f43f5e">Removal / Scene Swap</text>
+  <text x="710" y="301" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#e2e8f0">&#8226; Children exit before</text>
+  <text x="718" y="315" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#e2e8f0">parent leaves tree.</text>
+  <text x="710" y="334" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#94a3b8">&#8226; Triggered by remove_child()</text>
+  <text x="718" y="348" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#94a3b8">or queue_free().</text>
+  <text x="710" y="366" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#94a3b8">&#8226; Clean up external refs.</text>
+
+  <!-- ==================== ACTIVE FRAME LOOP FOOTER ==================== -->
+  <rect x="28" y="408" width="864" height="58" rx="8" fill="#1e293b" stroke="#a78bfa" stroke-width="1.3"/>
+  <rect x="42" y="420" width="144" height="34" rx="5" fill="#1e1633" stroke="#a78bfa" stroke-width="1"/>
+  <text x="114" y="441" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#a78bfa">Active Frame Loop</text>
+
+  <text x="204" y="433" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11.5" font-weight="600" fill="#38bdf8">_physics_process(delta)</text>
+  <text x="394" y="433" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" fill="#e2e8f0">Fixed 60 Hz tick (CharacterBody2D movement, collisions)</text>
+
+  <text x="204" y="453" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11.5" font-weight="600" fill="#34d399">_process(delta)</text>
+  <text x="394" y="453" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" fill="#e2e8f0">Every rendered frame (visuals, timers, UI updates) between stages 3 &amp; 4</text>
+</svg>

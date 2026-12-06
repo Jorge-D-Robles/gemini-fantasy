@@ -32,6 +32,11 @@ Before dragging nodes into the tree, learn the **three rules of Godot's Control 
 2. **Containers own child geometry:** Any child inside a `Container` (`PanelContainer`, `MarginContainer`, `VBoxContainer`) has its `position` and `size` overwritten on every layout pass. Don't drag children around manually inside a container; negotiate size with **`custom_minimum_size`** and **Size Flags** (`Fill`, `Expand`).
 3. **`CanvasLayer` + `mouse_filter`:** Wrapping our UI in a **`CanvasLayer`** pins it to screen-space viewport coordinates, immune to `Camera2D` scroll and zoom (`layer = 10` keeps dialogue above the world and below `SceneManager`'s `layer = 100` transition fade). And every Control has a **`mouse_filter`** (`Stop` blocks clicks from reaching anything behind it, `Pass` lets unhandled clicks bubble up, `Ignore` makes overlays transparent to mouse input).
 
+<figure>
+  <img src="diagrams/m11-control-anchors.svg" alt="Box-model diagram on a 640x360 viewport comparing normalized Control anchors [0.0..1.0] against pixel offsets, showing how anchor_top = 0.75 with zeroed offsets produces a responsive bottom-25% panel while a leftover negative offset_top breaks height" width="920" height="500" loading="lazy">
+  <figcaption>Normalized anchors pin a <code>Control</code> node to viewport percentages while offsets add fixed pixel margins — zeroing leftover offsets after picking a preset keeps the dialogue box locked to the bottom 25%.</figcaption>
+</figure>
+
 > **Spiral:** Remember `SceneManager`'s `TransitionLayer` (`layer = 100`) from Module 7? We're starting a clean `CanvasLayer` budget here: `10` for dialogue, `20` for modal menus in Module 12, and `100` for transitions on top of everything.
 
 > **See:** [Size and anchors](https://docs.godotengine.org/en/stable/tutorials/ui/size_and_anchors.html), how Control nodes position themselves.
@@ -146,6 +151,10 @@ graph TD
 - Text: "" (empty, filled at runtime)
 
 The result is a dark panel at the bottom of the screen with a speaker name on top and dialogue text below, the classic JRPG textbox.
+
+Experiment with Godot's anchor presets, `anchor_top`, and `offset_top` in the sandbox below, and toggle between `640×360` and `1280×720` to see why normalized anchors scale cleanly while leftover pixel offsets distort the box.
+
+<div class="interactive-widget" data-widget="control-anchors"></div>
 
 ## The Typewriter Effect
 
@@ -322,6 +331,15 @@ Instance `dialogue_box.tscn` as a **direct child of the `Willowbrook` root node*
 2. Placing `DialogueBox` *below* `YSortGroup` ensures `DialogueBox._unhandled_input()` runs *before* `NPC._unhandled_input()` in Godot's reverse-tree propagation order, so pressing `interact` to advance or close dialogue never re-triggers the NPC underneath.
 
 > **Spiral:** That reverse depth-first `_unhandled_input()` order is the exact Module 10 pipeline rule in action: scene tree ordering is part of your input priority.
+
+<figure>
+  <img src="diagrams/m11-input-pipeline.svg" alt="Five-stage Godot 4.6 InputEvent waterfall (_input, _gui_input, _shortcut_input, _unhandled_key_input, _unhandled_input) showing set_input_as_handled() short-circuiting and reverse depth-first tree order where DialogueBox consumes interact before NPC" width="920" height="530" loading="lazy">
+  <figcaption>Godot's five-stage input pipeline and reverse depth-first <code>_unhandled_input()</code> order: placing <code>DialogueBox</code> below <code>YSortGroup</code> lets the dialogue box consume <code>interact</code> before any NPC underneath sees it.</figcaption>
+</figure>
+
+Step through the input pipeline below with different keys, dialogue states, and `mouse_filter` settings to watch where events get consumed or pass through to the world.
+
+<div class="interactive-widget" data-widget="input-pipeline"></div>
 
 Replace the contents of `willowbrook.gd` (the Module 10 `print()` prototype is now replaced):
 

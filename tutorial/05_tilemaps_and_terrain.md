@@ -16,12 +16,10 @@ Imagine drawing the entire overworld of Chrono Trigger as a single image. It wou
 
 In Godot, you build maps by stacking separate **TileMapLayer** nodes like transparent acetate sheets:
 
-```
-Layer 4: AbovePlayer   treetops, roof overhangs (drawn on top of the player)
-Layer 3: Objects       trees, rocks, signs, fences
-Layer 2: Detail        flowers, cracks, path borders
-Layer 1: Ground        grass, dirt, water
-```
+<figure>
+  <img src="diagrams/m05-tilemap-layers.svg" alt="Isometric exploded stack of four TileMapLayer nodes compositing bottom to top: Ground, Detail, Objects inside YSortGroup with the Player and NPCs, and AbovePlayer canopy overhangs, all sharing town_tileset.tres" width="920" height="530" loading="lazy">
+  <figcaption>Four stacked <code>TileMapLayer</code> nodes share a single <code>TileSet</code> resource while separating terrain, surface detail, Y-sorted props, and overhead canopy.</figcaption>
+</figure>
 
 The ground layer fills every cell, the detail layer adds sparse accents, the object layer holds props the player can walk behind or in front of, and the above-player layer draws over everything. This is how classic and modern 2D JRPGs alike build entire worlds out of compact sprite sheets.
 
@@ -224,6 +222,11 @@ This is the creative part. You're designing a town by painting tiles directly in
 - **Some water** on one side, such as a pond or a stream running along an edge
 - **Trees** around the perimeter to create natural boundaries and make the town feel nestled in the surrounding wilderness
 - **Open space**: don't fill every cell. Leave room for the player to walk around, and leave some grass visible. Real towns have empty space.
+
+<figure>
+  <img src="images/concepts/willowbrook-town.jpg" alt="Top-down 16-bit pixel-art concept mockup of Willowbrook village showing timber-framed cottages, cobblestone paths converging on a central stone fountain, fenced flower beds, barrels, willow and oak trees, and the hero beside a village elder" width="960" height="536" loading="lazy">
+  <figcaption>Visual target for Willowbrook: aim for clear walking lanes, distinct building silhouettes, a memorable town centerpiece, and open grassy breathing room rather than filling every tile.</figcaption>
+</figure>
 
 **If you've never designed a tilemap before,** here's a starter layout to work from. You can modify it freely; the goal is to give you a concrete starting point rather than a blank canvas:
 

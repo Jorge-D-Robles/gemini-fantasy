@@ -364,6 +364,10 @@ Defense gives diminishing returns. The first 10 points of defense reduce a lot o
 
 Our subtractive formula is the right choice for Crystal Saga's scope. If you extend the game significantly, revisit the formula when you notice balance problems (damage too low at high levels, or defense becoming meaningless).
 
+Try adjusting Aiden's, Lira's, and the Crystal Cavern enemies' stats below to see how `BattlerData.calculate_damage()`, defending (`DEF × 2`), and speed-sorted turn order behave in real time:
+
+<div class="interactive-widget" data-widget="battle-calculator"></div>
+
 ### Accuracy, Evasion, and Critical Hits
 
 Our formula always hits. That's fine for a tutorial game, but commercial JRPGs usually layer accuracy on top of damage. Here's the general pattern:

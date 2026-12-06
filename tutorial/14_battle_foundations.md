@@ -8,6 +8,11 @@ A connected world with NPCs, dialogue, inventory, and Resources. Everything befo
 
 The battle scene skeleton: party and enemies displayed on screen, a state machine controlling the flow of combat, a turn order system, and transitions between the overworld and battle. By the end, battles will start and cycle through turns, even if we can't take actions yet (that's Module 15).
 
+<figure>
+  <img src="images/concepts/crystal-cavern-battle.jpg" alt="16-bit pixel-art battle scene inside Crystal Cavern showing a Crystal Guardian golem and Crystal Slime facing off on the left against Aiden with sword and shield and Lira with her crystal staff on the right" width="960" height="536" loading="lazy">
+  <figcaption>Visual target for Part IV: Aiden and Lira facing Crystal Cavern enemies in turn-based combat (command UI added in Module 15).</figcaption>
+</figure>
+
 ## Scaling Up: From Enum to Node-Based State Machine
 
 A JRPG battle is one of the most complex state flows in all of game development. Think about a single turn in Final Fantasy VI: the game waits for your ATB gauge to fill, shows the command menu, you pick Magic, it shows the spell list, you pick Fire, it shows the target list, you pick an enemy, the character runs forward, the spell animation plays, damage numbers pop up, the game checks if anyone died, and then it moves to the next character. Each of those phases has different rules about what input is allowed, what's displayed, and what happens next.
@@ -260,6 +265,11 @@ Position the Marker2D nodes inside our `640x360` viewport to create the classic 
 | EnemySlot2 | (160, 230) | Bottom enemy |
 
 Party on the right, enemies on the left, with generous space in the center for attack slides and room along the bottom (`y = 250` to `360`) for the battle menu we'll add in Module 15.
+
+<figure>
+  <img src="diagrams/m14-battle-layout.svg" alt="640x360 battle screen coordinate blueprint showing EnemySlot0 through EnemySlot2 at x=160 and PartySlot0 through PartySlot2 at x=480 along y=90, 160, and 230, with a 320px center attack lane and BattleUI band from y=250 to 360" width="900" height="520" loading="lazy">
+  <figcaption>1:1 viewport blueprint of <code>battle.tscn</code>: Marker2D combatant slots at y=90, 160, and 230 leave the bottom y=250 to 360 band clear for Module 15's BattleUI.</figcaption>
+</figure>
 
 For the background, add the `ColorRect` node first. Set its color to a dark blue-grey (e.g., `Color(0.15, 0.15, 0.25)`) and set its Layout to **Full Rect** (select the node, then in the toolbar use Layout → Full Rect).
 

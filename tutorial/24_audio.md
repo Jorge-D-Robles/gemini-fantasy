@@ -355,6 +355,11 @@ If you have never worked with audio DSP before, `AudioServer`'s API has one big 
 
 Human hearing perceives loudness logarithmically, not linearly. Every `-6 dB` roughly halves perceived amplitude (`0 dB` is maximum digital output before clipping; `-60 dB` to `-80 dB` is effectively silent). If you wire a `0.0..1.0` slider linearly to `-80..0 dB`, the bottom 70% of the slider sounds almost muted and all usable volume is crammed into the top sliver.
 
+<figure>
+  <img src="diagrams/m24-db-linear-curve.svg" alt="Logarithmic curve of Godot linear_to_db() from -80 to 0 dB versus linear amplitude 0.0 to 1.0, highlighting -20 dB at 10%, -6 dB at 50%, 0 dB at 100%, and 0.0 mapping to -INF dB" width="900" height="520" loading="lazy">
+  <figcaption>Why sliders use linear amplitude: <code>linear_to_db(x) = 20 · log10(x)</code> preserves even perceptual loudness steps where a naive linear-to-dB mapping collapses below 30%.</figcaption>
+</figure>
+
 Godot gives you `@GlobalScope.linear_to_db()` and `@GlobalScope.db_to_linear()` to bridge UI math (`0.0..1.0`) and audio math (`-INF..0.0 dB`):
 
 ```gdscript
@@ -367,6 +372,10 @@ AudioServer.set_bus_mute(music_idx, true)
 AudioServer.set_bus_volume_db(music_idx, linear_to_db(0.5))  # ~ -6.02 dB
 AudioServer.set_bus_volume_linear(music_idx, 0.5)            # Equivalent shortcut
 ```
+
+Drag the two sliders side by side below to compare a raw `-40..0 dB` slider against Godot's `volume_linear` (`0.00..1.00`) scaling and see why `0.0` maps to `-inf dB`:
+
+<div class="interactive-widget" data-widget="audio-db-slider"></div>
 
 > **See:** [Audio buses](https://docs.godotengine.org/en/stable/tutorials/audio/audio_buses.html), for decibel scaling, routing, and `default_bus_layout.tres`.
 
