@@ -16,10 +16,10 @@ const PUBLIC_DIR = path.join(__dirname, "public");
 const PART_GROUPINGS = [
   { name: "Part I: Welcome to Godot", range: [1, 4] },
   { name: "Part II: Building the World", range: [5, 8] },
-  { name: "Part III: Data and Dialogue", range: [9, 13] },
-  { name: "Part IV: Combat", range: [14, 19] },
-  { name: "Part V: Systems", range: [20, 23] },
-  { name: "Part VI: Polish", range: [24, 27] },
+  { name: "Part III: Data, NPCs, and UI", range: [9, 13] },
+  { name: "Part IV: Combat and the Dungeon", range: [14, 19] },
+  { name: "Part V: Progression and Persistence", range: [20, 23] },
+  { name: "Part VI: Finishing the Game", range: [24, 27] },
 ];
 
 // ─── Register GDScript grammar ─────────────────────────
@@ -31,7 +31,7 @@ hljs.registerLanguage("gd", gdscriptGrammar);
 
 const renderer = new marked.Renderer();
 
-// Blockquote classification — detect See:/Note: prefixes
+// Blockquote classification — detect See:/Note:/Warning:/Spiral: prefixes
 renderer.blockquote = function ({ tokens }) {
   var body = this.parser.parse(tokens);
   if (body.includes("<strong>See:</strong>")) {
@@ -39,6 +39,12 @@ renderer.blockquote = function ({ tokens }) {
   }
   if (body.includes("<strong>Note:</strong>")) {
     return '<blockquote class="note">' + body + "</blockquote>\n";
+  }
+  if (body.includes("<strong>Warning:</strong>")) {
+    return '<blockquote class="warning">' + body + "</blockquote>\n";
+  }
+  if (body.includes("<strong>Spiral:</strong>")) {
+    return '<blockquote class="spiral">' + body + "</blockquote>\n";
   }
   return "<blockquote>" + body + "</blockquote>\n";
 };
@@ -572,14 +578,11 @@ function build() {
   );
   console.log("  ✓ scripts.js copied");
 
-  // Copy public assets
+  // Copy public assets (supporting nested subdirectories like images/ or diagrams/)
   if (fs.existsSync(PUBLIC_DIR)) {
+    fs.cpSync(PUBLIC_DIR, DIST_DIR, { recursive: true });
     var publicFiles = fs.readdirSync(PUBLIC_DIR);
     for (var f of publicFiles) {
-      fs.copyFileSync(
-        path.join(PUBLIC_DIR, f),
-        path.join(DIST_DIR, f)
-      );
       console.log("  ✓ " + f + " copied");
     }
   }

@@ -258,6 +258,7 @@
 
 .prose blockquote.doc-reference::before {
   content: "📖 ";
+  content: "📖 " / "";
   @apply mr-1;
 }
 
@@ -268,7 +269,36 @@
 
 .prose blockquote.note::before {
   content: "💡 ";
+  content: "💡 " / "";
   @apply mr-1;
+}
+
+/* Warning blockquotes — rose accent */
+.prose blockquote.warning {
+  @apply border-l-rose-500 bg-rose-950/25;
+}
+
+.prose blockquote.warning::before {
+  content: "⚠️ ";
+  content: "⚠️ " / "";
+  @apply mr-1;
+}
+
+/* Spiral learning callback blockquotes — violet accent */
+.prose blockquote.spiral {
+  @apply border-l-violet-400 bg-violet-950/25;
+}
+
+.prose blockquote.spiral::before {
+  content: "🌀 ";
+  content: "🌀 " / "";
+  @apply mr-1;
+}
+
+@media (forced-colors: active) {
+  .prose blockquote {
+    border-left-color: Highlight;
+  }
 }
 
 /* ─── Tables ───────────────────────────────────────── */
@@ -322,6 +352,21 @@
   margin: 0 auto;
   max-width: 100%;
   height: auto;
+}
+
+/* ─── Figures and Images ───────────────────────────── */
+
+.prose figure {
+  @apply my-6;
+}
+
+.prose img,
+.prose figure svg {
+  @apply max-w-full h-auto rounded-lg border border-slate-700/60 mx-auto block;
+}
+
+.prose figcaption {
+  @apply text-xs text-slate-400 text-center mt-2;
 }
 
 /* ─── Sidebar ──────────────────────────────────────── */
