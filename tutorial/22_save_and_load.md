@@ -306,32 +306,10 @@ Create `res://autoloads/save_manager.gd` and register it as an autoload (**Proje
 
 > **Note:** `await` is a GDScript coroutine feature. The reason SaveManager is an autoload is architectural: it owns persistent save-slot behavior and orchestrates scene changes from a node that is not freed when gameplay scenes are replaced.
 
-```mermaid
-graph TD
-    Crystal["Save Crystal opens save slot UI"]
-    Save["SaveManager.save_game(slot)"]
-    Gather["Call to_save_data() on\nGameManager, InventoryManager,\nPartyManager, QuestManager"]
-    Write["JSON.stringify()\nwrite to user://saves/"]
-    Load["SaveManager.load_game(slot)"]
-    Read["Read file\nJSON.parse()"]
-    Restore["Call from_save_data() on each manager"]
-    Scene["change_scene_to_file()\nawait scene_changed"]
-    Position["Restore player position"]
-
-    Crystal --> Save
-    Save --> Gather
-    Gather --> Write
-    Write -->|"later"| Load
-    Load --> Read
-    Read --> Restore
-    Restore --> Scene
-    Scene --> Position
-
-    style Save fill:#3498db,color:#fff
-    style Load fill:#8e44ad,color:#fff
-    style Write fill:#e67e22,color:#fff
-    style Position fill:#2ecc71,color:#fff
-```
+<figure>
+  <img src="diagrams/m22-save-load-flow.svg" alt="Two-phase save and load flow diagram showing SaveManager.save_game(slot) gathering data from GameManager, InventoryManager, PartyManager, and QuestManager to user://saves/ and load_game(slot) parsing JSON, restoring managers, calling change_scene_to_file(), awaiting scene_changed, and restoring player position" width="800" height="980" loading="lazy">
+  <figcaption><code>SaveManager</code> gathers state dictionaries from all four persistent autoloads when saving, and restores managers before awaiting <code>scene_changed</code> so the loaded scene places the player cleanly.</figcaption>
+</figure>
 
 ```gdscript
 extends Node

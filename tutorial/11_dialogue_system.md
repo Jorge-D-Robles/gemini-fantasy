@@ -33,7 +33,7 @@ Before dragging nodes into the tree, learn the **three rules of Godot's Control 
 3. **`CanvasLayer` + `mouse_filter`:** Wrapping our UI in a **`CanvasLayer`** pins it to screen-space viewport coordinates, immune to `Camera2D` scroll and zoom (`layer = 10` keeps dialogue above the world and below `SceneManager`'s `layer = 100` transition fade). And every Control has a **`mouse_filter`** (`Stop` blocks clicks from reaching anything behind it, `Pass` lets unhandled clicks bubble up, `Ignore` makes overlays transparent to mouse input).
 
 <figure>
-  <img src="diagrams/m11-control-anchors.svg" alt="Box-model diagram on a 640x360 viewport comparing normalized Control anchors [0.0..1.0] against pixel offsets, showing how anchor_top = 0.75 with zeroed offsets produces a responsive bottom-25% panel while a leftover negative offset_top breaks height" width="920" height="500" loading="lazy">
+  <img src="diagrams/m11-control-anchors.svg" alt="Box-model diagram on a 640x360 viewport comparing normalized Control anchors [0.0..1.0] against pixel offsets, showing how anchor_top = 0.75 with zeroed offsets produces a responsive bottom-25% panel while a leftover negative offset_top breaks height" width="800" height="976" loading="lazy">
   <figcaption>Normalized anchors pin a <code>Control</code> node to viewport percentages while offsets add fixed pixel margins — zeroing leftover offsets after picking a preset keeps the dialogue box locked to the bottom 25%.</figcaption>
 </figure>
 
@@ -333,7 +333,7 @@ Instance `dialogue_box.tscn` as a **direct child of the `Willowbrook` root node*
 > **Spiral:** That reverse depth-first `_unhandled_input()` order is the exact Module 10 pipeline rule in action: scene tree ordering is part of your input priority.
 
 <figure>
-  <img src="diagrams/m11-input-pipeline.svg" alt="Five-stage Godot 4.6 InputEvent waterfall (_input, _gui_input, _shortcut_input, _unhandled_key_input, _unhandled_input) showing set_input_as_handled() short-circuiting and reverse depth-first tree order where DialogueBox consumes interact before NPC" width="920" height="530" loading="lazy">
+  <img src="diagrams/m11-input-pipeline.svg" alt="Five-stage Godot 4.6 InputEvent waterfall (_input, _gui_input, _shortcut_input, _unhandled_key_input, _unhandled_input) showing set_input_as_handled() short-circuiting and reverse depth-first tree order where DialogueBox consumes interact before NPC" width="800" height="960" loading="lazy">
   <figcaption>Godot's five-stage input pipeline and reverse depth-first <code>_unhandled_input()</code> order: placing <code>DialogueBox</code> below <code>YSortGroup</code> lets the dialogue box consume <code>interact</code> before any NPC underneath sees it.</figcaption>
 </figure>
 

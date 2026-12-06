@@ -389,7 +389,7 @@ Now let's check **Y Sort Origin** so tiles and the player compare matching verti
 - When you later add tall 16×32 objects or shift a character's sprite upward by `(0, -8)` so the node origin sits at their feet, set **Y Sort Origin** to `+8` (half a 16px tile) on those tiles or layers so both anchors meet at ground level.
 
 <figure>
-  <img src="diagrams/m06-ysort-origin.svg" alt="Cross-section of a 16x16 tree tile and centered Player sprite comparing tile sort anchor at y_sort_origin = 0 (y=8 center), y_sort_origin = +8 (y=16 ground feet for shifted sprites), and the y_sort_origin = 16 trap (y=24, 8 pixels below the tile)" width="920" height="510" loading="lazy">
+  <img src="diagrams/m06-ysort-origin.svg" alt="Cross-section of a 16x16 tree tile and centered Player sprite comparing tile sort anchor at y_sort_origin = 0 (y=8 center), y_sort_origin = +8 (y=16 ground feet for shifted sprites), and the y_sort_origin = 16 trap (y=24, 8 pixels below the tile)" width="800" height="1096" loading="lazy">
   <figcaption>Comparing <code>TileMapLayer.y_sort_origin</code> against the centered Player sprite: matching centers at <code>0</code> keeps depth ordering accurate, while <code>+8</code> shifts the sort line down to ground level for foot-anchored sprites.</figcaption>
 </figure>
 

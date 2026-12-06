@@ -169,6 +169,15 @@ The power of this pattern: you can add or remove entries without recalculating t
 
 > **Note:** Implementing the cumulative-weight loop yourself makes the math transparent, and for production code Godot also provides `RandomNumberGenerator.rand_weighted(weights)` (plus deterministic `.seed` control for unit tests and reproducible replays).
 
+<figure>
+  <img src="diagrams/m17-encounter-ai-pipeline.svg" alt="Two-part diagram showing an oddment table probability strip for Cave Bats, Crystal Slimes, and Stone Golem at the top, and PlayerChoice plus AIController feeding identical Command Dictionaries into ActionExecute at the bottom" width="800" height="920" loading="lazy">
+  <figcaption>Oddment table weights automatically scale relative to their total without summing to 1.0, while both player menus and enemy AI converge onto the exact same <code>ActionExecute</code> Command Dictionary contract.</figcaption>
+</figure>
+
+<div class="interactive-widget" data-widget="oddment-ai-lab">
+  <p>Interactive oddment table roller and enemy AI inspector lab requires JavaScript.</p>
+</div>
+
 ```mermaid
 graph TD
     Walk["Player walks"] --> Dist{"Moved 16px?"}

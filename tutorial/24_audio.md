@@ -324,12 +324,12 @@ In *Undertale*, the music is so integral to the storytelling that many players w
 3. Rename the new buses to `Music` and `SFX`.
 4. Confirm both route to `Master` (the dropdown at the bottom of each bus strip defaults to `Master`).
 
-Godot automatically saves this layout to `res://default_bus_layout.tres` (commit this file to Git along with your scenes and scripts so the buses exist at runtime). Now you have three buses:
+Godot automatically saves this layout to `res://default_bus_layout.tres` (commit this file to Git along with your scenes and scripts so the buses exist at runtime). Here is how the Audio dock looks once three buses are configured:
 
-```
-Master ← Music (BGM)
-       ← SFX (sound effects)
-```
+<figure>
+  <img src="images/editor/audio-bus-dock.png" alt="Godot Editor bottom Audio dock displaying Master, BGM, and SFX bus strips with dB faders, Solo Mute Bypass buttons, Add Effect dropdowns, output routing to Master, and the Add Bus toolbar button" width="860" height="366" loading="lazy">
+  <figcaption>The bottom <strong>Audio</strong> dock showing <code>default_bus_layout.tres</code> with three buses routed to <code>Master</code> (this reference project names its music bus <code>BGM</code>; in Crystal Saga, name yours <code>Music</code> to match <code>MusicManager</code>).</figcaption>
+</figure>
 
 ```mermaid
 graph TD
@@ -356,7 +356,7 @@ If you have never worked with audio DSP before, `AudioServer`'s API has one big 
 Human hearing perceives loudness logarithmically, not linearly. Every `-6 dB` roughly halves perceived amplitude (`0 dB` is maximum digital output before clipping; `-60 dB` to `-80 dB` is effectively silent). If you wire a `0.0..1.0` slider linearly to `-80..0 dB`, the bottom 70% of the slider sounds almost muted and all usable volume is crammed into the top sliver.
 
 <figure>
-  <img src="diagrams/m24-db-linear-curve.svg" alt="Logarithmic curve of Godot linear_to_db() from -80 to 0 dB versus linear amplitude 0.0 to 1.0, highlighting -20 dB at 10%, -6 dB at 50%, 0 dB at 100%, and 0.0 mapping to -INF dB" width="900" height="520" loading="lazy">
+  <img src="diagrams/m24-db-linear-curve.svg" alt="Logarithmic curve of Godot linear_to_db() from -80 to 0 dB versus linear amplitude 0.0 to 1.0, highlighting -20 dB at 10%, -6 dB at 50%, 0 dB at 100%, and 0.0 mapping to -INF dB" width="800" height="800" loading="lazy">
   <figcaption>Why sliders use linear amplitude: <code>linear_to_db(x) = 20 · log10(x)</code> preserves even perceptual loudness steps where a naive linear-to-dB mapping collapses below 30%.</figcaption>
 </figure>
 

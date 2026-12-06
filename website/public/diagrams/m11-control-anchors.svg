@@ -1,106 +1,140 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 500" width="920" height="500" role="img" aria-labelledby="m11a-title m11a-desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 976" width="800" height="976" role="img" aria-labelledby="m11a-title m11a-desc">
   <title id="m11a-title">Godot Control Anchor vs Offset Box Model on a 640x360 Viewport</title>
-  <desc id="m11a-desc">Diagram of the DialogueBox PanelContainer inside a 640x360 CanvasLayer viewport showing normalized anchors (left=0.0, right=1.0, top=0.75, bottom=1.0) with all offsets zeroed to occupy the bottom 25 percent (640x90 px) cleanly.</desc>
+  <desc id="m11a-desc">Vertical 2-panel comparison of the DialogueBox PanelContainer inside a 640x360 CanvasLayer viewport: top shows correct anchor_top = 0.75 with all offsets zeroed (occupying y=270..360, bottom 25 percent), while bottom shows the leftover offset_top = -90 bug expanding the panel upward to y=180 (50 percent height).</desc>
 
-  <rect width="920" height="500" fill="#0f172a"/>
+  <rect width="800" height="976" fill="#0f172a"/>
 
   <!-- Header -->
-  <text x="32" y="34" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="18" font-weight="700" fill="#e2e8f0">Control Layout: Anchors (0..1) vs. Offsets (px)</text>
-  <text x="32" y="54" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12.5" fill="#94a3b8">Bottom Wide preset + anchor_top = 0.75 with zeroed offsets on Crystal Saga's 640x360 CanvasLayer</text>
+  <text x="28" y="38" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="22" font-weight="700" fill="#e2e8f0">Control Layout: Anchors (0..1) vs. Offsets (px)</text>
+  <text x="28" y="64" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" fill="#94a3b8">Bottom Wide preset + anchor_top = 0.75 on Crystal Saga's 640x360 CanvasLayer</text>
 
-  <!-- ==================== LEFT: 640x360 VIEWPORT DIAGRAM ==================== -->
-  <!-- X-Axis Normalized Anchors & Pixels (x=96..608 -> width=512 = 640 * 0.80) -->
-  <text x="96" y="88" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" font-weight="700" fill="#38bdf8">0.0</text>
-  <text x="96" y="102" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="9.5" fill="#64748b">0 px</text>
+  <!-- ==================== TOP PANEL: CORRECT (ZEROED OFFSETS) ==================== -->
+  <rect x="24" y="84" width="752" height="394" rx="10" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+  <rect x="24" y="84" width="752" height="42" rx="10" fill="#0f2922"/>
+  <rect x="24" y="114" width="752" height="12" fill="#0f2922"/>
+  <text x="44" y="111" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#34d399">1. CORRECT: anchor_top = 0.75 with Zeroed Offsets</text>
+  <text x="756" y="111" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" fill="#a7f3d0">640x360 CanvasLayer</text>
 
-  <text x="352" y="88" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#94a3b8">0.5</text>
-  <text x="352" y="102" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="9.5" fill="#64748b">320 px</text>
+  <!-- X-Axis Ticks (Viewport at x=124..508, w=384; y=168..384, h=216) -->
+  <text x="124" y="152" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="700" fill="#38bdf8">0.0 (0px)</text>
+  <text x="316" y="152" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#94a3b8">0.5 (320)</text>
+  <text x="508" y="152" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="700" fill="#38bdf8">1.0 (640)</text>
 
-  <text x="608" y="88" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" font-weight="700" fill="#38bdf8">1.0</text>
-  <text x="608" y="102" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="9.5" fill="#64748b">640 px</text>
-
-  <!-- Y-Axis Normalized Anchors & Pixels (y=114..402 -> height=288 = 360 * 0.80) -->
-  <text x="86" y="118" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" fill="#94a3b8">0.0 (0px)</text>
-  <text x="86" y="190" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" fill="#64748b">0.25</text>
-  <text x="86" y="262" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" fill="#64748b">0.50</text>
-  <text x="86" y="334" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" font-weight="700" fill="#fbbf24">0.75 (270)</text>
-  <text x="86" y="406" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" font-weight="700" fill="#38bdf8">1.0 (360)</text>
+  <!-- Y-Axis Ticks -->
+  <text x="110" y="176" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#94a3b8">0.0 (0)</text>
+  <text x="110" y="227" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#64748b">0.25</text>
+  <text x="110" y="281" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#64748b">0.50</text>
+  <text x="110" y="335" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="700" fill="#fbbf24">0.75 (270)</text>
+  <text x="110" y="389" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="700" fill="#38bdf8">1.0 (360)</text>
 
   <!-- Viewport Frame -->
-  <rect x="96" y="114" width="512" height="288" rx="4" fill="#131c2e" stroke="#475569" stroke-width="1.6"/>
+  <rect x="124" y="168" width="384" height="216" rx="4" fill="#131c2e" stroke="#475569" stroke-width="1.5"/>
+  <line x1="124" y1="222" x2="508" y2="222" stroke="#334155" stroke-dasharray="3 4" stroke-width="1"/>
+  <line x1="124" y1="276" x2="508" y2="276" stroke="#334155" stroke-dasharray="3 4" stroke-width="1"/>
+  <line x1="316" y1="168" x2="316" y2="384" stroke="#334155" stroke-dasharray="3 4" stroke-width="1"/>
 
-  <!-- Subtle quarter grid lines -->
-  <line x1="96" y1="186" x2="608" y2="186" stroke="#334155" stroke-dasharray="3 4" stroke-width="1"/>
-  <line x1="96" y1="258" x2="608" y2="258" stroke="#334155" stroke-dasharray="3 4" stroke-width="1"/>
-  <line x1="352" y1="114" x2="352" y2="402" stroke="#334155" stroke-dasharray="3 4" stroke-width="1"/>
+  <text x="316" y="242" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="600" fill="#94a3b8">CanvasLayer (layer = 10)</text>
+  <text x="316" y="264" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#64748b">Top 75% stays clear for overworld</text>
 
-  <!-- Top 75% Game World Region -->
-  <text x="352" y="214" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#64748b">640x360 Viewport (CanvasLayer layer = 10)</text>
-  <text x="352" y="234" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.5" fill="#475569">Top 75% stays clear for Willowbrook overworld &amp; sprites</text>
+  <!-- Bottom 25% PanelContainer (y=330..384, height=54) -->
+  <rect x="124" y="330" width="384" height="54" rx="3" fill="#0c2d48" fill-opacity="0.94" stroke="#38bdf8" stroke-width="2"/>
+  <line x1="117" y1="330" x2="515" y2="330" stroke="#fbbf24" stroke-width="2" stroke-dasharray="6 4"/>
+  <rect x="134" y="336" width="364" height="42" rx="3" fill="#0f2922" fill-opacity="0.6" stroke="#34d399" stroke-dasharray="4 3" stroke-width="1.2"/>
+  <text x="144" y="355" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="700" fill="#e2e8f0">SpeakerLabel / TextLabel</text>
+  <text x="144" y="372" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#34d399">MarginContainer (16, 12, 16, 12)</text>
 
-  <!-- Bottom 25% PanelContainer (y=330 to 402 -> height=72) -->
-  <rect x="96" y="330" width="512" height="72" rx="3" fill="#0c2d48" fill-opacity="0.92" stroke="#38bdf8" stroke-width="2"/>
+  <!-- Anchor Pins -->
+  <polygon points="124,323 131,330 124,337 117,330" fill="#fbbf24" stroke="#0f172a" stroke-width="1.2"/>
+  <polygon points="508,323 515,330 508,337 501,330" fill="#fbbf24" stroke="#0f172a" stroke-width="1.2"/>
+  <polygon points="124,377 131,384 124,391 117,384" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+  <polygon points="508,377 515,384 508,391 501,384" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
 
-  <!-- Anchor Top = 0.75 highlighted line -->
-  <line x1="89" y1="330" x2="615" y2="330" stroke="#fbbf24" stroke-width="2" stroke-dasharray="6 4"/>
+  <!-- Inspector Values Box (Right) -->
+  <rect x="526" y="168" width="234" height="216" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1.2"/>
+  <text x="542" y="194" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14.5" font-weight="700" fill="#38bdf8">ANCHORS</text>
+  <text x="660" y="194" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14.5" font-weight="700" fill="#34d399">OFFSETS</text>
 
-  <!-- MarginContainer inside PanelContainer -->
-  <rect x="109" y="339" width="486" height="54" rx="3" fill="#0f2922" fill-opacity="0.55" stroke="#34d399" stroke-dasharray="4 3" stroke-width="1.2"/>
-  <text x="119" y="355" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" font-weight="700" fill="#e2e8f0">SpeakerLabel</text>
-  <text x="119" y="371" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#bae6fd">TextLabel (RichTextLabel) — BBCode + visible_ratio typewriter</text>
-  <text x="585" y="386" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="9.5" fill="#34d399">MarginContainer (16, 12, 16, 12)</text>
+  <text x="542" y="224" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#e2e8f0">L: 0.0</text>
+  <text x="660" y="224" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#34d399">L: 0</text>
 
-  <!-- Anchor Pin Diamonds at 4 corners of PanelContainer -->
-  <polygon points="96,323 103,330 96,337 89,330" fill="#fbbf24" stroke="#0f172a" stroke-width="1.2"/>
-  <polygon points="608,323 615,330 608,337 601,330" fill="#fbbf24" stroke="#0f172a" stroke-width="1.2"/>
-  <polygon points="96,395 103,402 96,409 89,402" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
-  <polygon points="608,395 615,402 608,409 601,402" fill="#38bdf8" stroke="#0f172a" stroke-width="1.2"/>
+  <text x="542" y="252" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="700" fill="#fbbf24">T: 0.75</text>
+  <text x="660" y="252" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="700" fill="#34d399">T: 0</text>
 
-  <!-- Dimension callouts under viewport -->
-  <text x="352" y="438" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" font-weight="600" fill="#38bdf8">PanelContainer Rect: x = 0..640 (640 px), y = 270..360 (90 px, bottom 25%)</text>
-  <text x="352" y="458" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" fill="#94a3b8">Offsets = 0 px on all 4 sides &#8594; control edges lock directly to anchor ratios at any window scale</text>
+  <text x="542" y="280" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#e2e8f0">R: 1.0</text>
+  <text x="660" y="280" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#34d399">R: 0</text>
 
-  <!-- ==================== RIGHT PANEL: STEP 1 -> STEP 2 -> CONTAINER RULE ==================== -->
-  <!-- Box 1: Bottom Wide Preset Gotcha -->
-  <rect x="634" y="80" width="258" height="104" rx="8" fill="#1e293b" stroke="#f43f5e" stroke-width="1.4"/>
-  <rect x="634" y="80" width="258" height="30" rx="8" fill="#2d121d"/>
-  <rect x="634" y="100" width="258" height="10" fill="#2d121d"/>
-  <text x="648" y="100" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#f43f5e">1. Raw "Bottom Wide" Preset</text>
-  <text x="648" y="128" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#e2e8f0">anchor_top = 1.0</text>
-  <text x="648" y="145" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#fecdd3">offset_top = -N px (negative!)</text>
-  <text x="648" y="166" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" fill="#94a3b8">Leftover offset_top makes panel taller</text>
-  <text x="648" y="178" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" fill="#94a3b8">than 25% if you don't zero it.</text>
+  <text x="542" y="308" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#e2e8f0">B: 1.0</text>
+  <text x="660" y="308" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#34d399">B: 0</text>
 
-  <!-- Box 2: Final Inspector Values -->
-  <rect x="634" y="198" width="258" height="156" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
-  <rect x="634" y="198" width="258" height="30" rx="8" fill="#0c2d48"/>
-  <rect x="634" y="218" width="258" height="10" fill="#0c2d48"/>
-  <text x="648" y="218" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#38bdf8">2. Final Anchors &amp; Offsets</text>
+  <line x1="542" y1="326" x2="744" y2="326" stroke="#334155"/>
+  <text x="542" y="348" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#bae6fd">top = 0.75*360 + 0</text>
+  <text x="542" y="370" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="700" fill="#34d399">    = 270 px (90h)</text>
 
-  <text x="648" y="246" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" fill="#94a3b8">ANCHOR POINTS</text>
-  <text x="772" y="246" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="700" fill="#94a3b8">ANCHOR OFFSETS</text>
+  <!-- Panel 1 Summary Strip -->
+  <rect x="44" y="402" width="716" height="58" rx="8" fill="#0f172a" stroke="#34d399" stroke-opacity="0.5" stroke-width="1"/>
+  <text x="60" y="426" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14.5" font-weight="600" fill="#38bdf8">Rect: x = 0..640 (640 px), y = 270..360 (90 px, bottom 25%)</text>
+  <text x="60" y="448" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#94a3b8">Offsets = 0 px on all 4 sides &#8594; edges lock directly to anchor ratios under canvas_items stretch.</text>
 
-  <text x="648" y="268" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#e2e8f0">Left:   0.0</text>
-  <text x="772" y="268" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#34d399">Left:   0</text>
+  <!-- ==================== BOTTOM PANEL: LEFTOVER offset_top = -90 BUG ==================== -->
+  <rect x="24" y="494" width="752" height="394" rx="10" fill="#1e293b" stroke="#f43f5e" stroke-width="1.5"/>
+  <rect x="24" y="494" width="752" height="42" rx="10" fill="#2d121d"/>
+  <rect x="24" y="524" width="752" height="12" fill="#2d121d"/>
+  <text x="44" y="521" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#f43f5e">2. BUG: Leftover offset_top = -90 from "Bottom Wide" Preset</text>
+  <text x="756" y="521" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" fill="#fecdd3">50% Height Overflow</text>
 
-  <text x="648" y="288" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" font-weight="700" fill="#fbbf24">Top:    0.75</text>
-  <text x="772" y="288" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" font-weight="700" fill="#34d399">Top:    0</text>
+  <!-- X-Axis Ticks -->
+  <text x="124" y="562" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="700" fill="#38bdf8">0.0 (0px)</text>
+  <text x="316" y="562" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#94a3b8">0.5 (320)</text>
+  <text x="508" y="562" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="700" fill="#38bdf8">1.0 (640)</text>
 
-  <text x="648" y="308" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#e2e8f0">Right:  1.0</text>
-  <text x="772" y="308" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#34d399">Right:  0</text>
+  <!-- Y-Axis Ticks -->
+  <text x="110" y="586" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#94a3b8">0.0 (0)</text>
+  <text x="110" y="637" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#64748b">0.25</text>
+  <text x="110" y="691" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="700" fill="#f43f5e">0.50 (180)</text>
+  <text x="110" y="745" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="700" fill="#fbbf24">0.75 (270)</text>
+  <text x="110" y="799" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="700" fill="#38bdf8">1.0 (360)</text>
 
-  <text x="648" y="328" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#e2e8f0">Bottom: 1.0</text>
-  <text x="772" y="328" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#34d399">Bottom: 0</text>
+  <!-- Viewport Frame -->
+  <rect x="124" y="578" width="384" height="216" rx="4" fill="#131c2e" stroke="#475569" stroke-width="1.5"/>
+  <line x1="124" y1="632" x2="508" y2="632" stroke="#334155" stroke-dasharray="3 4" stroke-width="1"/>
+  <line x1="316" y1="578" x2="316" y2="794" stroke="#334155" stroke-dasharray="3 4" stroke-width="1"/>
 
-  <text x="648" y="346" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="9.5" fill="#94a3b8">Stretches cleanly with canvas_items</text>
+  <text x="316" y="614" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#64748b">Only top 50% remains uncovered</text>
 
-  <!-- Box 3: Container Rule -->
-  <rect x="634" y="368" width="258" height="104" rx="8" fill="#1e293b" stroke="#a78bfa" stroke-width="1.3"/>
-  <rect x="634" y="368" width="258" height="30" rx="8" fill="#1e1633"/>
-  <rect x="634" y="388" width="258" height="10" fill="#1e1633"/>
-  <text x="648" y="388" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#a78bfa">3. Container Ownership Rule</text>
-  <text x="648" y="414" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#e2e8f0">Containers overwrite child pos/size.</text>
-  <text x="648" y="432" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#e2e8f0">Use custom_minimum_size +</text>
-  <text x="648" y="448" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#e2e8f0">Size Flags (Fill / Expand) inside</text>
-  <text x="648" y="464" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" fill="#c4b5fd">MarginContainer / VBoxContainer.</text>
+  <!-- Oversized 50% PanelContainer (y=686..794, height=108) -->
+  <rect x="124" y="686" width="384" height="108" rx="3" fill="#4c0519" fill-opacity="0.72" stroke="#f43f5e" stroke-width="2"/>
+  <line x1="117" y1="740" x2="515" y2="740" stroke="#fbbf24" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="316" y="718" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14.5" font-weight="700" fill="#fecdd3">offset_top = -90 pulls panel UP!</text>
+  <text x="316" y="772" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#fda4af">Spans 180 px (50% of screen height)</text>
+
+  <!-- Inspector Values Box (Right) -->
+  <rect x="526" y="578" width="234" height="216" rx="8" fill="#0f172a" stroke="#f43f5e" stroke-opacity="0.7" stroke-width="1.2"/>
+  <text x="542" y="604" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14.5" font-weight="700" fill="#38bdf8">ANCHORS</text>
+  <text x="660" y="604" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14.5" font-weight="700" fill="#f43f5e">OFFSETS</text>
+
+  <text x="542" y="634" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#e2e8f0">L: 0.0</text>
+  <text x="660" y="634" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#94a3b8">L: 0</text>
+
+  <text x="542" y="662" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="700" fill="#fbbf24">T: 0.75</text>
+  <text x="660" y="662" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="700" fill="#f43f5e">T: -90</text>
+
+  <text x="542" y="690" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#e2e8f0">R: 1.0</text>
+  <text x="660" y="690" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#94a3b8">R: 0</text>
+
+  <text x="542" y="718" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#e2e8f0">B: 1.0</text>
+  <text x="660" y="718" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#94a3b8">B: 0</text>
+
+  <line x1="542" y1="736" x2="744" y2="736" stroke="#334155"/>
+  <text x="542" y="758" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#fecdd3">top = 0.75*360 - 90</text>
+  <text x="542" y="780" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="700" fill="#f43f5e">    = 180 px (180h!)</text>
+
+  <!-- Panel 2 Summary Strip -->
+  <rect x="44" y="812" width="716" height="58" rx="8" fill="#0f172a" stroke="#f43f5e" stroke-opacity="0.55" stroke-width="1"/>
+  <text x="60" y="836" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14.5" font-weight="700" fill="#fecdd3">Why it happens: "Bottom Wide" sets anchor_top = 1.0 and offset_top = -90.</text>
+  <text x="60" y="858" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#94a3b8">Fix: Zero all 4 offsets right after choosing Bottom Wide, then set anchor_top = 0.75.</text>
+
+  <!-- ==================== FOOTER: CONTAINER OWNERSHIP RULE ==================== -->
+  <rect x="24" y="902" width="752" height="58" rx="8" fill="#1e293b" stroke="#a78bfa" stroke-width="1.3"/>
+  <text x="44" y="926" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14.5" font-weight="700" fill="#a78bfa">Container Ownership Rule: <tspan font-weight="400" fill="#e2e8f0">MarginContainer / VBoxContainer overwrite child pos &amp; size.</tspan></text>
+  <text x="44" y="947" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#c4b5fd">Use custom_minimum_size + Size Flags (Fill / Expand) for children inside containers.</text>
 </svg>

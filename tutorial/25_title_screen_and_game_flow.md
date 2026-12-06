@@ -301,7 +301,7 @@ Every `Node` in Godot has a `process_mode` property that defaults to `PROCESS_MO
 Because `PauseMenu` sets `process_mode = Node.PROCESS_MODE_ALWAYS`, its children (`Background`, buttons, and any `SettingsPanel` added under it) automatically inherit `ALWAYS` too. Notice why `PauseMenu` uses `ALWAYS` rather than `WHEN_PAUSED`: it must listen for Escape in `_unhandled_input()` while the game is *unpaused* in order to open in the first place! Meanwhile, because `MusicManager` also uses `ALWAYS` (from Module 24), opening **Settings** while paused lets you hear your music volume adjustments live.
 
 <figure>
-  <img src="diagrams/m25-pause-inheritance.svg" alt="SceneTree process_mode inheritance diagram when get_tree().paused is true, showing Willowbrook and INHERIT children frozen while PauseMenu, MusicManager, SceneManager, and pause-capable UIs marked ALWAYS remain active" width="900" height="544" loading="lazy">
+  <img src="diagrams/m25-pause-inheritance.svg" alt="SceneTree process_mode inheritance diagram when get_tree().paused is true, showing Willowbrook and INHERIT children frozen while PauseMenu, MusicManager, SceneManager, and pause-capable UIs marked ALWAYS remain active" width="800" height="960" loading="lazy">
   <figcaption><code>process_mode</code> inheritance under <code>get_tree().paused = true</code>: nodes walk up the tree until they hit a non-<code>INHERIT</code> mode or fall back to <code>/root</code>'s <code>PAUSABLE</code> default.</figcaption>
 </figure>
 

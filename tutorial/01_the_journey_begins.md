@@ -56,7 +56,7 @@ The editor opens. Take a quick look around; if you've used a modern IDE, the lay
 Don't try to memorize every button today. Every panel earns its keep over the next few modules:
 
 <figure>
-  <img src="diagrams/m01-editor-docks.svg" alt="Spatial schematic of Godot 4.6.2's five main editor docks: Scene dock at top-left, FileSystem dock at bottom-left, 2D Viewport in the center, Inspector on the right, and Output and Debugger panels along the bottom" width="920" height="560" loading="lazy">
+  <img src="diagrams/m01-editor-docks.svg" alt="Spatial schematic of Godot 4.6.2's five main editor docks: Scene dock at top-left, FileSystem dock at bottom-left, 2D Viewport in the center, Inspector on the right, and Output and Debugger panels along the bottom" width="800" height="848" loading="lazy">
   <figcaption>Godot 4.6.2's default editor layout maps cleanly to familiar IDE panels: tree structure on the left, live canvas in the center, properties on the right, and runtime diagnostics below.</figcaption>
 </figure>
 
@@ -79,6 +79,11 @@ Your project file explorer, rooted at `res://`. Scripts, scenes, images, and aud
 ### The Output & Debugger Panels (bottom)
 
 **Output** is your `print()` console (stdout). Right next to it sits the **Debugger** tab, which gives you breakpoints, call stacks, variable inspection, and performance monitors once we attach scripts in Module 2.
+
+<figure>
+  <img src="images/editor/editor-workspace-overview.png" alt="Real Godot 4.7.2 editor window showing the Scene dock at top-left, FileSystem dock at bottom-left, center Script workspace with 2D and 3D tabs above, Inspector with Signals and Groups tabs on the right, and the Output and Debugger tabs at the bottom" width="1280" height="802" loading="lazy">
+  <figcaption>A real Godot Editor window in action: Scene and FileSystem docks on the left, the center workspace switcher (<strong>2D</strong>, <strong>3D</strong>, <strong>Script</strong>), <strong>Inspector / Signals / Groups</strong> on the right, and <strong>Output / Debugger / Audio</strong> along the bottom. (Captured in Godot 4.7.2; Godot 4.6.2 labels the top-right tab <strong>AssetLib</strong> instead of <strong>Asset Store</strong>.)</figcaption>
+</figure>
 
 > **See:** [First look at Godot's interface](https://docs.godotengine.org/en/stable/getting_started/introduction/first_look_at_the_editor.html), the official walkthrough of every editor workspace and dock.
 

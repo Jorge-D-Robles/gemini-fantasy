@@ -680,6 +680,11 @@ The key insight is the **temporarily swap, measure, restore** pattern. It reuses
 
 Secret of Mana's weapon shops in each town are progression gates disguised as stores. The player earns gold from battles and spends it on the next tier of weapons, creating a satisfying loop where exploration and combat feed back into power growth. Shops give the player agency over their build (do you buy a better sword for your fighter or a magic robe for your mage first?) and they anchor towns as meaningful destinations.
 
+<figure>
+  <img src="images/concepts/willowbrook-inn-shop.jpg" alt="16-bit pixel-art concept mockup of a timber-framed Willowbrook shop and inn interior showing potions and swords on an oak counter, a shopkeeper, Aiden and Lira browsing supplies, and a warm hearth inn corner" width="960" height="536" loading="lazy">
+  <figcaption>Visual target for Willowbrook's shop and inn: gear and consumables on the counter turn hard-won dungeon gold into party upgrades, while the inn hearth restores HP and MP between runs.</figcaption>
+</figure>
+
 ### ShopData Resource
 
 Save as `res://resources/shop_data.gd`:

@@ -141,6 +141,11 @@ Notice three safeguards in that script:
 
 > **Spiral:** Notice how `SceneManager` calls `outgoing_player.set_disabled(true)` without touching `player.gd`'s internal enum; that's the public state-machine API we designed in Module 6 paying off immediately.
 
+<figure>
+  <img src="diagrams/m07-scene-transition-timeline.svg" alt="Two-lane horizontal timeline showing persistent /root/SceneManager surviving while Willowbrook is freed at frame-end and replaced by Whisperwood before spawn placement and fade-in" width="800" height="966" loading="lazy">
+  <figcaption>Because <code>change_scene_to_file()</code> frees the outgoing scene at the end of the frame, keeping the transition coroutine on persistent <code>/root/SceneManager</code> ensures spawn placement and <code>fade_in</code> finish cleanly.</figcaption>
+</figure>
+
 ```mermaid
 graph TD
     Exit["ExitZone calls\nSceneManager.change_scene(path, spawn)"]

@@ -267,7 +267,7 @@ Position the Marker2D nodes inside our `640x360` viewport to create the classic 
 Party on the right, enemies on the left, with generous space in the center for attack slides and room along the bottom (`y = 250` to `360`) for the battle menu we'll add in Module 15.
 
 <figure>
-  <img src="diagrams/m14-battle-layout.svg" alt="640x360 battle screen coordinate blueprint showing EnemySlot0 through EnemySlot2 at x=160 and PartySlot0 through PartySlot2 at x=480 along y=90, 160, and 230, with a 320px center attack lane and BattleUI band from y=250 to 360" width="900" height="520" loading="lazy">
+  <img src="diagrams/m14-battle-layout.svg" alt="640x360 battle screen coordinate blueprint showing EnemySlot0 through EnemySlot2 at x=160 and PartySlot0 through PartySlot2 at x=480 along y=90, 160, and 230, with a 320px center attack lane and BattleUI band from y=250 to 360" width="800" height="820" loading="lazy">
   <figcaption>1:1 viewport blueprint of <code>battle.tscn</code>: Marker2D combatant slots at y=90, 160, and 230 leave the bottom y=250 to 360 band clear for Module 15's BattleUI.</figcaption>
 </figure>
 
@@ -790,6 +790,10 @@ Here's the complete state flow visualized:
 ```
 
 Each state is isolated. Adding new actions (magic, items, defend) means adding branches in `PlayerChoice` and `ActionExecute`, not restructuring the entire flow.
+
+<div class="interactive-widget" data-widget="battle-fsm-lab">
+  <p>Interactive BattleStateMachine stepper lab requires JavaScript.</p>
+</div>
 
 > **See:** [Node](https://docs.godotengine.org/en/stable/classes/class_node.html): the base class for all scene tree nodes. The node-based state machine pattern uses `get_children()` and polymorphism.
 

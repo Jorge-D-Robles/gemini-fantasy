@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 920" width="800" height="920" role="img" aria-labelledby="m17-title m17-desc">
+  <title id="m17-title">Oddment Table Probability Strip and Unified Battle Command Pipeline</title>
+  <desc id="m17-desc">Vertical 2-card stack: Top card shows cumulative weighted random selection across Cave Bats, Crystal Slimes, and Stone Golem; Bottom card shows PlayerChoice and AIController emitting identical Command Dictionaries into ActionExecute.</desc>
+  <defs>
+    <style>
+      .sans { font-family: Inter, system-ui, -apple-system, sans-serif; }
+      .mono { font-family: JetBrains Mono, ui-monospace, monospace; }
+    </style>
+    <marker id="arr-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#38bdf8"/></marker>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#34d399"/></marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#fbbf24"/></marker>
+    <marker id="arr-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#a78bfa"/></marker>
+    <marker id="arr-rose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#f43f5e"/></marker>
+    <marker id="arr-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#94a3b8"/></marker>
+  </defs>
+  <rect width="800" height="920" rx="14" fill="#0f172a"/>
+  <rect x="1" y="1" width="798" height="918" rx="13" fill="none" stroke="#334155" stroke-width="1.5"/>
+
+  <text x="24" y="36" class="sans" font-size="21" font-weight="700" fill="#f8fafc">Encounters &amp; Unified Command Pipeline</text>
+  <text x="24" y="61" class="sans" font-size="15" fill="#94a3b8">Relative weights scale without summing to 1.0; player + AI share ActionExecute</text>
+  <line x1="24" y1="76" x2="776" y2="76" stroke="#334155" stroke-width="1"/>
+
+  <rect x="24" y="92" width="752" height="254" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+  <text x="44" y="122" class="sans" font-size="16.5" font-weight="700" fill="#fbbf24">1. ODDMENT TABLE SELECTION (total_weight = 1.0 + 0.6 + 0.3 = 1.9)</text>
+  <rect x="46" y="144" width="373" height="66" rx="6" fill="#0c4a6e" stroke="#38bdf8" stroke-width="1.6"/>
+  <text x="232.5" y="171" text-anchor="middle" class="sans" font-size="15" font-weight="700" fill="#f8fafc">Cave Bats (weight 1.0)</text>
+  <text x="232.5" y="193" text-anchor="middle" class="mono" font-size="14" fill="#bae6fd">53% &#8226; [0.0 .. 1.0)</text>
+  <rect x="419" y="144" width="223" height="66" rx="6" fill="#451a03" stroke="#fbbf24" stroke-width="1.6"/>
+  <text x="530.5" y="171" text-anchor="middle" class="sans" font-size="15" font-weight="700" fill="#fef3c7">Crystal Slimes (0.6)</text>
+  <text x="530.5" y="193" text-anchor="middle" class="mono" font-size="14" fill="#fde68a">32% &#8226; [1.0 .. 1.6)</text>
+  <rect x="642" y="144" width="112" height="66" rx="6" fill="#3b0764" stroke="#a78bfa" stroke-width="1.6"/>
+  <text x="698.0" y="171" text-anchor="middle" class="sans" font-size="14.5" font-weight="700" fill="#f3e8ff">Golem (0.3)</text>
+  <text x="698.0" y="193" text-anchor="middle" class="mono" font-size="14" fill="#ddd6fe">16%</text>
+  <text x="46" y="230" text-anchor="start" class="mono" font-size="13.5" fill="#94a3b8">0.0</text>
+  <text x="419" y="230" text-anchor="middle" class="mono" font-size="13.5" fill="#94a3b8">1.0</text>
+  <text x="642" y="230" text-anchor="middle" class="mono" font-size="13.5" fill="#94a3b8">1.6</text>
+  <text x="754" y="230" text-anchor="end" class="mono" font-size="13.5" fill="#94a3b8">1.9</text>
+  <line x1="523" y1="210" x2="523" y2="246" stroke="#34d399" stroke-width="2.5"/>
+  <circle cx="523" cy="210" r="5" fill="#34d399"/>
+  <text x="523" y="266" text-anchor="middle" class="mono" font-size="14.5" font-weight="700" fill="#6ee7b7">roll := randf() * 1.9 = 1.28 &#8594; Crystal Slimes</text>
+  <rect x="46" y="294" width="708" height="36" rx="6" fill="#0b1120" stroke="#334155"/>
+  <text x="400" y="317" text-anchor="middle" class="sans" font-size="14" fill="#94a3b8">Guard: skip <tspan class="mono" fill="#e2e8f0">weight &lt;= 0.0</tspan> and test <tspan class="mono" fill="#e2e8f0">roll &lt; cumulative</tspan> so 0.0-weight entries never trigger.</text>
+  <rect x="24" y="364" width="752" height="536" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+  <text x="44" y="394" class="sans" font-size="16.5" font-weight="700" fill="#38bdf8">2. UNIFIED COMMAND PIPELINE (HEROES &amp; ENEMIES CONVERGE)</text>
+  <rect x="46" y="416" width="338" height="84" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.6"/>
+  <text x="215" y="446" text-anchor="middle" class="mono" font-size="16" font-weight="700" fill="#38bdf8">PlayerChoice State</text>
+  <text x="215" y="476" text-anchor="middle" class="sans" font-size="14.5" fill="#e2e8f0">BattleMenu + TargetSelect UI</text>
+  <rect x="416" y="416" width="338" height="84" rx="8" fill="#0f172a" stroke="#fbbf24" stroke-width="1.6"/>
+  <text x="585" y="446" text-anchor="middle" class="mono" font-size="16" font-weight="700" fill="#fbbf24">AIController (static)</text>
+  <text x="585" y="476" text-anchor="middle" class="sans" font-size="14.5" fill="#e2e8f0">AGGRESSIVE / CAUTIOUS / BALANCED</text>
+  <path d="M 215 500 L 215 526 L 340 526 L 340 554" fill="none" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arr-sky)"/>
+  <path d="M 585 500 L 585 526 L 460 526 L 460 554" fill="none" stroke="#fbbf24" stroke-width="2.2" marker-end="url(#arr-amber)"/>
+  <rect x="116" y="558" width="568" height="132" rx="9" fill="#0f172a" stroke="#34d399" stroke-width="1.8"/>
+  <text x="400" y="588" text-anchor="middle" class="sans" font-size="16" font-weight="700" fill="#6ee7b7">Identical Command Dictionary Contract</text>
+  <text x="206" y="618" class="mono" font-size="15" fill="#f8fafc">&#123; action  = "attack" | "defend",</text>
+  <text x="206" y="644" class="mono" font-size="15" fill="#f8fafc">  battler = actor,</text>
+  <text x="206" y="670" class="mono" font-size="15" fill="#f8fafc">  target  = chosen_battler &#125;</text>
+  <line x1="400" y1="690" x2="400" y2="732" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arr-sky)"/>
+  <rect x="116" y="736" width="568" height="142" rx="9" fill="#0f172a" stroke="#a78bfa" stroke-width="1.8"/>
+  <text x="400" y="766" text-anchor="middle" class="mono" font-size="16.5" font-weight="700" fill="#ddd6fe">ActionExecute State</text>
+  <text x="218" y="798" class="sans" font-size="15" fill="#e2e8f0">1. Tween lunge / flash animation</text>
+  <text x="218" y="826" class="sans" font-size="15" fill="#e2e8f0">2. <tspan class="mono" font-size="14.5" fill="#38bdf8">calculate_damage()</tspan> &amp; apply HP delta</text>
+  <text x="218" y="854" class="sans" font-size="15" fill="#e2e8f0">3. Transition &#8594; <tspan class="mono" font-size="14.5" fill="#34d399">CheckResult</tspan></text>
+</svg>

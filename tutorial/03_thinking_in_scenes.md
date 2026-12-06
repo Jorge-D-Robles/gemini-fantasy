@@ -210,6 +210,11 @@ Three mental models govern how nodes interact inside this tree:
    ```
 3. **Call Down, Signal Up:** A parent owns its children and can call methods or read `$ChildNode` directly (`@onready`). A child should **never** assume what parent owns it (`get_parent().something()`); instead, children emit **signals** upward so any parent scene can subscribe without tight coupling.
 
+<figure>
+  <img src="diagrams/m03-call-down-signal-up.svg" alt="Two-panel diagram illustrating Godot's Call Down, Signal Up dependency rule on the left and local position versus global_position transform inheritance on the right" width="800" height="946" loading="lazy">
+  <figcaption>Call down into owned children with direct references; signal up to decouple reusable child scenes from whatever parent mounts them. Child transforms add onto their parent's world position automatically.</figcaption>
+</figure>
+
 > **See:** [Scene tree](https://docs.godotengine.org/en/stable/tutorials/scripting/scene_tree.html), covering node traversal, tree order, and groups.
 
 ## Signals: Decoupled Event Communication
@@ -235,6 +240,10 @@ func _on_test_zone_body_entered(body: Node2D) -> void:
 Press **F5** (`Cmd+B` on macOS) and walk `Player` into the zone. The **Output** panel prints `Something entered the zone: Player`. (If **Debug → Visible Collision Shapes** is enabled, you'll see both rectangles overlap visually too.)
 
 > **Note:** This triggers because both `Player` (`CharacterBody2D`) and `TestZone` (`Area2D`) default to **Collision → Layer 1** and **Mask 1**. Think of **Layer** as "what category I belong to" and **Mask** as "what categories I scan for." You only adjust these bitmasks when separating channels (for instance, letting ghosts pass through low fences while blocking the hero).
+
+<div class="interactive-widget" data-widget="collision-signal-lab">
+  <p>Interactive collision layer, mask, and signal lab requires JavaScript.</p>
+</div>
 
 This exact signal pattern scales across Crystal Saga:
 - Exit zones emit `body_entered` → `SceneManager` fades to the next area (Module 7)

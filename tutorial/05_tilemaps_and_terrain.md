@@ -17,7 +17,7 @@ Imagine drawing the entire overworld of Chrono Trigger as a single image. It wou
 In Godot, you build maps by stacking separate **TileMapLayer** nodes like transparent acetate sheets:
 
 <figure>
-  <img src="diagrams/m05-tilemap-layers.svg" alt="Isometric exploded stack of four TileMapLayer nodes compositing bottom to top: Ground, Detail, Objects inside YSortGroup with the Player and NPCs, and AbovePlayer canopy overhangs, all sharing town_tileset.tres" width="920" height="530" loading="lazy">
+  <img src="diagrams/m05-tilemap-layers.svg" alt="Isometric exploded stack of four TileMapLayer nodes compositing bottom to top: Ground, Detail, Objects inside YSortGroup with the Player and NPCs, and AbovePlayer canopy overhangs, all sharing town_tileset.tres" width="800" height="866" loading="lazy">
   <figcaption>Four stacked <code>TileMapLayer</code> nodes share a single <code>TileSet</code> resource while separating terrain, surface detail, Y-sorted props, and overhead canopy.</figcaption>
 </figure>
 
@@ -335,6 +335,10 @@ To calculate your map's pixel dimensions: count the tiles you painted horizontal
 One important catch: those pixel limits belong to **Willowbrook**, not to every map in the game. `Camera2D`'s Inspector defaults are actually `-10000000` (Left/Top) and `10000000` (Right/Bottom) — essentially unlimited. (Do **not** set all four limits to `0`, or you will pin the camera to the `(0, 0)` origin!) You can set `640×480` right now to verify Willowbrook's edges stop scrolling, and in **Module 7** we'll revisit how to assign limits per area once Whisperwood Forest exists.
 
 > **See:** [Camera2D](https://docs.godotengine.org/en/stable/classes/class_camera2d.html), covering all Camera2D properties including limits, zoom, smoothing, and drag margins.
+
+<div class="interactive-widget" data-widget="camera-limits-lab">
+  <p>Interactive Camera2D limits and smoothing lab requires JavaScript.</p>
+</div>
 
 ## Pixel-Perfect Rendering Checklist
 

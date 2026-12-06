@@ -186,7 +186,7 @@ Configure these nodes in the Inspector so the layout renders cleanly at `640×36
 - **`DescriptionLabel` (`RichTextLabel`):** Enable **BBCode Enabled** and **Fit Content**, set **Scroll Active** to `false`, and set **Layout → Custom Minimum Size → y** to `48` so the footer holds its height even when empty.
 
 <figure>
-  <img src="diagrams/m12-canvaslayer-stack.svg" alt="Vertical Z-order stack of Crystal Saga's CanvasLayer budget from World (layer 0, camera-scrolled) through DialogueBox and BattleUI (10), ShopUI (15), InventoryScreen, QuestLog, and EquipmentPanel (20), SaveSlotDialog (30), PauseMenu (50), and TransitionLayer (100)" width="900" height="540" loading="lazy">
+  <img src="diagrams/m12-canvaslayer-stack.svg" alt="Vertical Z-order stack of Crystal Saga's CanvasLayer budget from World (layer 0, camera-scrolled) through DialogueBox and BattleUI (10), ShopUI (15), InventoryScreen, QuestLog, and EquipmentPanel (20), SaveSlotDialog (30), PauseMenu (50), and TransitionLayer (100)" width="800" height="880" loading="lazy">
   <figcaption>Crystal Saga's screen-space <code>CanvasLayer</code> budget keeps modal menus like <code>InventoryScreen</code> (layer 20) cleanly above overworld dialogue (layer 10) and safely beneath <code>PauseMenu</code> (50) and transition fades (100).</figcaption>
 </figure>
 

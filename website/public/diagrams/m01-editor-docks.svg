@@ -1,198 +1,196 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 560" width="920" height="560" role="img" aria-labelledby="m01-title m01-desc">
-  <title id="m01-title">Godot 4.6 Editor 5-Dock Map with SWE IDE Analogies</title>
-  <desc id="m01-desc">Annotated layout of the Godot 4.6.2 editor showing the 5 core panels: Scene dock (top-left), 2D Viewport (center), Inspector with Signals and Groups docks (right), FileSystem dock (bottom-left), and Output and Debugger panel (bottom-center), mapped to software engineering IDE equivalents.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 848" width="800" height="848" role="img" aria-labelledby="m01-title m01-desc">
+  <title id="m01-title">Godot 4.6.2 Editor 5-Dock Map with SWE IDE Analogies</title>
+  <desc id="m01-desc">Vertical layout of the Godot 4.6.2 editor: schematic 5-dock map at top showing Scene dock, 2D Viewport, Inspector and Node docks, FileSystem dock, and Output and Debugger panel, followed by a 5-row vertical key mapping each dock to software engineering IDE equivalents.</desc>
 
   <defs>
     <pattern id="grid-bg" width="20" height="20" patternUnits="userSpaceOnUse">
       <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#1e293b" stroke-width="1"/>
     </pattern>
-    <marker id="arrow-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
-    </marker>
   </defs>
 
-  <!-- Canvas Background -->
-  <rect width="920" height="560" fill="#0f172a"/>
+  <rect width="800" height="848" fill="#0f172a"/>
 
   <!-- Header -->
-  <text x="32" y="34" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="18" font-weight="700" fill="#e2e8f0">Godot 4.6.2 Editor Interface: 5-Dock Map</text>
-  <text x="32" y="54" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12.5" fill="#94a3b8">Every editor panel mapped to familiar software engineering tools</text>
+  <text x="28" y="38" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="22" font-weight="700" fill="#e2e8f0">Godot 4.6.2 Editor Interface: 5-Dock Map</text>
+  <text x="28" y="64" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" fill="#94a3b8">Every editor panel mapped to familiar software engineering tools</text>
 
-  <!-- Godot Window Shell -->
-  <rect x="30" y="68" width="860" height="468" rx="10" fill="#111827" stroke="#334155" stroke-width="1.5"/>
+  <!-- ==================== GODOT WINDOW SHELL (420px tall) ==================== -->
+  <rect x="24" y="82" width="752" height="420" rx="10" fill="#111827" stroke="#334155" stroke-width="1.5"/>
 
   <!-- Top Menu & Workspace Toolbar -->
-  <rect x="31" y="69" width="858" height="34" rx="9" fill="#1e293b"/>
-  <rect x="31" y="92" width="858" height="11" fill="#1e293b"/>
-  <line x1="30" y1="103" x2="890" y2="103" stroke="#334155" stroke-width="1"/>
+  <rect x="25" y="83" width="750" height="40" rx="9" fill="#1e293b"/>
+  <rect x="25" y="110" width="750" height="13" fill="#1e293b"/>
+  <line x1="24" y1="123" x2="776" y2="123" stroke="#334155" stroke-width="1"/>
 
-  <!-- Menu Items (Left) -->
-  <text x="46" y="90" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="500" fill="#94a3b8">Scene   Project   Debug   Editor   Help</text>
+  <text x="38" y="108" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="500" fill="#94a3b8">Scene  Project  Debug</text>
 
-  <!-- Workspace Tabs (Center) -->
-  <rect x="348" y="74" width="44" height="23" rx="5" fill="#0c2d48" stroke="#38bdf8" stroke-width="1.2"/>
-  <text x="370" y="90" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.5" font-weight="700" fill="#38bdf8">2D</text>
-  <text x="415" y="90" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.5" fill="#64748b">3D</text>
-  <text x="462" y="90" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.5" fill="#94a3b8">Script</text>
-  <text x="518" y="90" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.5" fill="#64748b">AssetLib</text>
+  <!-- Workspace Tabs -->
+  <rect x="256" y="89" width="44" height="28" rx="5" fill="#0c2d48" stroke="#38bdf8" stroke-width="1.2"/>
+  <text x="278" y="108" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" fill="#38bdf8">2D</text>
+  <text x="322" y="108" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#64748b">3D</text>
+  <text x="378" y="108" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#94a3b8">Script</text>
+  <text x="454" y="108" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#64748b">AssetLib</text>
 
-  <!-- Play Buttons (Right) -->
-  <rect x="708" y="75" width="52" height="21" rx="4" fill="#0f2922" stroke="#34d399" stroke-width="1"/>
-  <text x="734" y="89" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" font-weight="600" fill="#34d399">&#9654; F5</text>
-  <rect x="766" y="75" width="52" height="21" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1"/>
-  <text x="792" y="89" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" font-weight="600" fill="#e2e8f0">&#9654; F6</text>
-  <rect x="824" y="75" width="52" height="21" rx="4" fill="#2d121d" stroke="#f43f5e" stroke-width="1"/>
-  <text x="850" y="89" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" font-weight="600" fill="#f43f5e">&#9632; F8</text>
+  <!-- Play Buttons -->
+  <rect x="546" y="90" width="68" height="26" rx="4" fill="#0f2922" stroke="#34d399" stroke-width="1"/>
+  <text x="580" y="108" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" fill="#34d399">&#9654; F5</text>
+  <rect x="622" y="90" width="68" height="26" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1"/>
+  <text x="656" y="108" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" fill="#e2e8f0">&#9654; F6</text>
+  <rect x="698" y="90" width="68" height="26" rx="4" fill="#2d121d" stroke="#f43f5e" stroke-width="1"/>
+  <text x="732" y="108" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600" fill="#f43f5e">&#9632; F8</text>
 
-  <!-- ==================== 1. SCENE DOCK (Top-Left) ==================== -->
-  <rect x="42" y="114" width="204" height="192" rx="7" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
-  <rect x="42" y="114" width="204" height="28" rx="7" fill="#0c2d48"/>
-  <rect x="42" y="132" width="204" height="10" fill="#0c2d48"/>
-  <circle cx="58" cy="128" r="9" fill="#38bdf8"/>
-  <text x="58" y="132" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#0f172a">1</text>
-  <text x="74" y="132" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#e2e8f0">Scene Dock</text>
+  <!-- 1. SCENE DOCK (Top-Left) -->
+  <rect x="34" y="132" width="192" height="174" rx="7" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+  <rect x="34" y="132" width="192" height="32" rx="7" fill="#0c2d48"/>
+  <rect x="34" y="152" width="192" height="12" fill="#0c2d48"/>
+  <circle cx="52" cy="148" r="11" fill="#38bdf8"/>
+  <text x="52" y="153" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" fill="#0f172a">1</text>
+  <text x="70" y="153" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#e2e8f0">Scene Dock</text>
 
-  <!-- Local / Remote tabs -->
-  <rect x="52" y="150" width="54" height="18" rx="3" fill="#334155"/>
-  <text x="79" y="162" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="600" fill="#e2e8f0">Local</text>
-  <rect x="110" y="150" width="60" height="18" rx="3" fill="#0f172a" stroke="#334155" stroke-width="1"/>
-  <text x="140" y="162" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" fill="#38bdf8">Remote</text>
-  <text x="176" y="162" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="9.5" fill="#64748b">(runtime)</text>
+  <rect x="44" y="172" width="68" height="24" rx="4" fill="#334155"/>
+  <text x="78" y="189" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#e2e8f0">Local</text>
+  <rect x="118" y="172" width="76" height="24" rx="4" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="156" y="189" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#38bdf8">Remote</text>
 
-  <!-- Tree items -->
-  <text x="54" y="186" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" fill="#e2e8f0">&#9662; Main (Node2D)</text>
-  <line x1="60" y1="192" x2="60" y2="210" stroke="#475569" stroke-width="1"/>
-  <line x1="60" y1="210" x2="72" y2="210" stroke="#475569" stroke-width="1"/>
-  <rect x="74" y="198" width="152" height="20" rx="3" fill="#0c2d48"/>
-  <text x="80" y="212" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" fill="#38bdf8">Sprite2D</text>
-  <text x="54" y="236" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#94a3b8">Active scene hierarchy &amp;</text>
-  <text x="54" y="250" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#94a3b8">live Remote node tree</text>
+  <text x="46" y="220" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#e2e8f0">&#9662; Main (Node2D)</text>
+  <line x1="54" y1="228" x2="54" y2="252" stroke="#475569" stroke-width="1.2"/>
+  <line x1="54" y1="252" x2="68" y2="252" stroke="#475569" stroke-width="1.2"/>
+  <rect x="70" y="236" width="136" height="26" rx="4" fill="#0c2d48"/>
+  <text x="78" y="254" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#38bdf8">Sprite2D</text>
+  <text x="46" y="286" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#94a3b8">Node hierarchy</text>
 
-  <!-- SWE Analogy pill -->
-  <rect x="52" y="264" width="184" height="32" rx="5" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="60" y="278" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#38bdf8">SWE ANALOGY</text>
-  <text x="60" y="290" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#e2e8f0">DOM Tree / React Inspector</text>
+  <!-- 4. FILESYSTEM DOCK (Bottom-Left) -->
+  <rect x="34" y="316" width="192" height="176" rx="7" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+  <rect x="34" y="316" width="192" height="32" rx="7" fill="#0f2922"/>
+  <rect x="34" y="336" width="192" height="12" fill="#0f2922"/>
+  <circle cx="52" cy="332" r="11" fill="#34d399"/>
+  <text x="52" y="337" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" fill="#0f172a">4</text>
+  <text x="70" y="337" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#e2e8f0">FileSystem</text>
 
-  <!-- ==================== 4. FILESYSTEM DOCK (Bottom-Left) ==================== -->
-  <rect x="42" y="316" width="204" height="208" rx="7" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
-  <rect x="42" y="316" width="204" height="28" rx="7" fill="#0f2922"/>
-  <rect x="42" y="334" width="204" height="10" fill="#0f2922"/>
-  <circle cx="58" cy="330" r="9" fill="#34d399"/>
-  <text x="58" y="334" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#0f172a">4</text>
-  <text x="74" y="334" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#e2e8f0">FileSystem Dock</text>
+  <text x="46" y="370" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="700" fill="#34d399">res://</text>
+  <text x="56" y="396" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#e2e8f0">&#9500; main.tscn</text>
+  <text x="56" y="420" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#e2e8f0">&#9500; sprite_2d.gd</text>
+  <text x="56" y="444" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#94a3b8">&#9492; icon.svg</text>
+  <text x="46" y="474" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#94a3b8">Keeps .uid refs</text>
 
-  <text x="54" y="362" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" font-weight="600" fill="#34d399">res://</text>
-  <text x="64" y="381" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#e2e8f0">&#9500; main.tscn</text>
-  <text x="64" y="398" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#e2e8f0">&#9500; sprite_2d.gd</text>
-  <text x="64" y="415" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#94a3b8">&#9492; icon.svg</text>
-  <text x="54" y="438" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" fill="#94a3b8">Move/rename files here to</text>
-  <text x="54" y="452" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" fill="#94a3b8">keep .import &amp; .uid refs intact</text>
+  <!-- 2. 2D VIEWPORT (Center) -->
+  <rect x="236" y="132" width="328" height="236" rx="7" fill="#1e293b" stroke="#a78bfa" stroke-width="1.5"/>
+  <rect x="236" y="132" width="328" height="32" rx="7" fill="#1e1633"/>
+  <rect x="236" y="152" width="328" height="12" fill="#1e1633"/>
+  <circle cx="254" cy="148" r="11" fill="#a78bfa"/>
+  <text x="254" y="153" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" fill="#0f172a">2</text>
+  <text x="272" y="153" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#e2e8f0">2D Viewport</text>
+  <text x="552" y="153" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#a78bfa">main.tscn</text>
 
-  <rect x="52" y="482" width="184" height="32" rx="5" fill="#0f172a" stroke="#34d399" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="60" y="496" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#34d399">SWE ANALOGY</text>
-  <text x="60" y="508" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#e2e8f0">IDE Explorer + Refactor Rename</text>
+  <rect x="248" y="174" width="304" height="182" rx="4" fill="#0b1220" stroke="#334155" stroke-width="1"/>
+  <rect x="248" y="174" width="304" height="182" fill="url(#grid-bg)" opacity="0.65"/>
 
-  <!-- ==================== 2. 2D VIEWPORT (Center) ==================== -->
-  <rect x="256" y="114" width="398" height="278" rx="7" fill="#1e293b" stroke="#a78bfa" stroke-width="1.5"/>
-  <rect x="256" y="114" width="398" height="28" rx="7" fill="#1e1633"/>
-  <rect x="256" y="132" width="398" height="10" fill="#1e1633"/>
-  <circle cx="272" cy="128" r="9" fill="#a78bfa"/>
-  <text x="272" y="132" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#0f172a">2</text>
-  <text x="288" y="132" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#e2e8f0">2D Viewport</text>
-  <text x="642" y="132" text-anchor="end" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10.5" fill="#a78bfa">main.tscn</text>
+  <rect x="284" y="198" width="232" height="132" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="5 3"/>
+  <text x="294" y="216" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#38bdf8">640x360</text>
+  <text x="294" y="192" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#94a3b8">(0, 0)</text>
 
-  <!-- Inner Canvas -->
-  <rect x="268" y="150" width="374" height="190" rx="4" fill="#0b1220" stroke="#334155" stroke-width="1"/>
-  <rect x="268" y="150" width="374" height="190" fill="url(#grid-bg)" opacity="0.65"/>
+  <line x1="284" y1="178" x2="284" y2="352" stroke="#34d399" stroke-width="1" stroke-opacity="0.45"/>
+  <line x1="252" y1="198" x2="546" y2="198" stroke="#f43f5e" stroke-width="1" stroke-opacity="0.45"/>
 
-  <!-- 640x360 Viewport Outline -->
-  <rect x="315" y="172" width="280" height="146" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="5 3"/>
-  <text x="321" y="185" font-family="JetBrains Mono, ui-monospace, monospace" font-size="9.5" fill="#38bdf8">640x360 Viewport</text>
-  <text x="319" y="166" font-family="JetBrains Mono, ui-monospace, monospace" font-size="9" fill="#64748b">(0, 0)</text>
+  <rect x="382" y="242" width="36" height="36" rx="6" fill="#0c2d48" stroke="#38bdf8" stroke-width="1.8"/>
+  <circle cx="400" cy="260" r="8" fill="#38bdf8" opacity="0.25"/>
+  <circle cx="400" cy="260" r="3" fill="#fbbf24"/>
+  <text x="400" y="302" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#e2e8f0">Sprite2D (320, 180)</text>
 
-  <!-- Origin axes -->
-  <line x1="315" y1="154" x2="315" y2="334" stroke="#34d399" stroke-width="1" stroke-opacity="0.45"/>
-  <line x1="274" y1="172" x2="634" y2="172" stroke="#f43f5e" stroke-width="1" stroke-opacity="0.45"/>
+  <!-- 5. OUTPUT & DEBUGGER (Bottom-Center) -->
+  <rect x="236" y="378" width="328" height="114" rx="7" fill="#1e293b" stroke="#f43f5e" stroke-width="1.5"/>
+  <rect x="236" y="378" width="328" height="32" rx="7" fill="#2d121d"/>
+  <rect x="236" y="398" width="328" height="12" fill="#2d121d"/>
+  <circle cx="254" cy="394" r="11" fill="#f43f5e"/>
+  <text x="254" y="399" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" fill="#0f172a">5</text>
+  <text x="272" y="399" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#e2e8f0">Output &amp; Debugger</text>
 
-  <!-- Centered Sprite2D -->
-  <rect x="437" y="227" width="36" height="36" rx="6" fill="#0c2d48" stroke="#38bdf8" stroke-width="1.8"/>
-  <circle cx="455" cy="245" r="9" fill="#38bdf8" opacity="0.25"/>
-  <circle cx="455" cy="245" r="3" fill="#fbbf24"/>
-  <text x="455" y="280" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" fill="#e2e8f0">Sprite2D (320, 180)</text>
+  <rect x="248" y="418" width="76" height="24" rx="4" fill="#334155"/>
+  <text x="286" y="435" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#e2e8f0">Output</text>
+  <text x="372" y="435" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#94a3b8">Debugger</text>
+  <text x="454" y="435" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#64748b">TileSet</text>
 
-  <!-- SWE Analogy pill -->
-  <rect x="268" y="350" width="374" height="32" rx="5" fill="#0f172a" stroke="#a78bfa" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="278" y="364" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#a78bfa">SWE ANALOGY</text>
-  <text x="278" y="376" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#e2e8f0">Interactive Layout Preview / Storybook Canvas</text>
+  <rect x="248" y="448" width="304" height="34" rx="4" fill="#0b1220"/>
+  <text x="258" y="470" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#34d399">&gt; I'm alive! (320, 180)</text>
 
-  <!-- ==================== 5. OUTPUT & DEBUGGER PANEL (Bottom-Center) ==================== -->
-  <rect x="256" y="402" width="398" height="122" rx="7" fill="#1e293b" stroke="#f43f5e" stroke-width="1.5"/>
-  <rect x="256" y="402" width="398" height="28" rx="7" fill="#2d121d"/>
-  <rect x="256" y="420" width="398" height="10" fill="#2d121d"/>
-  <circle cx="272" cy="416" r="9" fill="#f43f5e"/>
-  <text x="272" y="420" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#0f172a">5</text>
-  <text x="288" y="420" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#e2e8f0">Output &amp; Debugger Panels</text>
+  <!-- 3. INSPECTOR + SIGNALS/GROUPS DOCKS (Right) -->
+  <rect x="574" y="132" width="192" height="360" rx="7" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5"/>
+  <rect x="574" y="132" width="192" height="32" rx="7" fill="#29200e"/>
+  <rect x="574" y="152" width="192" height="12" fill="#29200e"/>
+  <circle cx="592" cy="148" r="11" fill="#fbbf24"/>
+  <text x="592" y="153" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" fill="#0f172a">3</text>
+  <text x="610" y="153" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#e2e8f0">Inspector</text>
 
-  <!-- Bottom panel tabs -->
-  <rect x="268" y="436" width="54" height="18" rx="3" fill="#334155"/>
-  <text x="295" y="448" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="600" fill="#e2e8f0">Output</text>
-  <text x="356" y="448" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" fill="#94a3b8">Debugger</text>
-  <text x="415" y="448" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" fill="#64748b">TileSet</text>
-  <text x="478" y="448" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" fill="#64748b">SpriteFrames</text>
+  <rect x="584" y="172" width="90" height="24" rx="4" fill="#334155"/>
+  <text x="629" y="189" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#fbbf24">Inspector</text>
+  <rect x="680" y="172" width="76" height="24" rx="4" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="718" y="189" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#94a3b8">Node</text>
 
-  <rect x="268" y="458" width="374" height="22" rx="3" fill="#0b1220"/>
-  <text x="276" y="473" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" fill="#34d399">&gt; I'm alive! My position is: (320, 180)</text>
+  <text x="586" y="218" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="700" fill="#e2e8f0">Sprite2D</text>
+  <line x1="584" y1="226" x2="756" y2="226" stroke="#334155" stroke-width="1"/>
 
-  <rect x="268" y="485" width="374" height="31" rx="5" fill="#0f172a" stroke="#f43f5e" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="278" y="498" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#f43f5e">SWE ANALOGY</text>
-  <text x="278" y="510" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#e2e8f0">Terminal stdout (print) + IDE Breakpoint Debugger</text>
+  <text x="586" y="248" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#94a3b8">speed</text>
+  <rect x="656" y="232" width="98" height="24" rx="4" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="705" y="249" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#fbbf24">200.0</text>
 
-  <!-- ==================== 3. INSPECTOR + SIGNALS/GROUPS DOCKS (Right) ==================== -->
-  <rect x="664" y="114" width="214" height="410" rx="7" fill="#1e293b" stroke="#fbbf24" stroke-width="1.5"/>
-  <rect x="664" y="114" width="214" height="28" rx="7" fill="#29200e"/>
-  <rect x="664" y="132" width="214" height="10" fill="#29200e"/>
-  <circle cx="680" cy="128" r="9" fill="#fbbf24"/>
-  <text x="680" y="132" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#0f172a">3</text>
-  <text x="696" y="132" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12.5" font-weight="700" fill="#e2e8f0">Inspector &amp; Node Docks</text>
+  <text x="586" y="278" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#94a3b8">Texture</text>
+  <rect x="656" y="262" width="98" height="24" rx="4" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="705" y="279" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#e2e8f0">icon.svg</text>
 
-  <!-- Right Dock Tabs -->
-  <rect x="674" y="150" width="66" height="20" rx="4" fill="#334155"/>
-  <text x="707" y="164" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="600" fill="#fbbf24">Inspector</text>
-  <rect x="744" y="150" width="58" height="20" rx="4" fill="#0f172a" stroke="#334155" stroke-width="1"/>
-  <text x="773" y="164" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" fill="#94a3b8">Signals</text>
-  <rect x="806" y="150" width="62" height="20" rx="4" fill="#0f172a" stroke="#334155" stroke-width="1"/>
-  <text x="837" y="164" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" fill="#94a3b8">Groups</text>
+  <rect x="584" y="298" width="172" height="58" rx="4" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="594" y="320" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#94a3b8">Pos: (320, 180)</text>
+  <text x="594" y="344" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#94a3b8">Centered: true</text>
 
-  <!-- Inspector Properties -->
-  <text x="676" y="190" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" font-weight="700" fill="#e2e8f0">Sprite2D</text>
-  <line x1="674" y1="198" x2="868" y2="198" stroke="#334155" stroke-width="1"/>
+  <line x1="584" y1="368" x2="756" y2="368" stroke="#334155" stroke-width="1"/>
+  <text x="586" y="390" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="700" fill="#fbbf24">Signals &amp; Groups</text>
+  <rect x="584" y="400" width="172" height="80" rx="4" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="594" y="422" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#e2e8f0">&#8226; Event callbacks</text>
+  <text x="594" y="444" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#e2e8f0">&#8226; Global node tags</text>
+  <text x="594" y="468" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" fill="#94a3b8">"player", "npcs"</text>
 
-  <text x="676" y="216" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#94a3b8">@export speed</text>
-  <rect x="786" y="203" width="80" height="18" rx="3" fill="#0f172a" stroke="#334155" stroke-width="1"/>
-  <text x="826" y="216" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" fill="#fbbf24">200.0</text>
+  <!-- ==================== 5-ROW VERTICAL KEY ==================== -->
+  <!-- Row 1: Scene Dock -->
+  <rect x="24" y="518" width="752" height="56" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.4"/>
+  <circle cx="52" cy="546" r="13" fill="#38bdf8"/>
+  <text x="52" y="551" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#0f172a">1</text>
+  <text x="78" y="542" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#e2e8f0">Scene Dock</text>
+  <text x="78" y="563" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#94a3b8">Active scene node tree (Local) &amp; live runtime tree (Remote)</text>
+  <rect x="508" y="528" width="254" height="36" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.5" stroke-width="1"/>
+  <text x="635" y="551" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#38bdf8">SWE: DOM Tree / React Inspector</text>
 
-  <text x="676" y="242" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#94a3b8">Texture</text>
-  <rect x="756" y="229" width="110" height="18" rx="3" fill="#0f172a" stroke="#334155" stroke-width="1"/>
-  <text x="811" y="242" text-anchor="middle" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" fill="#e2e8f0">icon.svg</text>
+  <!-- Row 2: 2D Viewport -->
+  <rect x="24" y="582" width="752" height="56" rx="8" fill="#1e293b" stroke="#a78bfa" stroke-width="1.4"/>
+  <circle cx="52" cy="610" r="13" fill="#a78bfa"/>
+  <text x="52" y="615" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#0f172a">2</text>
+  <text x="78" y="606" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#e2e8f0">2D Viewport</text>
+  <text x="78" y="627" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#94a3b8">640x360 canvas, (0, 0) world origin &amp; node placement</text>
+  <rect x="508" y="592" width="254" height="36" rx="6" fill="#0f172a" stroke="#a78bfa" stroke-opacity="0.5" stroke-width="1"/>
+  <text x="635" y="615" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#a78bfa">SWE: Layout Preview / Storybook</text>
 
-  <text x="676" y="268" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#94a3b8">Transform</text>
-  <rect x="676" y="276" width="190" height="38" rx="4" fill="#0f172a" stroke="#334155" stroke-width="1"/>
-  <text x="686" y="292" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" fill="#94a3b8">Position:  x: 320   y: 180</text>
-  <text x="686" y="307" font-family="JetBrains Mono, ui-monospace, monospace" font-size="10" fill="#94a3b8">Centered:  true</text>
+  <!-- Row 3: Inspector & Node Docks -->
+  <rect x="24" y="646" width="752" height="56" rx="8" fill="#1e293b" stroke="#fbbf24" stroke-width="1.4"/>
+  <circle cx="52" cy="674" r="13" fill="#fbbf24"/>
+  <text x="52" y="679" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#0f172a">3</text>
+  <text x="78" y="670" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#e2e8f0">Inspector, Signals &amp; Groups</text>
+  <text x="78" y="691" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#94a3b8">@export properties, event callbacks (Signals) &amp; global tags</text>
+  <rect x="508" y="656" width="254" height="36" rx="6" fill="#0f172a" stroke="#fbbf24" stroke-opacity="0.5" stroke-width="1"/>
+  <text x="635" y="679" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#fbbf24">SWE: Props + Event / CSS Tags</text>
 
-  <!-- Signals & Groups callout box -->
-  <line x1="674" y1="330" x2="868" y2="330" stroke="#334155" stroke-width="1"/>
-  <text x="676" y="348" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="700" fill="#fbbf24">Signals &amp; Groups Docks</text>
-  <rect x="676" y="356" width="190" height="54" rx="4" fill="#0f172a" stroke="#334155" stroke-width="1"/>
-  <text x="684" y="373" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" fill="#e2e8f0">&#8226; Signals: wire event callbacks</text>
-  <text x="684" y="389" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" fill="#e2e8f0">&#8226; Groups: tag nodes globally</text>
-  <text x="692" y="403" font-family="JetBrains Mono, ui-monospace, monospace" font-size="9.5" fill="#94a3b8">e.g. "player", "npcs"</text>
+  <!-- Row 4: FileSystem Dock -->
+  <rect x="24" y="710" width="752" height="56" rx="8" fill="#1e293b" stroke="#34d399" stroke-width="1.4"/>
+  <circle cx="52" cy="738" r="13" fill="#34d399"/>
+  <text x="52" y="743" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#0f172a">4</text>
+  <text x="78" y="734" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#e2e8f0">FileSystem Dock</text>
+  <text x="78" y="755" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#94a3b8">Move/rename res:// files here to keep .import &amp; .uid intact</text>
+  <rect x="508" y="720" width="254" height="36" rx="6" fill="#0f172a" stroke="#34d399" stroke-opacity="0.5" stroke-width="1"/>
+  <text x="635" y="743" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#34d399">SWE: Explorer + Refactor Rename</text>
 
-  <text x="676" y="432" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" fill="#94a3b8">Shows properties, @exports,</text>
-  <text x="676" y="446" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" fill="#94a3b8">events, &amp; tags of selected node</text>
-
-  <!-- SWE Analogy pill -->
-  <rect x="674" y="476" width="194" height="38" rx="5" fill="#0f172a" stroke="#fbbf24" stroke-opacity="0.45" stroke-width="1"/>
-  <text x="682" y="490" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="700" fill="#fbbf24">SWE ANALOGY</text>
-  <text x="682" y="504" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" fill="#e2e8f0">Props Panel + Event / CSS Tags</text>
+  <!-- Row 5: Output & Debugger -->
+  <rect x="24" y="774" width="752" height="56" rx="8" fill="#1e293b" stroke="#f43f5e" stroke-width="1.4"/>
+  <circle cx="52" cy="802" r="13" fill="#f43f5e"/>
+  <text x="52" y="807" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700" fill="#0f172a">5</text>
+  <text x="78" y="798" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#e2e8f0">Output &amp; Debugger Panels</text>
+  <text x="78" y="819" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" fill="#94a3b8">print() logs, Debugger, TileSet &amp; SpriteFrames editors</text>
+  <rect x="508" y="784" width="254" height="36" rx="6" fill="#0f172a" stroke="#f43f5e" stroke-opacity="0.5" stroke-width="1"/>
+  <text x="635" y="807" text-anchor="middle" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14" font-weight="600" fill="#f43f5e">SWE: stdout + Breakpoint Debug</text>
 </svg>

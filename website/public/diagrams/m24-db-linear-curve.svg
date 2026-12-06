@@ -1,98 +1,104 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 520" width="900" height="520" role="img" aria-labelledby="svg-title svg-desc">
-  <title id="svg-title">Logarithmic Decibels (-80..0 dB) vs Linear Amplitude (0.0..1.0)</title>
-  <desc id="svg-desc">Mathematically accurate curve of Godot linear_to_db() and db_to_linear() from -80 dB to 0 dB vs linear amplitude 0.0 to 1.0, highlighting -20 dB (10%), -6 dB (50%), and 0 dB (100%).</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800" role="img" aria-labelledby="m24-title m24-desc">
+  <title id="m24-title">Logarithmic Decibels (-80..0 dB) vs Linear Amplitude (0.0..1.0)</title>
+  <desc id="m24-desc">Exact curve of Godot linear_to_db() and db_to_linear() from -80 dB to 0 dB vs linear amplitude 0.0 to 1.0, highlighting 0.0 -&gt; -INF, 0.1 -&gt; -20 dB, 0.5 -&gt; -6 dB, and 1.0 -&gt; 0 dB, plus reference table and Godot 4 conversion card.</desc>
   <defs>
     <style>
       .sans { font-family: Inter, system-ui, -apple-system, sans-serif; }
       .mono { font-family: JetBrains Mono, ui-monospace, monospace; }
     </style>
-    <marker id="arrow-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#38bdf8" /></marker>
-    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#fbbf24" /></marker>
-    <marker id="arrow-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#a78bfa" /></marker>
-    <marker id="arrow-rose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#f43f5e" /></marker>
-    <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#34d399" /></marker>
-    <marker id="arrow-muted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#94a3b8" /></marker>
-    <marker id="arrow-dim" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#64748b" /></marker>
+    <marker id="arr-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#38bdf8"/></marker>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#34d399"/></marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#fbbf24"/></marker>
+    <marker id="arr-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#a78bfa"/></marker>
+    <marker id="arr-rose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#f43f5e"/></marker>
+    <marker id="arr-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#94a3b8"/></marker>
   </defs>
-  <rect width="900" height="520" rx="12" fill="#0f172a" />
+  <rect width="800" height="800" rx="14" fill="#0f172a"/>
+  <rect x="1" y="1" width="798" height="798" rx="13" fill="none" stroke="#334155" stroke-width="1.5"/>
 
-<text x="28" y="34" class="sans" font-size="18" font-weight="700" fill="#f8fafc">Audio Perception: Logarithmic dB (-80..0 dB) vs. Linear Amplitude (0.0..1.0)</text>
-  <text x="28" y="54" class="sans" font-size="12" fill="#94a3b8">Godot AudioServer operates in dB; linear_to_db(x) = 20 · log10(x) bridges 0.0..1.0 sliders cleanly</text>
-  <g transform="translate(734.8,22.0)"><rect width="137.2" height="24" rx="6" fill="#38bdf8" fill-opacity="0.14" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1" /><text x="68.6" y="15.6" text-anchor="middle" class="mono" font-size="11" font-weight="600" fill="#38bdf8">MODULE 24: AUDIO</text></g>
-  <line x1="28" y1="68" x2="872" y2="68" stroke="#334155" stroke-width="1" />
-<rect x="92" y="98" width="510" height="340" fill="#0b1120" stroke="#334155" stroke-width="1.2" />
-<line x1="92" y1="98.0" x2="602" y2="98.0" stroke="#334155" stroke-opacity="0.6" stroke-dasharray="3 3" />
-<text x="82" y="102.0" text-anchor="end" class="mono" font-size="10.5" fill="#94a3b8">0 dB</text>
-<line x1="92" y1="183.0" x2="602" y2="183.0" stroke="#334155" stroke-opacity="0.6" stroke-dasharray="3 3" />
-<text x="82" y="187.0" text-anchor="end" class="mono" font-size="10.5" fill="#94a3b8">-20 dB</text>
-<line x1="92" y1="268.0" x2="602" y2="268.0" stroke="#334155" stroke-opacity="0.6" stroke-dasharray="3 3" />
-<text x="82" y="272.0" text-anchor="end" class="mono" font-size="10.5" fill="#94a3b8">-40 dB</text>
-<line x1="92" y1="353.0" x2="602" y2="353.0" stroke="#334155" stroke-opacity="0.6" stroke-dasharray="3 3" />
-<text x="82" y="357.0" text-anchor="end" class="mono" font-size="10.5" fill="#94a3b8">-60 dB</text>
-<line x1="92" y1="438.0" x2="602" y2="438.0" stroke="#334155" stroke-opacity="0.6" stroke-dasharray="3 3" />
-<text x="82" y="442.0" text-anchor="end" class="mono" font-size="10.5" fill="#94a3b8">-80 dB</text>
-<line x1="92" y1="123.6" x2="347.0" y2="123.6" stroke="#fbbf24" stroke-opacity="0.45" stroke-dasharray="4 3" />
-<text x="82" y="127.6" text-anchor="end" class="mono" font-size="10" fill="#fbbf24">-6 dB</text>
-<line x1="92.0" y1="98" x2="92.0" y2="438" stroke="#334155" stroke-opacity="0.5" stroke-dasharray="3 3" />
-<text x="92.0" y="456" text-anchor="middle" class="mono" font-size="10.5" fill="#94a3b8">0.0</text>
-<text x="92.0" y="470" text-anchor="middle" class="sans" font-size="9.5" fill="#64748b">0%</text>
-<line x1="143.0" y1="98" x2="143.0" y2="438" stroke="#334155" stroke-opacity="0.5" stroke-dasharray="3 3" />
-<text x="143.0" y="456" text-anchor="middle" class="mono" font-size="10.5" fill="#94a3b8">0.1</text>
-<text x="143.0" y="470" text-anchor="middle" class="sans" font-size="9.5" fill="#64748b">10%</text>
-<line x1="219.5" y1="98" x2="219.5" y2="438" stroke="#334155" stroke-opacity="0.5" stroke-dasharray="3 3" />
-<text x="219.5" y="456" text-anchor="middle" class="mono" font-size="10.5" fill="#94a3b8">0.25</text>
-<text x="219.5" y="470" text-anchor="middle" class="sans" font-size="9.5" fill="#64748b">25%</text>
-<line x1="347.0" y1="98" x2="347.0" y2="438" stroke="#334155" stroke-opacity="0.5" stroke-dasharray="3 3" />
-<text x="347.0" y="456" text-anchor="middle" class="mono" font-size="10.5" fill="#94a3b8">0.5</text>
-<text x="347.0" y="470" text-anchor="middle" class="sans" font-size="9.5" fill="#64748b">50%</text>
-<line x1="474.5" y1="98" x2="474.5" y2="438" stroke="#334155" stroke-opacity="0.5" stroke-dasharray="3 3" />
-<text x="474.5" y="456" text-anchor="middle" class="mono" font-size="10.5" fill="#94a3b8">0.75</text>
-<text x="474.5" y="470" text-anchor="middle" class="sans" font-size="9.5" fill="#64748b">75%</text>
-<line x1="602.0" y1="98" x2="602.0" y2="438" stroke="#334155" stroke-opacity="0.5" stroke-dasharray="3 3" />
-<text x="602.0" y="456" text-anchor="middle" class="mono" font-size="10.5" fill="#94a3b8">1.0</text>
-<text x="602.0" y="470" text-anchor="middle" class="sans" font-size="9.5" fill="#64748b">100%</text>
-<text x="347.0" y="492" text-anchor="middle" class="sans" font-size="12" font-weight="600" fill="#e2e8f0">Linear Amplitude / Slider Position (volume_linear: 0.0 .. 1.0)</text>
-<text x="24" y="268.0" text-anchor="middle" transform="rotate(-90 24 268.0)" class="sans" font-size="12" font-weight="600" fill="#e2e8f0">AudioServer Bus Gain (dB)</text>
-<line x1="92.0" y1="438.0" x2="602.0" y2="98.0" stroke="#f43f5e" stroke-width="1.8" stroke-dasharray="6 4" />
-<text x="372.5" y="269.0" text-anchor="middle" transform="rotate(-33.7 372.5 269.0)" class="sans" font-size="10.5" fill="#f43f5e">Naive linear→dB (50% = -40 dB = 1% amp)</text>
-<polygon points="92.05,438.00 92.05,438.00 92.05,435.57 92.06,433.14 92.06,430.71 92.07,428.29 92.07,425.86 92.08,423.43 92.08,421.00 92.09,418.57 92.09,416.14 92.10,413.71 92.11,411.29 92.11,408.86 92.12,406.43 92.13,404.00 92.14,401.57 92.15,399.14 92.16,396.71 92.17,394.29 92.18,391.86 92.19,389.43 92.20,387.00 92.22,384.57 92.23,382.14 92.25,379.71 92.26,377.29 92.28,374.86 92.30,372.43 92.32,370.00 92.34,367.57 92.37,365.14 92.39,362.71 92.42,360.29 92.45,357.86 92.48,355.43 92.51,353.00 92.54,350.57 92.58,348.14 92.62,345.71 92.66,343.29 92.71,340.86 92.76,338.43 92.81,336.00 92.86,333.57 92.92,331.14 92.98,328.71 93.05,326.29 93.12,323.86 93.20,321.43 93.28,319.00 93.37,316.57 93.46,314.14 93.56,311.71 93.67,309.29 93.78,306.86 93.90,304.43 94.03,302.00 94.17,299.57 94.32,297.14 94.47,294.71 94.64,292.29 94.82,289.86 95.01,287.43 95.22,285.00 95.44,282.57 95.67,280.14 95.92,277.71 96.19,275.29 96.47,272.86 96.78,270.43 97.10,268.00 97.45,265.57 97.82,263.14 98.21,260.71 98.64,258.29 99.09,255.86 99.57,253.43 100.08,251.00 100.63,248.57 101.22,246.14 101.85,243.71 102.52,241.29 103.23,238.86 103.99,236.43 104.81,234.00 105.68,231.57 106.61,229.14 107.61,226.71 108.67,224.29 109.80,221.86 111.01,219.43 112.30,217.00 113.68,214.57 115.16,212.14 116.73,209.71 118.42,207.29 120.21,204.86 122.13,202.43 124.18,200.00 126.37,197.57 128.70,195.14 131.20,192.71 133.87,190.29 136.71,187.86 139.75,185.43 143.00,183.00 146.47,180.57 150.17,178.14 154.13,175.71 158.35,173.29 162.86,170.86 167.68,168.43 172.83,166.00 178.33,163.57 184.20,161.14 190.47,158.71 197.16,156.29 204.31,153.86 211.95,151.43 220.11,149.00 228.82,146.57 238.12,144.14 248.06,141.71 258.67,139.29 270.00,136.86 282.11,134.43 295.03,132.00 308.84,129.57 323.59,127.14 339.33,124.71 356.15,122.29 374.12,119.86 393.30,117.43 413.79,115.00 435.67,112.57 459.04,110.14 484.00,107.71 510.65,105.29 539.12,102.86 569.53,100.43 602.00,98.00 602.00,438.00" fill="#38bdf8" fill-opacity="0.08" />
-<polyline points="92.05,438.00 92.05,435.57 92.06,433.14 92.06,430.71 92.07,428.29 92.07,425.86 92.08,423.43 92.08,421.00 92.09,418.57 92.09,416.14 92.10,413.71 92.11,411.29 92.11,408.86 92.12,406.43 92.13,404.00 92.14,401.57 92.15,399.14 92.16,396.71 92.17,394.29 92.18,391.86 92.19,389.43 92.20,387.00 92.22,384.57 92.23,382.14 92.25,379.71 92.26,377.29 92.28,374.86 92.30,372.43 92.32,370.00 92.34,367.57 92.37,365.14 92.39,362.71 92.42,360.29 92.45,357.86 92.48,355.43 92.51,353.00 92.54,350.57 92.58,348.14 92.62,345.71 92.66,343.29 92.71,340.86 92.76,338.43 92.81,336.00 92.86,333.57 92.92,331.14 92.98,328.71 93.05,326.29 93.12,323.86 93.20,321.43 93.28,319.00 93.37,316.57 93.46,314.14 93.56,311.71 93.67,309.29 93.78,306.86 93.90,304.43 94.03,302.00 94.17,299.57 94.32,297.14 94.47,294.71 94.64,292.29 94.82,289.86 95.01,287.43 95.22,285.00 95.44,282.57 95.67,280.14 95.92,277.71 96.19,275.29 96.47,272.86 96.78,270.43 97.10,268.00 97.45,265.57 97.82,263.14 98.21,260.71 98.64,258.29 99.09,255.86 99.57,253.43 100.08,251.00 100.63,248.57 101.22,246.14 101.85,243.71 102.52,241.29 103.23,238.86 103.99,236.43 104.81,234.00 105.68,231.57 106.61,229.14 107.61,226.71 108.67,224.29 109.80,221.86 111.01,219.43 112.30,217.00 113.68,214.57 115.16,212.14 116.73,209.71 118.42,207.29 120.21,204.86 122.13,202.43 124.18,200.00 126.37,197.57 128.70,195.14 131.20,192.71 133.87,190.29 136.71,187.86 139.75,185.43 143.00,183.00 146.47,180.57 150.17,178.14 154.13,175.71 158.35,173.29 162.86,170.86 167.68,168.43 172.83,166.00 178.33,163.57 184.20,161.14 190.47,158.71 197.16,156.29 204.31,153.86 211.95,151.43 220.11,149.00 228.82,146.57 238.12,144.14 248.06,141.71 258.67,139.29 270.00,136.86 282.11,134.43 295.03,132.00 308.84,129.57 323.59,127.14 339.33,124.71 356.15,122.29 374.12,119.86 393.30,117.43 413.79,115.00 435.67,112.57 459.04,110.14 484.00,107.71 510.65,105.29 539.12,102.86 569.53,100.43 602.00,98.00" fill="none" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
-<line x1="143.0" y1="183.0" x2="143.0" y2="438" stroke="#a78bfa" stroke-opacity="0.5" stroke-dasharray="3 3" />
-<circle cx="143.0" cy="183.0" r="6" fill="#0f172a" stroke="#a78bfa" stroke-width="2.5" />
-<rect x="159.0" y="201.0" width="108" height="22" rx="6" fill="#1e293b" stroke="#a78bfa" stroke-width="1.1" />
-<text x="213.0" y="215.5" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#a78bfa">-20 dB (10%)</text>
-<line x1="347.0" y1="123.6" x2="347.0" y2="438" stroke="#fbbf24" stroke-opacity="0.5" stroke-dasharray="3 3" />
-<circle cx="347.0" cy="123.6" r="6" fill="#0f172a" stroke="#fbbf24" stroke-width="2.5" />
-<rect x="295.0" y="145.6" width="108" height="22" rx="6" fill="#1e293b" stroke="#fbbf24" stroke-width="1.1" />
-<text x="349.0" y="160.1" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#fbbf24">-6 dB (50%)</text>
-<line x1="602.0" y1="98.0" x2="602.0" y2="438" stroke="#34d399" stroke-opacity="0.5" stroke-dasharray="3 3" />
-<circle cx="602.0" cy="98.0" r="6" fill="#0f172a" stroke="#34d399" stroke-width="2.5" />
-<rect x="482.0" y="70.0" width="108" height="22" rx="6" fill="#1e293b" stroke="#34d399" stroke-width="1.1" />
-<text x="536.0" y="84.5" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#34d399">0 dB (100%)</text>
-<circle cx="92.0" cy="438.0" r="5" fill="#f43f5e" />
-<line x1="96.0" y1="435.0" x2="116" y2="396" stroke="#f43f5e" stroke-opacity="0.7" stroke-width="1.2" />
-<rect x="108" y="372" width="146" height="24" rx="6" fill="#1e293b" stroke="#f43f5e" stroke-opacity="0.75" />
-<text x="181" y="388" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="#f43f5e">0.0 → -INF dB (Mute)</text>
-<rect x="628" y="98" width="244" height="214" rx="10" fill="#1e293b" stroke="#334155" />
-<text x="644" y="122" class="sans" font-size="13" font-weight="700" fill="#f8fafc">Key Reference Points</text>
-<text x="644" y="146" class="mono" font-size="10.5" fill="#e2e8f0">1.00 (100%)</text>
-<text x="856" y="146" text-anchor="end" class="mono" font-size="10.5" font-weight="600" fill="#34d399">0.00 dB</text>
-<text x="644" y="168" class="mono" font-size="10.5" fill="#e2e8f0">0.50 (50%)</text>
-<text x="856" y="168" text-anchor="end" class="mono" font-size="10.5" font-weight="600" fill="#fbbf24">-6.02 dB</text>
-<text x="644" y="190" class="mono" font-size="10.5" fill="#e2e8f0">0.10 (10%)</text>
-<text x="856" y="190" text-anchor="end" class="mono" font-size="10.5" font-weight="600" fill="#a78bfa">-20.00 dB</text>
-<text x="644" y="212" class="mono" font-size="10.5" fill="#e2e8f0">0.01 (1%)</text>
-<text x="856" y="212" text-anchor="end" class="mono" font-size="10.5" font-weight="600" fill="#e2e8f0">-40.00 dB</text>
-<text x="644" y="234" class="mono" font-size="10.5" fill="#e2e8f0">0.001 (0.1%)</text>
-<text x="856" y="234" text-anchor="end" class="mono" font-size="10.5" font-weight="600" fill="#94a3b8">-60.00 dB</text>
-<text x="644" y="256" class="mono" font-size="10.5" fill="#e2e8f0">0.0001</text>
-<text x="856" y="256" text-anchor="end" class="mono" font-size="10.5" font-weight="600" fill="#64748b">-80.00 dB</text>
-<text x="644" y="278" class="mono" font-size="10.5" fill="#e2e8f0">0.00 (0%)</text>
-<text x="856" y="278" text-anchor="end" class="mono" font-size="10.5" font-weight="600" fill="#f43f5e">-INF (Mute)</text>
-<rect x="628" y="326" width="244" height="112" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.5" />
-<text x="644" y="348" class="sans" font-size="12.5" font-weight="700" fill="#38bdf8">Godot 4 Conversion</text>
-<text x="644" y="370" class="mono" font-size="10" fill="#e2e8f0">AudioServer.set_bus_volume_db(</text>
-<text x="644" y="385" class="mono" font-size="10" fill="#38bdf8">  idx, linear_to_db(0.5))</text>
-<text x="644" y="406" class="mono" font-size="10" fill="#94a3b8"># or Godot 4.4+ shortcut:</text>
-<text x="644" y="422" class="mono" font-size="10" fill="#34d399">player.volume_linear = 0.5</text>
+  <text x="24" y="36" class="sans" font-size="21" font-weight="700" fill="#f8fafc">Audio: Logarithmic dB vs. Linear Amplitude</text>
+  <text x="24" y="61" class="sans" font-size="15" fill="#94a3b8">AudioServer uses dB; linear_to_db(x) = 20 · log10(x) bridges 0.0..1.0 sliders</text>
+  <rect x="610" y="16" width="166" height="28" rx="6" fill="#38bdf8" fill-opacity="0.14" stroke="#38bdf8" stroke-opacity="0.6" stroke-width="1.2"/>
+  <text x="693.0" y="34.5" text-anchor="middle" class="mono" font-size="13.5" font-weight="700" fill="#38bdf8">MODULE 24: AUDIO</text>
+  <line x1="24" y1="76" x2="776" y2="76" stroke="#334155" stroke-width="1"/>
+
+  <rect x="98.0" y="104.0" width="670.0" height="380.0" fill="#0b1120" stroke="#334155" stroke-width="1.3"/>
+  <line x1="98.0" y1="104.0" x2="768.0" y2="104.0" stroke="#334155" stroke-opacity="0.65" stroke-dasharray="3 3"/>
+  <text x="88.0" y="109.0" text-anchor="end" class="mono" font-size="14" fill="#94a3b8">0 dB</text>
+  <line x1="98.0" y1="199.0" x2="768.0" y2="199.0" stroke="#334155" stroke-opacity="0.65" stroke-dasharray="3 3"/>
+  <text x="88.0" y="204.0" text-anchor="end" class="mono" font-size="14" fill="#94a3b8">-20 dB</text>
+  <line x1="98.0" y1="294.0" x2="768.0" y2="294.0" stroke="#334155" stroke-opacity="0.65" stroke-dasharray="3 3"/>
+  <text x="88.0" y="299.0" text-anchor="end" class="mono" font-size="14" fill="#94a3b8">-40 dB</text>
+  <line x1="98.0" y1="389.0" x2="768.0" y2="389.0" stroke="#334155" stroke-opacity="0.65" stroke-dasharray="3 3"/>
+  <text x="88.0" y="394.0" text-anchor="end" class="mono" font-size="14" fill="#94a3b8">-60 dB</text>
+  <line x1="98.0" y1="484.0" x2="768.0" y2="484.0" stroke="#334155" stroke-opacity="0.65" stroke-dasharray="3 3"/>
+  <text x="88.0" y="489.0" text-anchor="end" class="mono" font-size="14" fill="#94a3b8">-80 dB</text>
+  <line x1="98.0" y1="132.6" x2="433.0" y2="132.6" stroke="#fbbf24" stroke-opacity="0.55" stroke-dasharray="4 3"/>
+  <text x="88.0" y="137.6" text-anchor="end" class="mono" font-size="13.5" fill="#fbbf24">-6 dB</text>
+  <line x1="98.0" y1="104.0" x2="98.0" y2="484.0" stroke="#334155" stroke-opacity="0.5" stroke-dasharray="3 3"/>
+  <text x="98.0" y="504.0" text-anchor="middle" class="mono" font-size="14" fill="#94a3b8">0.0</text>
+  <text x="98.0" y="522.0" text-anchor="middle" class="sans" font-size="13.5" fill="#64748b">0%</text>
+  <line x1="165.0" y1="104.0" x2="165.0" y2="484.0" stroke="#334155" stroke-opacity="0.5" stroke-dasharray="3 3"/>
+  <text x="165.0" y="504.0" text-anchor="middle" class="mono" font-size="14" fill="#94a3b8">0.1</text>
+  <text x="165.0" y="522.0" text-anchor="middle" class="sans" font-size="13.5" fill="#64748b">10%</text>
+  <line x1="265.5" y1="104.0" x2="265.5" y2="484.0" stroke="#334155" stroke-opacity="0.5" stroke-dasharray="3 3"/>
+  <text x="265.5" y="504.0" text-anchor="middle" class="mono" font-size="14" fill="#94a3b8">0.25</text>
+  <text x="265.5" y="522.0" text-anchor="middle" class="sans" font-size="13.5" fill="#64748b">25%</text>
+  <line x1="433.0" y1="104.0" x2="433.0" y2="484.0" stroke="#334155" stroke-opacity="0.5" stroke-dasharray="3 3"/>
+  <text x="433.0" y="504.0" text-anchor="middle" class="mono" font-size="14" fill="#94a3b8">0.5</text>
+  <text x="433.0" y="522.0" text-anchor="middle" class="sans" font-size="13.5" fill="#64748b">50%</text>
+  <line x1="600.5" y1="104.0" x2="600.5" y2="484.0" stroke="#334155" stroke-opacity="0.5" stroke-dasharray="3 3"/>
+  <text x="600.5" y="504.0" text-anchor="middle" class="mono" font-size="14" fill="#94a3b8">0.75</text>
+  <text x="600.5" y="522.0" text-anchor="middle" class="sans" font-size="13.5" fill="#64748b">75%</text>
+  <line x1="768.0" y1="104.0" x2="768.0" y2="484.0" stroke="#334155" stroke-opacity="0.5" stroke-dasharray="3 3"/>
+  <text x="768.0" y="504.0" text-anchor="middle" class="mono" font-size="14" fill="#94a3b8">1.0</text>
+  <text x="768.0" y="522.0" text-anchor="middle" class="sans" font-size="13.5" fill="#64748b">100%</text>
+  <text x="433.0" y="544.0" text-anchor="middle" class="sans" font-size="14.5" font-weight="600" fill="#e2e8f0">Linear Amplitude / Slider Position (volume_linear: 0.0 .. 1.0)</text>
+  <text x="22" y="294.0" text-anchor="middle" transform="rotate(-90 22 294.0)" class="sans" font-size="14.5" font-weight="600" fill="#e2e8f0">AudioServer Bus Gain (dB)</text>
+  <line x1="98.0" y1="484.0" x2="768.0" y2="104.0" stroke="#f43f5e" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="480" y="302" text-anchor="middle" transform="rotate(-30.8 480 302)" class="sans" font-size="14" font-weight="600" fill="#f43f5e">Naive linear &#8594; dB (50% = -40 dB = 1% amp)</text>
+  <polygon points="98.07,484.00 98.07,484.00 98.07,481.29 98.08,478.57 98.08,475.86 98.09,473.14 98.09,470.43 98.10,467.71 98.11,465.00 98.11,462.29 98.12,459.57 98.13,456.86 98.14,454.14 98.15,451.43 98.16,448.71 98.17,446.00 98.18,443.29 98.19,440.57 98.21,437.86 98.22,435.14 98.23,432.43 98.25,429.71 98.27,427.00 98.28,424.29 98.30,421.57 98.32,418.86 98.35,416.14 98.37,413.43 98.40,410.71 98.42,408.00 98.45,405.29 98.48,402.57 98.51,399.86 98.55,397.14 98.59,394.43 98.63,391.71 98.67,389.00 98.72,386.29 98.76,383.57 98.82,380.86 98.87,378.14 98.93,375.43 98.99,372.71 99.06,370.00 99.13,367.29 99.21,364.57 99.29,361.86 99.38,359.14 99.48,356.43 99.58,353.71 99.68,351.00 99.80,348.29 99.92,345.57 100.05,342.86 100.19,340.14 100.34,337.43 100.50,334.71 100.67,332.00 100.85,329.29 101.04,326.57 101.25,323.86 101.47,321.14 101.71,318.43 101.96,315.71 102.23,313.00 102.51,310.29 102.82,307.57 103.15,304.86 103.50,302.14 103.87,299.43 104.27,296.71 104.70,294.00 105.16,291.29 105.64,288.57 106.16,285.86 106.72,283.14 107.31,280.43 107.94,277.71 108.62,275.00 109.34,272.29 110.11,269.57 110.94,266.86 111.82,264.14 112.75,261.43 113.76,258.71 114.83,256.00 115.97,253.29 117.20,250.57 118.50,247.86 119.90,245.14 121.38,242.43 122.97,239.71 124.67,237.00 126.49,234.29 128.42,231.57 130.49,228.86 132.70,226.14 135.06,223.43 137.58,220.71 140.27,218.00 143.15,215.29 146.22,212.57 149.50,209.86 153.00,207.14 156.74,204.43 160.73,201.71 165.00,199.00 169.56,196.29 174.42,193.57 179.62,190.86 185.17,188.14 191.10,185.43 197.43,182.71 204.19,180.00 211.41,177.29 219.12,174.57 227.36,171.86 236.15,169.14 245.55,166.43 255.58,163.71 266.30,161.00 277.74,158.29 289.96,155.57 303.02,152.86 316.96,150.14 331.85,147.43 347.75,144.71 364.73,142.00 382.87,139.29 402.24,136.57 422.93,133.86 445.02,131.14 468.62,128.43 493.83,125.71 520.74,123.00 549.49,120.29 580.19,117.57 612.98,114.86 648.00,112.14 685.40,109.43 725.34,106.71 768.00,104.00 768.00,484.00" fill="#38bdf8" fill-opacity="0.08"/>
+  <polyline points="98.07,484.00 98.07,481.29 98.08,478.57 98.08,475.86 98.09,473.14 98.09,470.43 98.10,467.71 98.11,465.00 98.11,462.29 98.12,459.57 98.13,456.86 98.14,454.14 98.15,451.43 98.16,448.71 98.17,446.00 98.18,443.29 98.19,440.57 98.21,437.86 98.22,435.14 98.23,432.43 98.25,429.71 98.27,427.00 98.28,424.29 98.30,421.57 98.32,418.86 98.35,416.14 98.37,413.43 98.40,410.71 98.42,408.00 98.45,405.29 98.48,402.57 98.51,399.86 98.55,397.14 98.59,394.43 98.63,391.71 98.67,389.00 98.72,386.29 98.76,383.57 98.82,380.86 98.87,378.14 98.93,375.43 98.99,372.71 99.06,370.00 99.13,367.29 99.21,364.57 99.29,361.86 99.38,359.14 99.48,356.43 99.58,353.71 99.68,351.00 99.80,348.29 99.92,345.57 100.05,342.86 100.19,340.14 100.34,337.43 100.50,334.71 100.67,332.00 100.85,329.29 101.04,326.57 101.25,323.86 101.47,321.14 101.71,318.43 101.96,315.71 102.23,313.00 102.51,310.29 102.82,307.57 103.15,304.86 103.50,302.14 103.87,299.43 104.27,296.71 104.70,294.00 105.16,291.29 105.64,288.57 106.16,285.86 106.72,283.14 107.31,280.43 107.94,277.71 108.62,275.00 109.34,272.29 110.11,269.57 110.94,266.86 111.82,264.14 112.75,261.43 113.76,258.71 114.83,256.00 115.97,253.29 117.20,250.57 118.50,247.86 119.90,245.14 121.38,242.43 122.97,239.71 124.67,237.00 126.49,234.29 128.42,231.57 130.49,228.86 132.70,226.14 135.06,223.43 137.58,220.71 140.27,218.00 143.15,215.29 146.22,212.57 149.50,209.86 153.00,207.14 156.74,204.43 160.73,201.71 165.00,199.00 169.56,196.29 174.42,193.57 179.62,190.86 185.17,188.14 191.10,185.43 197.43,182.71 204.19,180.00 211.41,177.29 219.12,174.57 227.36,171.86 236.15,169.14 245.55,166.43 255.58,163.71 266.30,161.00 277.74,158.29 289.96,155.57 303.02,152.86 316.96,150.14 331.85,147.43 347.75,144.71 364.73,142.00 382.87,139.29 402.24,136.57 422.93,133.86 445.02,131.14 468.62,128.43 493.83,125.71 520.74,123.00 549.49,120.29 580.19,117.57 612.98,114.86 648.00,112.14 685.40,109.43 725.34,106.71 768.00,104.00" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="165.0" y1="199.0" x2="165.0" y2="484.0" stroke="#a78bfa" stroke-opacity="0.5" stroke-dasharray="3 3"/>
+  <circle cx="165.0" cy="199.0" r="6.5" fill="#0f172a" stroke="#a78bfa" stroke-width="2.5"/>
+  <rect x="179.0" y="209.0" width="146.0" height="28.0" rx="6" fill="#a78bfa" fill-opacity="0.15" stroke="#a78bfa" stroke-opacity="0.6" stroke-width="1.1"/>
+  <text x="252.0" y="227.9" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#a78bfa">-20 dB (10%)</text>
+  <line x1="433.0" y1="132.6" x2="433.0" y2="484.0" stroke="#fbbf24" stroke-opacity="0.5" stroke-dasharray="3 3"/>
+  <circle cx="433.0" cy="132.6" r="6.5" fill="#0f172a" stroke="#fbbf24" stroke-width="2.5"/>
+  <rect x="363.0" y="146.6" width="140.0" height="28.0" rx="6" fill="#fbbf24" fill-opacity="0.15" stroke="#fbbf24" stroke-opacity="0.6" stroke-width="1.1"/>
+  <text x="433.0" y="165.5" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#fbbf24">-6 dB (50%)</text>
+  <line x1="744" y1="196" x2="768.0" y2="109.0" stroke="#34d399" stroke-width="1.6"/>
+  <circle cx="768.0" cy="104.0" r="6.5" fill="#0f172a" stroke="#34d399" stroke-width="2.5"/>
+  <rect x="610.0" y="196.0" width="144.0" height="28.0" rx="6" fill="#34d399" fill-opacity="0.15" stroke="#34d399" stroke-opacity="0.6" stroke-width="1.1"/>
+  <text x="682.0" y="214.9" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#34d399">0 dB (100%)</text>
+  <circle cx="98.0" cy="484.0" r="5.5" fill="#f43f5e"/>
+  <line x1="102.0" y1="479.0" x2="148" y2="342" stroke="#f43f5e" stroke-width="1.6"/>
+  <rect x="116.0" y="314.0" width="188.0" height="28.0" rx="6" fill="#f43f5e" fill-opacity="0.15" stroke="#f43f5e" stroke-opacity="0.6" stroke-width="1.1"/>
+  <text x="210.0" y="332.9" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#f43f5e">0.0 → -INF (Mute)</text>
+  <rect x="24" y="564" width="368" height="220" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1.4"/>
+  <text x="42" y="592" class="sans" font-size="16" font-weight="700" fill="#f8fafc">Key Reference Table</text>
+  <text x="42" y="620" class="mono" font-size="14" fill="#e2e8f0">1.00 (100%)</text>
+  <text x="374" y="620" text-anchor="end" class="mono" font-size="14" font-weight="700" fill="#34d399">0.00 dB</text>
+  <text x="42" y="645" class="mono" font-size="14" fill="#e2e8f0">0.50 (50%)</text>
+  <text x="374" y="645" text-anchor="end" class="mono" font-size="14" font-weight="700" fill="#fbbf24">-6.02 dB</text>
+  <text x="42" y="670" class="mono" font-size="14" fill="#e2e8f0">0.10 (10%)</text>
+  <text x="374" y="670" text-anchor="end" class="mono" font-size="14" font-weight="700" fill="#a78bfa">-20.00 dB</text>
+  <text x="42" y="695" class="mono" font-size="14" fill="#e2e8f0">0.01 (1%)</text>
+  <text x="374" y="695" text-anchor="end" class="mono" font-size="14" font-weight="700" fill="#e2e8f0">-40.00 dB</text>
+  <text x="42" y="720" class="mono" font-size="14" fill="#e2e8f0">0.001 (0.1%)</text>
+  <text x="374" y="720" text-anchor="end" class="mono" font-size="14" font-weight="700" fill="#94a3b8">-60.00 dB</text>
+  <text x="42" y="745" class="mono" font-size="14" fill="#e2e8f0">0.0001</text>
+  <text x="374" y="745" text-anchor="end" class="mono" font-size="14" font-weight="700" fill="#94a3b8">-80.00 dB</text>
+  <text x="42" y="770" class="mono" font-size="14" fill="#e2e8f0">0.00 (0%)</text>
+  <text x="374" y="770" text-anchor="end" class="mono" font-size="14" font-weight="700" fill="#f43f5e">-INF (Mute)</text>
+  <rect x="408" y="564" width="368" height="220" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.6" stroke-width="1.4"/>
+  <text x="426" y="592" class="sans" font-size="16" font-weight="700" fill="#38bdf8">Godot 4 Conversion &amp; Gotcha</text>
+  <rect x="426" y="608" width="332" height="96" rx="7" fill="#0b1120" stroke="#334155"/>
+  <text x="438" y="631" class="mono" font-size="13.5" fill="#e2e8f0">AudioServer.set_bus_volume_db(</text>
+  <text x="438" y="652" class="mono" font-size="13.5" fill="#38bdf8">  idx, linear_to_db(0.5))</text>
+  <text x="438" y="674" class="mono" font-size="13.5" fill="#94a3b8"># or Godot 4.4+ property:</text>
+  <text x="438" y="694" class="mono" font-size="13.5" fill="#34d399">player.volume_linear = 0.5</text>
+  <text x="426" y="730" class="sans" font-size="14" font-weight="700" fill="#f43f5e">Gotcha:</text>
+  <text x="426" y="751" class="sans" font-size="14" fill="#e2e8f0">Never map a 0..1 slider linearly to dB</text>
+  <text x="426" y="771" class="sans" font-size="14" fill="#94a3b8">(50% = -40 dB = 1% real amplitude).</text>
 </svg>

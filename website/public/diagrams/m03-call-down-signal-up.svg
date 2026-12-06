@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 946" width="800" height="946" role="img" aria-labelledby="m03-title m03-desc">
+  <title id="m03-title">Call Down, Signal Up and Local vs. Global Transforms</title>
+  <desc id="m03-desc">Vertical two-card diagram comparing Godot's Call Down, Signal Up decoupled scene architecture at top against local position versus global_position transform inheritance at bottom.</desc>
+  <defs>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arrow-sky" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+  </defs>
+
+  <rect width="800" height="946" fill="#0f172a"/>
+
+  <!-- Header -->
+  <text x="28" y="38" fill="#e2e8f0" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="22" font-weight="700">Scene Ownership: Call Down, Signal Up &amp; Transforms</text>
+  <text x="28" y="64" fill="#94a3b8" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15">Parents hold direct child references; children broadcast events upward without knowing their parent.</text>
+
+  <!-- ==================== TOP CARD: CALL DOWN, SIGNAL UP ==================== -->
+  <rect x="24" y="84" width="752" height="432" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+  <rect x="24" y="84" width="752" height="42" rx="10" fill="#0c2d48"/>
+  <rect x="24" y="114" width="752" height="12" fill="#0c2d48"/>
+  <text x="44" y="111" fill="#38bdf8" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700">1. DEPENDENCY DIRECTION: CALL DOWN, SIGNAL UP</text>
+
+  <!-- Parent Node: Main / Willowbrook -->
+  <rect x="260" y="142" width="280" height="58" rx="8" fill="#0f172a" stroke="#34d399" stroke-width="1.8"/>
+  <text x="400" y="167" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono, ui-monospace, monospace" font-size="15.5" font-weight="700">Main / Willowbrook</text>
+  <text x="400" y="188" text-anchor="middle" fill="#94a3b8" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14">Scene Root (owns children)</text>
+
+  <!-- Downward Call Arrow (Left) -->
+  <path d="M 332 200 L 332 276" fill="none" stroke="#34d399" stroke-width="2.4" marker-end="url(#arrow-green)"/>
+  <text x="314" y="232" text-anchor="end" fill="#34d399" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700">Call Down</text>
+  <text x="314" y="254" text-anchor="end" fill="#a7f3d0" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14">$Player.set_disabled()</text>
+
+  <!-- Upward Signal Arrow (Right) -->
+  <path d="M 468 280 L 468 204" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-dasharray="6,4" marker-end="url(#arrow-sky)"/>
+  <text x="486" y="232" text-anchor="start" fill="#38bdf8" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15" font-weight="700">Signal Up</text>
+  <text x="486" y="254" text-anchor="start" fill="#bae6fd" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14">body_entered.emit()</text>
+
+  <!-- Mid Node: Player / TestZone -->
+  <rect x="260" y="280" width="280" height="58" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8"/>
+  <text x="400" y="305" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono, ui-monospace, monospace" font-size="15.5" font-weight="700">Player / TestZone</text>
+  <text x="400" y="326" text-anchor="middle" fill="#94a3b8" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14">Reusable Child Scene</text>
+
+  <!-- Leaf Downward Arrows -->
+  <path d="M 332 338 L 236 392" fill="none" stroke="#34d399" stroke-width="2.2" marker-end="url(#arrow-green)"/>
+  <path d="M 468 338 L 564 392" fill="none" stroke="#34d399" stroke-width="2.2" marker-end="url(#arrow-green)"/>
+  <text x="400" y="372" text-anchor="middle" fill="#a7f3d0" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14">@onready / $Child</text>
+
+  <!-- Leaf Nodes -->
+  <rect x="86" y="396" width="270" height="58" rx="8" fill="#0f172a" stroke="#475569" stroke-width="1.5"/>
+  <text x="221" y="421" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono, ui-monospace, monospace" font-size="15" font-weight="600">$Sprite2D</text>
+  <text x="221" y="442" text-anchor="middle" fill="#94a3b8" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14">play(), flip_h</text>
+
+  <rect x="444" y="396" width="270" height="58" rx="8" fill="#0f172a" stroke="#475569" stroke-width="1.5"/>
+  <text x="579" y="421" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono, ui-monospace, monospace" font-size="15" font-weight="600">$CollisionShape2D</text>
+  <text x="579" y="442" text-anchor="middle" fill="#94a3b8" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14">disabled = true/false</text>
+
+  <!-- Forbidden Upward Coupling Banner -->
+  <rect x="44" y="468" width="712" height="36" rx="6" fill="#2d121d" stroke="#f43f5e" stroke-width="1.2"/>
+  <text x="400" y="491" text-anchor="middle" fill="#fecdd3" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="14.5" font-weight="600">Avoid get_parent().open_menu() — breaks scene reuse if reparented</text>
+
+  <!-- ==================== BOTTOM CARD: LOCAL VS GLOBAL TRANSFORMS ==================== -->
+  <rect x="24" y="534" width="752" height="392" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+  <rect x="24" y="534" width="752" height="42" rx="10" fill="#29200e"/>
+  <rect x="24" y="564" width="752" height="12" fill="#29200e"/>
+  <text x="44" y="561" fill="#fbbf24" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="16" font-weight="700">2. LOCAL position vs. global_position INHERITANCE</text>
+
+  <!-- World Viewport Coordinate Box -->
+  <rect x="44" y="588" width="712" height="206" rx="8" fill="#0f172a" stroke="#475569" stroke-width="1.3"/>
+  <circle cx="62" cy="606" r="4" fill="#94a3b8"/>
+  <text x="74" y="611" fill="#94a3b8" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14">World Origin (0, 0) — Main</text>
+
+  <line x1="44" y1="690" x2="756" y2="690" stroke="#1e293b" stroke-width="1.2"/>
+  <line x1="400" y1="588" x2="400" y2="794" stroke="#1e293b" stroke-width="1.2"/>
+
+  <!-- Player Parent Origin -->
+  <rect x="256" y="638" width="288" height="142" rx="8" fill="#172554" fill-opacity="0.45" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="5,3"/>
+  <circle cx="400" cy="690" r="6" fill="#38bdf8"/>
+  <text x="400" y="628" text-anchor="middle" fill="#38bdf8" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14.5" font-weight="700">Player @ (320, 180)</text>
+
+  <!-- Sprite2D at local (0, 0) -->
+  <rect x="304" y="652" width="192" height="58" rx="6" fill="#1e293b" stroke="#34d399" stroke-width="1.5"/>
+  <text x="400" y="676" text-anchor="middle" fill="#e2e8f0" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14.5" font-weight="700">Sprite2D</text>
+  <text x="400" y="698" text-anchor="middle" fill="#a7f3d0" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14">local (0, 0)</text>
+
+  <!-- CollisionShape2D at local (0, 4) -->
+  <rect x="344" y="720" width="112" height="30" rx="5" fill="#fbbf24" fill-opacity="0.22" stroke="#fbbf24" stroke-width="1.5"/>
+  <text x="400" y="740" text-anchor="middle" fill="#fde68a" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14" font-weight="600">Hitbox</text>
+  <text x="400" y="770" text-anchor="middle" fill="#fbbf24" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14">local (0, +4)</text>
+
+  <!-- Formula Breakdown -->
+  <rect x="44" y="806" width="712" height="106" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1.2"/>
+  <text x="64" y="832" fill="#e2e8f0" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="15.5" font-weight="700">Child World = Parent Global + Child Local</text>
+  <text x="64" y="856" fill="#34d399" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14.5">Sprite.position        = (0, 0)</text>
+  <text x="64" y="878" fill="#38bdf8" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14.5">Sprite.global_position = (320, 180)</text>
+  <text x="64" y="900" fill="#fbbf24" font-family="JetBrains Mono, ui-monospace, monospace" font-size="14.5">Hitbox.global_position = (320, 184)</text>
+</svg>

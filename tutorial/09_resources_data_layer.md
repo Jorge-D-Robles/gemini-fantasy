@@ -125,13 +125,17 @@ my_copy.hp_restore = 99  # Only affects my_copy, not the original
 ```
 
 <figure>
-  <img src="diagrams/m09-resource-cache.svg" alt="Memory pointer diagram showing ResourceLoader's path-keyed cache returning the same shared aiden.tres (CharacterData) instance under CACHE_MODE_REUSE, cloning an independent copy via item.duplicate(true), and loading a pristine aiden.tres instance from disk with ResourceLoader.CACHE_MODE_IGNORE" width="900" height="520" loading="lazy">
+  <img src="diagrams/m09-resource-cache.svg" alt="Memory pointer diagram showing ResourceLoader's path-keyed cache returning the same shared aiden.tres (CharacterData) instance under CACHE_MODE_REUSE, cloning an independent copy via item.duplicate(true), and loading a pristine aiden.tres instance from disk with ResourceLoader.CACHE_MODE_IGNORE" width="800" height="956" loading="lazy">
   <figcaption><code>ResourceLoader</code> caches loaded <code>.tres</code> files by path so callers share one object in memory unless you explicitly clone with <code>duplicate()</code> or bypass the cache with <code>CACHE_MODE_IGNORE</code>.</figcaption>
 </figure>
 
 Keep one nuance in mind as our data model grows: `duplicate()` (default `subresources = false`) performs a **shallow copy**. Scalar fields (`int`, `String`) are independent, while nested `Array`, `Dictionary`, or sub-resource properties still point to the same underlying containers unless you pass `duplicate(true)` (or `duplicate_deep()` for nested sub-resources). Also, if you ever attach a custom Resource directly inside a `.tscn` scene and want each scene instance to own its own copy, enable **Resource → Local to Scene** (`resource_local_to_scene`) in the Inspector.
 
 At runtime, treat `.tres` definitions as immutable unless you intentionally want a global edit. We'll revisit `ResourceLoader`'s path cache starting in Module 22 (and again in Module 25) when we bypass the cache with `ResourceLoader.CACHE_MODE_IGNORE` to give a New Game or loaded save a pristine `CharacterData` instance.
+
+<div class="interactive-widget" data-widget="resource-cache-lab">
+  <p>Interactive ResourceLoader heap cache and duplicate lab requires JavaScript.</p>
+</div>
 
 ## Creating `.tres` Files
 

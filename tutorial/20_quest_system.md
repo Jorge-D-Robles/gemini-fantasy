@@ -588,7 +588,7 @@ This first quest log keeps the presentation simple: it only lists **active** que
 | **QuestManager** | **20** | **Quest tracking, objective checking** |
 
 <figure>
-  <img src="diagrams/m20-autoload-dag.svg" alt="Directed acyclic dependency graph of all eight Crystal Saga autoloads in registration order from SceneManager to PauseMenu, separating startup _ready() dependencies from runtime method calls" width="940" height="560" loading="lazy">
+  <img src="diagrams/m20-autoload-dag.svg" alt="Directed acyclic dependency graph of all eight Crystal Saga autoloads in registration order from SceneManager to PauseMenu, separating startup _ready() dependencies from runtime method calls" width="800" height="1000" loading="lazy">
   <figcaption>Registration order and dependency DAG for all eight Crystal Saga autoloads: startup <code>_ready()</code> hooks must point upward to already-initialized singletons.</figcaption>
 </figure>
 

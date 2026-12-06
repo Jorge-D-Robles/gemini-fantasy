@@ -338,3 +338,85 @@
     }
   });
 })();
+
+// Native <dialog> Lightbox for standalone figure images
+(function () {
+  var imgs = document.querySelectorAll(".prose figure img");
+  var standalone = [];
+  imgs.forEach(function (img) {
+    if (!img.closest("a")) standalone.push(img);
+  });
+  if (standalone.length === 0) return;
+
+  var dialog = document.createElement("dialog");
+  dialog.id = "image-lightbox";
+  dialog.className = "lightbox-dialog";
+  dialog.setAttribute("closedby", "any");
+  dialog.setAttribute("aria-labelledby", "lightbox-caption");
+
+  var header = document.createElement("div");
+  header.className = "lightbox-header";
+
+  var captionEl = document.createElement("p");
+  captionEl.id = "lightbox-caption";
+  captionEl.className = "lightbox-caption";
+
+  var form = document.createElement("form");
+  form.setAttribute("method", "dialog");
+
+  var closeBtn = document.createElement("button");
+  closeBtn.type = "submit";
+  closeBtn.className = "lightbox-close";
+  closeBtn.textContent = "Close";
+  form.appendChild(closeBtn);
+
+  header.appendChild(captionEl);
+  header.appendChild(form);
+
+  var fullImg = document.createElement("img");
+  fullImg.className = "lightbox-img";
+  fullImg.alt = "";
+
+  dialog.appendChild(header);
+  dialog.appendChild(fullImg);
+  document.body.appendChild(dialog);
+
+  // Fallback for browsers without <dialog closedby="any"> support (e.g. Safari)
+  if (!("closedBy" in HTMLDialogElement.prototype)) {
+    dialog.addEventListener("click", function (event) {
+      if (event.target !== dialog) return;
+      var rect = dialog.getBoundingClientRect();
+      var isDialogContent = (
+        rect.top <= event.clientY &&
+        event.clientY <= rect.top + rect.height &&
+        rect.left <= event.clientX &&
+        event.clientX <= rect.left + rect.width
+      );
+      if (isDialogContent) return;
+      dialog.close();
+    });
+  }
+
+  function openLightbox(sourceImg) {
+    var fig = sourceImg.closest("figure");
+    var figCap = fig ? fig.querySelector("figcaption") : null;
+    var labelText = (figCap && figCap.textContent.trim()) || sourceImg.alt || "Enlarged diagram";
+    fullImg.src = sourceImg.currentSrc || sourceImg.src;
+    fullImg.alt = sourceImg.alt || labelText;
+    captionEl.textContent = labelText;
+    dialog.showModal();
+  }
+
+  standalone.forEach(function (img) {
+    img.tabIndex = 0;
+    img.setAttribute("role", "button");
+    img.setAttribute("aria-label", "Enlarge image: " + (img.alt || "illustration"));
+    img.addEventListener("click", function () { openLightbox(img); });
+    img.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openLightbox(img);
+      }
+    });
+  });
+})();

@@ -8,6 +8,11 @@ A town, a forest, a battle system with actions and animations, and an inventory.
 
 The **Crystal Cavern**: a dungeon area with a distinct tileset, multiple rooms connected by passages, treasure chests, encounter zones for random battles, a save crystal, and a boss room at the end. This is level design, not system design. We're applying everything we've learned about TileMaps, scene transitions, and interactables.
 
+<figure>
+  <img src="images/concepts/crystal-cavern-dungeon.jpg" alt="16-bit pixel-art concept mockup of Crystal Cavern showing dark subterranean stone walkways, glowing sapphire crystal clusters, a save crystal pedestal on a central dais, a wooden treasure chest in a right-hand alcove, and an ornate sealed crystalline boss door along the north wall" width="960" height="536" loading="lazy">
+  <figcaption>Visual target for Crystal Cavern: dark cavern walls framing glowing sapphire crystals, a central Save Crystal dais before the final push, a side-alcove treasure chest, and the sealed boss door guarding the Crystal Guardian.</figcaption>
+</figure>
+
 Dungeons are where RPGs test everything the player has prepared. In Zelda, each dungeon introduces a new item and then builds puzzles around mastering it. In Final Fantasy, dungeons are gauntlets that drain your party's resources over time. Each random battle costs HP and MP, and the question is whether you can reach the boss with enough left to win. A well-designed dungeon creates a rising tension curve: easy rooms at the start, harder encounters deeper in, a save point right before the climax, and a boss that demands everything you've learned.
 
 ## Dungeon vs Overworld Design

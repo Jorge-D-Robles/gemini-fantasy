@@ -1,90 +1,96 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 540" width="900" height="540" role="img" aria-labelledby="svg-title svg-desc">
-  <title id="svg-title">Crystal Saga CanvasLayer Layer-Budget Stack</title>
-  <desc id="svg-desc">Stacked rendering tiers from World Layer 0 up to TransitionLayer 100 showing Crystal Saga CanvasLayer budget, camera isolation, and mouse_filter rules.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 880" width="800" height="880" role="img" aria-labelledby="m12-title m12-desc">
+  <title id="m12-title">Crystal Saga CanvasLayer Layer-Budget Stack</title>
+  <desc id="m12-desc">Vertical 7-band Z-order rendering stack from TransitionLayer 100 down to World 0, showing screen space vs camera space and mouse_filter rules.</desc>
   <defs>
     <style>
       .sans { font-family: Inter, system-ui, -apple-system, sans-serif; }
       .mono { font-family: JetBrains Mono, ui-monospace, monospace; }
     </style>
-    <marker id="arrow-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#38bdf8" /></marker>
-    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#fbbf24" /></marker>
-    <marker id="arrow-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#a78bfa" /></marker>
-    <marker id="arrow-rose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#f43f5e" /></marker>
-    <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#34d399" /></marker>
-    <marker id="arrow-muted" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#94a3b8" /></marker>
-    <marker id="arrow-dim" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#64748b" /></marker>
+    <marker id="arr-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#38bdf8"/></marker>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#34d399"/></marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#fbbf24"/></marker>
+    <marker id="arr-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#a78bfa"/></marker>
+    <marker id="arr-rose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#f43f5e"/></marker>
+    <marker id="arr-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#94a3b8"/></marker>
   </defs>
-  <rect width="900" height="540" rx="12" fill="#0f172a" />
+  <rect width="800" height="880" rx="14" fill="#0f172a"/>
+  <rect x="1" y="1" width="798" height="878" rx="13" fill="none" stroke="#334155" stroke-width="1.5"/>
 
-<text x="28" y="34" class="sans" font-size="18" font-weight="700" fill="#f8fafc">CanvasLayer Layer-Budget Stack</text>
-  <text x="28" y="54" class="sans" font-size="12" fill="#94a3b8">Higher layer numbers draw on top; CanvasLayers pin UI to screen space independent of Camera2D</text>
-  <g transform="translate(691.6,22.0)"><rect width="180.4" height="24" rx="6" fill="#a78bfa" fill-opacity="0.14" stroke="#a78bfa" stroke-opacity="0.55" stroke-width="1" /><text x="90.2" y="15.6" text-anchor="middle" class="mono" font-size="11" font-weight="600" fill="#a78bfa">LAYER BUDGET: 0 .. 100</text></g>
-  <line x1="28" y1="68" x2="872" y2="68" stroke="#334155" stroke-width="1" />
-<line x1="48" y1="490" x2="48" y2="104" stroke="#64748b" stroke-width="2" marker-end="url(#arrow-sky)" />
-<text x="36" y="300" text-anchor="middle" transform="rotate(-90 36 300)" class="mono" font-size="11" font-weight="600" letter-spacing="0.08em" fill="#38bdf8">PAINTER DRAW ORDER (FRONT ON TOP)</text>
-<rect x="74" y="88" width="528" height="48" rx="8" fill="#1e293b" stroke="#f43f5e" stroke-opacity="0.7" stroke-width="1.3" />
-<rect x="84" y="97" width="62" height="30" rx="6" fill="#f43f5e" fill-opacity="0.16" stroke="#f43f5e" stroke-opacity="0.6" />
-<text x="115" y="116" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#f43f5e">L 100</text>
-<text x="158" y="109" class="sans" font-size="13" font-weight="700" fill="#f8fafc">TransitionLayer (SceneManager)</text>
-<text x="158" y="126" class="sans" font-size="11" fill="#94a3b8">Autoload .tscn · Fade ColorRect · mouse_filter = IGNORE</text>
-<g transform="translate(518.0,101.0)"><rect width="74.0" height="22" rx="6" fill="#f43f5e" fill-opacity="0.14" stroke="#f43f5e" stroke-opacity="0.55" stroke-width="1" /><text x="37.0" y="14.6" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="#f43f5e">M07</text></g>
-<rect x="74" y="145" width="528" height="48" rx="8" fill="#1e293b" stroke="#a78bfa" stroke-opacity="0.7" stroke-width="1.3" />
-<rect x="84" y="154" width="62" height="30" rx="6" fill="#a78bfa" fill-opacity="0.16" stroke="#a78bfa" stroke-opacity="0.6" />
-<text x="115" y="173" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#a78bfa">L 50</text>
-<text x="158" y="166" class="sans" font-size="13" font-weight="700" fill="#f8fafc">PauseMenu</text>
-<text x="158" y="183" class="sans" font-size="11" fill="#94a3b8">Autoload .tscn · PROCESS_MODE_ALWAYS · pause_allowed</text>
-<g transform="translate(518.0,158.0)"><rect width="74.0" height="22" rx="6" fill="#a78bfa" fill-opacity="0.14" stroke="#a78bfa" stroke-opacity="0.55" stroke-width="1" /><text x="37.0" y="14.6" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="#a78bfa">M25</text></g>
-<rect x="74" y="202" width="528" height="48" rx="8" fill="#1e293b" stroke="#fbbf24" stroke-opacity="0.7" stroke-width="1.3" />
-<rect x="84" y="211" width="62" height="30" rx="6" fill="#fbbf24" fill-opacity="0.16" stroke="#fbbf24" stroke-opacity="0.6" />
-<text x="115" y="230" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#fbbf24">L 30</text>
-<text x="158" y="223" class="sans" font-size="13" font-weight="700" fill="#f8fafc">SaveSlotDialog</text>
-<text x="158" y="240" class="sans" font-size="11" fill="#94a3b8">On-demand CanvasLayer · Save Crystal, Continue, Retry</text>
-<g transform="translate(518.0,215.0)"><rect width="74.0" height="22" rx="6" fill="#fbbf24" fill-opacity="0.14" stroke="#fbbf24" stroke-opacity="0.55" stroke-width="1" /><text x="37.0" y="14.6" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="#fbbf24">M22</text></g>
-<rect x="74" y="259" width="528" height="48" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="1.3" />
-<rect x="84" y="268" width="62" height="30" rx="6" fill="#38bdf8" fill-opacity="0.16" stroke="#38bdf8" stroke-opacity="0.6" />
-<text x="115" y="287" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#38bdf8">L 20</text>
-<text x="158" y="280" class="sans" font-size="13" font-weight="700" fill="#f8fafc">InventoryScreen / QuestLog / EquipmentPanel</text>
-<text x="158" y="297" class="sans" font-size="11" fill="#94a3b8">Scene-local CanvasLayers · PROCESS_MODE_ALWAYS</text>
-<g transform="translate(518.0,272.0)"><rect width="74.0" height="22" rx="6" fill="#38bdf8" fill-opacity="0.14" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1" /><text x="37.0" y="14.6" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="#38bdf8">M12/20/21</text></g>
-<rect x="74" y="316" width="528" height="48" rx="8" fill="#1e293b" stroke="#34d399" stroke-opacity="0.7" stroke-width="1.3" />
-<rect x="84" y="325" width="62" height="30" rx="6" fill="#34d399" fill-opacity="0.16" stroke="#34d399" stroke-opacity="0.6" />
-<text x="115" y="344" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#34d399">L 15</text>
-<text x="158" y="337" class="sans" font-size="13" font-weight="700" fill="#f8fafc">ShopUI</text>
-<text x="158" y="354" class="sans" font-size="11" fill="#94a3b8">On-demand CanvasLayer · Shopkeeper Buy/Sell modal</text>
-<g transform="translate(518.0,329.0)"><rect width="74.0" height="22" rx="6" fill="#34d399" fill-opacity="0.14" stroke="#34d399" stroke-opacity="0.55" stroke-width="1" /><text x="37.0" y="14.6" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="#34d399">M21</text></g>
-<rect x="74" y="373" width="528" height="48" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="1.3" />
-<rect x="84" y="382" width="62" height="30" rx="6" fill="#38bdf8" fill-opacity="0.16" stroke="#38bdf8" stroke-opacity="0.6" />
-<text x="115" y="401" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#38bdf8">L 10</text>
-<text x="158" y="394" class="sans" font-size="13" font-weight="700" fill="#f8fafc">DialogueBox / BattleUI</text>
-<text x="158" y="411" class="sans" font-size="11" fill="#94a3b8">Scene-local CanvasLayer · NPC dialogue &amp; battle menus</text>
-<g transform="translate(518.0,386.0)"><rect width="74.0" height="22" rx="6" fill="#38bdf8" fill-opacity="0.14" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1" /><text x="37.0" y="14.6" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="#38bdf8">M11/M15</text></g>
-<line x1="74" y1="434" x2="602" y2="434" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="6 4" />
-<rect x="200" y="424" width="276" height="20" rx="10" fill="#0f172a" stroke="#fbbf24" stroke-opacity="0.7" />
-<text x="338" y="437.5" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="#fbbf24">SCREEN SPACE ABOVE  |  CAMERA SPACE BELOW</text>
-<rect x="74" y="450" width="528" height="54" rx="8" fill="#0b1120" stroke="#64748b" stroke-width="1.3" />
-<rect x="84" y="462" width="62" height="30" rx="6" fill="#64748b" fill-opacity="0.2" stroke="#64748b" />
-<text x="115" y="481" text-anchor="middle" class="mono" font-size="12" font-weight="700" fill="#e2e8f0">L 0</text>
-<text x="158" y="474" class="sans" font-size="13" font-weight="700" fill="#f8fafc">World (Node2D Root)</text>
-<text x="158" y="491" class="sans" font-size="10.8" fill="#94a3b8">Ground, Detail, YSortGroup, AbovePlayer · Moves with Camera2D</text>
-<g transform="translate(518.0,466.0)"><rect width="74.0" height="22" rx="6" fill="#94a3b8" fill-opacity="0.14" stroke="#94a3b8" stroke-opacity="0.55" stroke-width="1" /><text x="37.0" y="14.6" text-anchor="middle" class="mono" font-size="10" font-weight="600" fill="#94a3b8">M05/M06</text></g>
-<rect x="622" y="88" width="250" height="136" rx="10" fill="#1e293b" stroke="#334155" />
-<text x="638" y="112" class="sans" font-size="13" font-weight="700" fill="#f43f5e">mouse_filter Gotcha (L100)</text>
-<text x="638" y="133" class="sans" font-size="11.5" fill="#e2e8f0">Control nodes default to</text>
-<text x="638" y="150" class="mono" font-size="11" fill="#f43f5e">MOUSE_FILTER_STOP</text>
-<text x="638" y="170" class="sans" font-size="11" fill="#94a3b8">Even at alpha = 0, a full-rect</text>
-<text x="638" y="186" class="sans" font-size="11" fill="#94a3b8">ColorRect blocks all clicks below</text>
-<text x="638" y="205" class="mono" font-size="10.5" fill="#34d399">Set Mouse → Filter → Ignore!</text>
-<rect x="622" y="238" width="250" height="128" rx="10" fill="#1e293b" stroke="#334155" />
-<text x="638" y="262" class="sans" font-size="13" font-weight="700" fill="#38bdf8">Why Leave Gaps (10..100)?</text>
-<text x="638" y="283" class="sans" font-size="11" fill="#e2e8f0">Spaced integers prevent modal</text>
-<text x="638" y="299" class="sans" font-size="11" fill="#e2e8f0">UI collisions and leave room to</text>
-<text x="638" y="315" class="sans" font-size="11" fill="#e2e8f0">slot future overlays cleanly.</text>
-<text x="638" y="338" class="mono" font-size="10.2" fill="#fbbf24">SaveSlotDialog (30) &gt; Menus (20)</text>
-<text x="638" y="354" class="mono" font-size="10.2" fill="#a78bfa">PauseMenu (50) &gt; Dialogs (30)</text>
-<rect x="622" y="380" width="250" height="118" rx="10" fill="#1e293b" stroke="#334155" />
-<text x="638" y="404" class="sans" font-size="13" font-weight="700" fill="#34d399">Unlisted Screen UIs</text>
-<text x="638" y="425" class="mono" font-size="10.5" fill="#e2e8f0">SettingsPanel (M24)</text>
-<text x="638" y="442" class="sans" font-size="11" fill="#94a3b8">Hosted in CenterContainer under</text>
-<text x="638" y="458" class="sans" font-size="11" fill="#94a3b8">TitleScreen or PauseMenu (L50).</text>
-<text x="638" y="480" class="mono" font-size="10.2" fill="#e2e8f0">Title / GameOver / Credits (M25)</text>
+  <text x="24" y="36" class="sans" font-size="21" font-weight="700" fill="#f8fafc">CanvasLayer Layer-Budget Stack</text>
+  <text x="24" y="61" class="sans" font-size="15" fill="#94a3b8">Higher layers draw on top; CanvasLayers pin UI independent of Camera2D</text>
+  <rect x="630" y="16" width="146" height="28" rx="6" fill="#a78bfa" fill-opacity="0.14" stroke="#a78bfa" stroke-opacity="0.6" stroke-width="1.2"/>
+  <text x="703.0" y="34.5" text-anchor="middle" class="mono" font-size="13.5" font-weight="700" fill="#a78bfa">BUDGET: 0..100</text>
+  <line x1="24" y1="76" x2="776" y2="76" stroke="#334155" stroke-width="1"/>
+
+  <line x1="42" y1="566" x2="42" y2="104" stroke="#64748b" stroke-width="2" marker-end="url(#arr-sky)"/>
+  <text x="27" y="335" text-anchor="middle" transform="rotate(-90 27 335)" class="mono" font-size="13.5" font-weight="700" letter-spacing="0.06em" fill="#38bdf8">PAINTER DRAW ORDER (FRONT ON TOP)</text>
+  <rect x="64" y="92" width="712" height="56" rx="8" fill="#1e293b" stroke="#f43f5e" stroke-opacity="0.75" stroke-width="1.4"/>
+  <rect x="74.0" y="103.0" width="72.0" height="34.0" rx="6" fill="#f43f5e" fill-opacity="0.15" stroke="#f43f5e" stroke-opacity="0.6" stroke-width="1.1"/>
+  <text x="110.0" y="125.1" text-anchor="middle" class="mono" font-size="14.5" font-weight="700" fill="#f43f5e">L 100</text>
+  <text x="158" y="117" class="sans" font-size="16" font-weight="700" fill="#f8fafc">TransitionLayer (SceneManager)</text>
+  <text x="158" y="138" class="sans" font-size="14" fill="#94a3b8">Autoload .tscn · Fade ColorRect · mouse_filter = IGNORE</text>
+  <rect x="674.0" y="106.0" width="92.0" height="28.0" rx="6" fill="#f43f5e" fill-opacity="0.15" stroke="#f43f5e" stroke-opacity="0.6" stroke-width="1.1"/>
+  <text x="720.0" y="124.7" text-anchor="middle" class="mono" font-size="13.5" font-weight="700" fill="#f43f5e">M07</text>
+  <rect x="64" y="158" width="712" height="56" rx="8" fill="#1e293b" stroke="#a78bfa" stroke-opacity="0.75" stroke-width="1.4"/>
+  <rect x="74.0" y="169.0" width="72.0" height="34.0" rx="6" fill="#a78bfa" fill-opacity="0.15" stroke="#a78bfa" stroke-opacity="0.6" stroke-width="1.1"/>
+  <text x="110.0" y="191.1" text-anchor="middle" class="mono" font-size="14.5" font-weight="700" fill="#a78bfa">L 50</text>
+  <text x="158" y="183" class="sans" font-size="16" font-weight="700" fill="#f8fafc">PauseMenu</text>
+  <text x="158" y="204" class="sans" font-size="14" fill="#94a3b8">Autoload .tscn · PROCESS_MODE_ALWAYS · pause_allowed</text>
+  <rect x="674.0" y="172.0" width="92.0" height="28.0" rx="6" fill="#a78bfa" fill-opacity="0.15" stroke="#a78bfa" stroke-opacity="0.6" stroke-width="1.1"/>
+  <text x="720.0" y="190.7" text-anchor="middle" class="mono" font-size="13.5" font-weight="700" fill="#a78bfa">M25</text>
+  <rect x="64" y="224" width="712" height="56" rx="8" fill="#1e293b" stroke="#fbbf24" stroke-opacity="0.75" stroke-width="1.4"/>
+  <rect x="74.0" y="235.0" width="72.0" height="34.0" rx="6" fill="#fbbf24" fill-opacity="0.15" stroke="#fbbf24" stroke-opacity="0.6" stroke-width="1.1"/>
+  <text x="110.0" y="257.1" text-anchor="middle" class="mono" font-size="14.5" font-weight="700" fill="#fbbf24">L 30</text>
+  <text x="158" y="249" class="sans" font-size="16" font-weight="700" fill="#f8fafc">SaveSlotDialog</text>
+  <text x="158" y="270" class="sans" font-size="14" fill="#94a3b8">On-demand CanvasLayer · Save Crystal, Continue, Retry</text>
+  <rect x="674.0" y="238.0" width="92.0" height="28.0" rx="6" fill="#fbbf24" fill-opacity="0.15" stroke="#fbbf24" stroke-opacity="0.6" stroke-width="1.1"/>
+  <text x="720.0" y="256.7" text-anchor="middle" class="mono" font-size="13.5" font-weight="700" fill="#fbbf24">M22</text>
+  <rect x="64" y="290" width="712" height="56" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.75" stroke-width="1.4"/>
+  <rect x="74.0" y="301.0" width="72.0" height="34.0" rx="6" fill="#38bdf8" fill-opacity="0.15" stroke="#38bdf8" stroke-opacity="0.6" stroke-width="1.1"/>
+  <text x="110.0" y="323.1" text-anchor="middle" class="mono" font-size="14.5" font-weight="700" fill="#38bdf8">L 20</text>
+  <text x="158" y="315" class="sans" font-size="16" font-weight="700" fill="#f8fafc">InventoryScreen / QuestLog / EquipmentPanel</text>
+  <text x="158" y="336" class="sans" font-size="14" fill="#94a3b8">Scene-local CanvasLayers · PROCESS_MODE_ALWAYS</text>
+  <rect x="674.0" y="304.0" width="92.0" height="28.0" rx="6" fill="#38bdf8" fill-opacity="0.15" stroke="#38bdf8" stroke-opacity="0.6" stroke-width="1.1"/>
+  <text x="720.0" y="322.7" text-anchor="middle" class="mono" font-size="13.5" font-weight="700" fill="#38bdf8">M12/20/21</text>
+  <rect x="64" y="356" width="712" height="56" rx="8" fill="#1e293b" stroke="#34d399" stroke-opacity="0.75" stroke-width="1.4"/>
+  <rect x="74.0" y="367.0" width="72.0" height="34.0" rx="6" fill="#34d399" fill-opacity="0.15" stroke="#34d399" stroke-opacity="0.6" stroke-width="1.1"/>
+  <text x="110.0" y="389.1" text-anchor="middle" class="mono" font-size="14.5" font-weight="700" fill="#34d399">L 15</text>
+  <text x="158" y="381" class="sans" font-size="16" font-weight="700" fill="#f8fafc">ShopUI</text>
+  <text x="158" y="402" class="sans" font-size="14" fill="#94a3b8">On-demand CanvasLayer · Shopkeeper Buy/Sell modal</text>
+  <rect x="674.0" y="370.0" width="92.0" height="28.0" rx="6" fill="#34d399" fill-opacity="0.15" stroke="#34d399" stroke-opacity="0.6" stroke-width="1.1"/>
+  <text x="720.0" y="388.7" text-anchor="middle" class="mono" font-size="13.5" font-weight="700" fill="#34d399">M21</text>
+  <rect x="64" y="422" width="712" height="56" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.75" stroke-width="1.4"/>
+  <rect x="74.0" y="433.0" width="72.0" height="34.0" rx="6" fill="#38bdf8" fill-opacity="0.15" stroke="#38bdf8" stroke-opacity="0.6" stroke-width="1.1"/>
+  <text x="110.0" y="455.1" text-anchor="middle" class="mono" font-size="14.5" font-weight="700" fill="#38bdf8">L 10</text>
+  <text x="158" y="447" class="sans" font-size="16" font-weight="700" fill="#f8fafc">DialogueBox / BattleUI</text>
+  <text x="158" y="468" class="sans" font-size="14" fill="#94a3b8">Scene-local CanvasLayer · NPC dialogue &amp; battle menus</text>
+  <rect x="674.0" y="436.0" width="92.0" height="28.0" rx="6" fill="#38bdf8" fill-opacity="0.15" stroke="#38bdf8" stroke-opacity="0.6" stroke-width="1.1"/>
+  <text x="720.0" y="454.7" text-anchor="middle" class="mono" font-size="13.5" font-weight="700" fill="#38bdf8">M11/M15</text>
+  <line x1="64" y1="498" x2="776" y2="498" stroke="#fbbf24" stroke-width="1.6" stroke-dasharray="6 4"/>
+  <rect x="206" y="484" width="428" height="28" rx="14" fill="#0f172a" stroke="#fbbf24" stroke-opacity="0.75" stroke-width="1.2"/>
+  <text x="420" y="503" text-anchor="middle" class="mono" font-size="13.5" font-weight="700" fill="#fbbf24">SCREEN SPACE ABOVE  |  CAMERA SPACE BELOW</text>
+  <rect x="64" y="520" width="712" height="60" rx="8" fill="#0b1120" stroke="#64748b" stroke-width="1.4"/>
+  <rect x="74.0" y="533.0" width="72.0" height="34.0" rx="6" fill="#e2e8f0" fill-opacity="0.15" stroke="#e2e8f0" stroke-opacity="0.6" stroke-width="1.1"/>
+  <text x="110.0" y="555.1" text-anchor="middle" class="mono" font-size="14.5" font-weight="700" fill="#e2e8f0">L 0</text>
+  <text x="158" y="546" class="sans" font-size="16" font-weight="700" fill="#f8fafc">World (Node2D Root)</text>
+  <text x="158" y="567" class="sans" font-size="14" fill="#94a3b8">Ground, Detail, YSortGroup, AbovePlayer · Moves with Camera2D</text>
+  <rect x="674.0" y="536.0" width="92.0" height="28.0" rx="6" fill="#94a3b8" fill-opacity="0.15" stroke="#94a3b8" stroke-opacity="0.6" stroke-width="1.1"/>
+  <text x="720.0" y="554.7" text-anchor="middle" class="mono" font-size="13.5" font-weight="700" fill="#94a3b8">M05/M06</text>
+  <rect x="24" y="598" width="752" height="112" rx="10" fill="#1e293b" stroke="#f43f5e" stroke-opacity="0.65" stroke-width="1.4"/>
+  <text x="42" y="626" class="sans" font-size="16.5" font-weight="700" fill="#f43f5e">mouse_filter Gotcha (L100 TransitionLayer)</text>
+  <text x="42" y="652" class="sans" font-size="14.5" fill="#e2e8f0">Control nodes default to <tspan class="mono" font-size="14" font-weight="700" fill="#f43f5e">MOUSE_FILTER_STOP</tspan>. Even at alpha = 0, a full-rect</text>
+  <text x="42" y="675" class="sans" font-size="14.5" fill="#94a3b8">ColorRect blocks every click below it.</text>
+  <text x="42" y="698" class="mono" font-size="14" font-weight="700" fill="#34d399">Fix: Inspector → Mouse → Filter → Ignore (MOUSE_FILTER_IGNORE)</text>
+  <rect x="24" y="724" width="368" height="138" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1.3"/>
+  <text x="42" y="752" class="sans" font-size="16" font-weight="700" fill="#38bdf8">Why Leave Gaps (10..100)?</text>
+  <text x="42" y="776" class="sans" font-size="14" fill="#e2e8f0">Spaced integers prevent modal UI</text>
+  <text x="42" y="797" class="sans" font-size="14" fill="#e2e8f0">collisions and leave room for overlays:</text>
+  <text x="42" y="823" class="mono" font-size="13.5" fill="#fbbf24">SaveSlotDialog (30) &gt; Menus (20)</text>
+  <text x="42" y="845" class="mono" font-size="13.5" fill="#a78bfa">PauseMenu (50) &gt; Dialogs (30)</text>
+  <rect x="408" y="724" width="368" height="138" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1.3"/>
+  <text x="426" y="752" class="sans" font-size="16" font-weight="700" fill="#34d399">Unlisted Screen UIs</text>
+  <text x="426" y="778" class="mono" font-size="14" font-weight="700" fill="#f8fafc">SettingsPanel (M24)</text>
+  <text x="426" y="800" class="sans" font-size="14" fill="#94a3b8">Hosted in CenterContainer under</text>
+  <text x="426" y="821" class="sans" font-size="14" fill="#94a3b8">TitleScreen or PauseMenu (L50).</text>
+  <text x="426" y="846" class="mono" font-size="13.5" fill="#e2e8f0">Title / GameOver / Credits (M25)</text>
 </svg>

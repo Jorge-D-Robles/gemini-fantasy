@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 980" width="800" height="980" role="img" aria-labelledby="m22-title m22-desc">
+  <title id="m22-title">SaveManager Atomic JSON Save and CACHE_MODE_IGNORE Load Pipeline</title>
+  <desc id="m22-desc">Vertical 2-phase pipeline: Save Path writes Dictionaries through a .tmp file rename in user://saves/; Load Path parses JSON, reloads fresh .tres via CACHE_MODE_IGNORE, changes scene, awaits scene_changed, and restores player position.</desc>
+  <defs>
+    <style>
+      .sans { font-family: Inter, system-ui, -apple-system, sans-serif; }
+      .mono { font-family: JetBrains Mono, ui-monospace, monospace; }
+    </style>
+    <marker id="arr-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#38bdf8"/></marker>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#34d399"/></marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#fbbf24"/></marker>
+    <marker id="arr-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#a78bfa"/></marker>
+    <marker id="arr-rose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#f43f5e"/></marker>
+    <marker id="arr-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#94a3b8"/></marker>
+  </defs>
+  <rect width="800" height="980" rx="14" fill="#0f172a"/>
+  <rect x="1" y="1" width="798" height="978" rx="13" fill="none" stroke="#334155" stroke-width="1.5"/>
+
+  <text x="24" y="36" class="sans" font-size="21" font-weight="700" fill="#f8fafc">SaveManager: Atomic JSON &amp; Clean Reload</text>
+  <text x="24" y="61" class="sans" font-size="15" fill="#94a3b8">Inert JSON avoids class lock-in; CACHE_MODE_IGNORE prevents stale cached stats</text>
+  <line x1="24" y1="76" x2="776" y2="76" stroke="#334155" stroke-width="1"/>
+
+  <rect x="24" y="90" width="752" height="412" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.6"/>
+  <text x="44" y="120" class="sans" font-size="16.5" font-weight="700" fill="#38bdf8">PHASE 1 — SAVE PATH: SaveManager.save_game(slot)</text>
+  <rect x="44" y="136" width="712" height="82" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="62" y="160" class="sans" font-size="15.5" font-weight="700" fill="#f8fafc">1. Gather Autoload State</text>
+  <text x="62" y="183" class="mono" font-size="14" fill="#38bdf8">GameManager.to_save_data()  ·  InventoryManager  ·  QuestManager</text>
+  <text x="62" y="204" class="mono" font-size="14" fill="#e2e8f0">PartyManager (id paths)  +  current scene_path &amp; player_pos</text>
+  <line x1="400" y1="218" x2="400" y2="234" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-sky)"/>
+  <rect x="44" y="238" width="712" height="62" rx="8" fill="#0f172a" stroke="#fbbf24" stroke-width="1.5"/>
+  <text x="62" y="262" class="sans" font-size="15.5" font-weight="700" fill="#f8fafc">2. Serialize Inert JSON</text>
+  <text x="62" y="285" class="mono" font-size="14" fill="#fef3c7">JSON.stringify(data)  —  only safe primitives (no embedded scripts)</text>
+  <line x1="400" y1="300" x2="400" y2="316" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-sky)"/>
+  <rect x="44" y="320" width="712" height="62" rx="8" fill="#0f172a" stroke="#34d399" stroke-width="1.5"/>
+  <text x="62" y="344" class="sans" font-size="15.5" font-weight="700" fill="#f8fafc">3. Write Temporary File</text>
+  <text x="62" y="367" class="mono" font-size="14" fill="#a7f3d0">user://saves/save_1.json.tmp  —  crash mid-write leaves old save intact</text>
+  <line x1="400" y1="382" x2="400" y2="398" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-sky)"/>
+  <rect x="44" y="402" width="712" height="64" rx="8" fill="#064e3b" fill-opacity="0.45" stroke="#34d399" stroke-width="1.5"/>
+  <text x="62" y="426" class="sans" font-size="15.5" font-weight="700" fill="#f8fafc">4. Atomic Swap</text>
+  <text x="62" y="449" class="mono" font-size="14" fill="#f8fafc">DirAccess.rename_absolute()  &#8594;  user://saves/save_1.json</text>
+  <rect x="24" y="516" width="752" height="408" rx="10" fill="#1e293b" stroke="#a78bfa" stroke-width="1.6"/>
+  <text x="44" y="546" class="sans" font-size="16.5" font-weight="700" fill="#a78bfa">PHASE 2 — LOAD PATH: SaveManager.load_game(slot)</text>
+  <rect x="44" y="562" width="712" height="62" rx="8" fill="#0f172a" stroke="#a78bfa" stroke-width="1.5"/>
+  <text x="62" y="586" class="sans" font-size="15.5" font-weight="700" fill="#f8fafc">1. Read &amp; Validate JSON</text>
+  <text x="62" y="609" class="mono" font-size="14" fill="#c4b5fd">json.parse(text)  —  verify Dictionary root before mutating any state</text>
+  <line x1="400" y1="624" x2="400" y2="640" stroke="#a78bfa" stroke-width="2" marker-end="url(#arr-violet)"/>
+  <rect x="44" y="644" width="712" height="80" rx="8" fill="#0f172a" stroke="#fbbf24" stroke-width="1.5"/>
+  <text x="62" y="668" class="sans" font-size="15.5" font-weight="700" fill="#f8fafc">2. Fresh Resource Reconstruction</text>
+  <text x="62" y="691" class="mono" font-size="14" fill="#fef3c7">ResourceLoader.load(..., CACHE_MODE_IGNORE)</text>
+  <text x="62" y="712" class="sans" font-size="14" fill="#94a3b8">Loads pristine .tres copy, ignoring previous in-RAM stat mutations</text>
+  <line x1="400" y1="724" x2="400" y2="740" stroke="#a78bfa" stroke-width="2" marker-end="url(#arr-violet)"/>
+  <rect x="44" y="744" width="712" height="62" rx="8" fill="#0f172a" stroke="#a78bfa" stroke-width="1.5"/>
+  <text x="62" y="768" class="sans" font-size="15.5" font-weight="700" fill="#f8fafc">3. Hydrate Managers</text>
+  <text x="62" y="791" class="mono" font-size="14" fill="#c4b5fd">from_save_data()  —  restores Flags, Items, Gold, Party stats, Quests</text>
+  <line x1="400" y1="806" x2="400" y2="822" stroke="#a78bfa" stroke-width="2" marker-end="url(#arr-violet)"/>
+  <rect x="44" y="826" width="712" height="80" rx="8" fill="#064e3b" fill-opacity="0.45" stroke="#34d399" stroke-width="1.5"/>
+  <text x="62" y="850" class="sans" font-size="15.5" font-weight="700" fill="#f8fafc">4. Restore World &amp; Player Position</text>
+  <text x="62" y="873" class="mono" font-size="14" fill="#f8fafc">SceneManager.change_scene_to_file(scene_path) + await scene_changed</text>
+  <text x="62" y="894" class="sans" font-size="14" fill="#a7f3d0">Unpause SceneTree and restore Player.global_position from save</text>
+  <rect x="24" y="934" width="752" height="34" rx="7" fill="#1e293b" stroke="#334155"/>
+  <text x="400" y="956" text-anchor="middle" class="sans" font-size="14" fill="#94a3b8">Inspect saves via <tspan class="mono" fill="#e2e8f0">OS.get_user_data_dir()</tspan> or Project &#8594; Open User Data Folder.</text>
+</svg>
