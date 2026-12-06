@@ -102,3 +102,10 @@ This file is NOT included in the tutorial website (build.js only picks up files 
 
 - [ ] **Godot founding date:** Module 01 says development began in 2007 (not 2001).
 - [ ] **New Game uses pristine character definitions:** New Game, party reconstruction, and companion recruitment (`aiden.tres`, `lira.tres`) must load fresh character Resources with `ResourceLoader.CACHE_MODE_IGNORE`, not reuse a possibly mutated cached instance. Affects: modules 21, 22, 25, 27.
+
+## Part VII Extended Systems (Modules 28–30)
+
+- [ ] **Magic slot stays disabled through Modules 15–27:** `AbilityData`, `MagicMenu`, and `StatusEffect` must remain future-extension references in Modules 01–27 (`check_abilitydata_context` enforces this) and only unlock in Module 28+.
+- [ ] **Shader instance isolation:** Module 29 must use `instance uniform` + `CanvasItem.set_instance_shader_parameter()` (or duplicated `ShaderMaterial` / `resource_local_to_scene` for `sampler2D` uniforms) so flashing/dissolving one enemy never affects sibling enemies.
+- [ ] **`GPUParticles2D` `one_shot` lifecycle:** Module 29 must connect `finished.connect(queue_free)` (not toggle `emitting = true` on un-restarted pooled GPU emitters without `restart()`).
+- [ ] **`AnimationPlayer` cutscene safety:** Module 30 must maintain a `RESET` track and safe skip (`seek(length, true)`) + `dialogue_finished` pause/resume wiring without double-firing `SceneManager.start_battle()`.

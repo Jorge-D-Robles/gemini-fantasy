@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 980" width="800" height="980" role="img" aria-labelledby="m29-title m29-desc">
+  <title id="m29-title">2D Shader Isolation and GPUParticles2D Lifecycle Pipeline</title>
+  <desc id="m29-desc">Vertical 2-card diagram: Top card contrasts the shared ShaderMaterial trap (where mutating flash_amount flashes both Slime A and Slime B) against Godot 4 instance uniform isolation (where set_instance_shader_parameter isolates Slime A), plus a note that sampler2D uniforms require duplicating the material. Bottom card traces the 4-step GPUParticles2D one_shot lifecycle from instantiation and elemental tinting through GPU simulation to finished.connect(queue_free).</desc>
+  <defs>
+    <style>
+      .sans { font-family: Inter, system-ui, -apple-system, sans-serif; }
+      .mono { font-family: JetBrains Mono, ui-monospace, monospace; }
+    </style>
+    <marker id="arr-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#38bdf8"/></marker>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#34d399"/></marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#fbbf24"/></marker>
+    <marker id="arr-rose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#f43f5e"/></marker>
+  </defs>
+
+  <rect width="800" height="980" rx="14" fill="#0f172a"/>
+  <rect x="1" y="1" width="798" height="978" rx="13" fill="none" stroke="#334155" stroke-width="1.5"/>
+
+  <text x="24" y="38" class="sans" font-size="21" font-weight="700" fill="#f8fafc">2D Shaders &amp; GPU Particle VFX Pipeline</text>
+  <text x="24" y="62" class="sans" font-size="15" fill="#94a3b8">Per-instance shader isolation vs shared ShaderMaterial, plus one_shot particle cleanup</text>
+  <line x1="24" y1="78" x2="776" y2="78" stroke="#334155" stroke-width="1"/>
+
+  <rect x="24" y="94" width="752" height="440" rx="10" fill="#1e293b" stroke="#334155" stroke-width="1.5"/>
+  <text x="44" y="122" class="sans" font-size="16.5" font-weight="700" fill="#38bdf8">1. SHADER UNIFORM ISOLATION: HIT-FLASH &amp; DISSOLVE</text>
+
+  <rect x="44" y="138" width="346" height="328" rx="8" fill="#0f172a" stroke="#f43f5e" stroke-width="1.5"/>
+  <rect x="44" y="138" width="346" height="36" rx="8" fill="#2d121d"/>
+  <rect x="44" y="164" width="346" height="10" fill="#2d121d"/>
+  <text x="217" y="161" text-anchor="middle" class="sans" font-size="15" font-weight="700" fill="#fda4af">TRAP: Shared ShaderMaterial</text>
+
+  <rect x="60" y="188" width="314" height="74" rx="6" fill="#0b1120" stroke="#334155"/>
+  <text x="72" y="210" class="mono" font-size="14" fill="#e2e8f0">mat.set_shader_parameter(</text>
+  <text x="72" y="232" class="mono" font-size="14" fill="#f43f5e">  "flash_amount", 1.0)</text>
+  <text x="72" y="253" class="sans" font-size="13.5" fill="#94a3b8">Mutates the shared .tres asset</text>
+
+  <line x1="217" y1="262" x2="217" y2="286" stroke="#f43f5e" stroke-width="2" marker-end="url(#arr-rose)"/>
+
+  <rect x="72" y="290" width="290" height="56" rx="6" fill="#2d121d" stroke="#f43f5e" stroke-width="1.4"/>
+  <text x="217" y="313" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#fda4af">hit_flash.tres @ 0x7B20</text>
+  <text x="217" y="335" text-anchor="middle" class="mono" font-size="13.5" fill="#e2e8f0">flash_amount = 1.0 (shared!)</text>
+
+  <path d="M 160 346 L 132 374" fill="none" stroke="#f43f5e" stroke-width="2" marker-end="url(#arr-rose)"/>
+  <path d="M 274 346 L 302 374" fill="none" stroke="#f43f5e" stroke-width="2" marker-end="url(#arr-rose)"/>
+
+  <rect x="60" y="378" width="144" height="72" rx="6" fill="#1e293b" stroke="#f43f5e" stroke-width="1.5"/>
+  <text x="132" y="401" text-anchor="middle" class="sans" font-size="14.5" font-weight="700" fill="#f8fafc">Slime A</text>
+  <text x="132" y="422" text-anchor="middle" class="mono" font-size="13.5" fill="#fda4af">FLASHING</text>
+  <text x="132" y="441" text-anchor="middle" class="sans" font-size="13.5" fill="#94a3b8">(was hit)</text>
+
+  <rect x="230" y="378" width="144" height="72" rx="6" fill="#1e293b" stroke="#f43f5e" stroke-width="1.5"/>
+  <text x="302" y="401" text-anchor="middle" class="sans" font-size="14.5" font-weight="700" fill="#f8fafc">Slime B</text>
+  <text x="302" y="422" text-anchor="middle" class="mono" font-size="13.5" fill="#f43f5e">ALSO FLASHING</text>
+  <text x="302" y="441" text-anchor="middle" class="sans" font-size="13.5" fill="#fda4af">(untouched!)</text>
+
+  <rect x="410" y="138" width="346" height="328" rx="8" fill="#0f172a" stroke="#34d399" stroke-width="1.5"/>
+  <rect x="410" y="138" width="346" height="36" rx="8" fill="#0f2922"/>
+  <rect x="410" y="164" width="346" height="10" fill="#0f2922"/>
+  <text x="583" y="161" text-anchor="middle" class="sans" font-size="15" font-weight="700" fill="#6ee7b7">FIX: instance uniform Per-Node</text>
+
+  <rect x="426" y="188" width="314" height="74" rx="6" fill="#0b1120" stroke="#334155"/>
+  <text x="438" y="210" class="mono" font-size="14" fill="#e2e8f0">set_instance_shader_parameter(</text>
+  <text x="438" y="232" class="mono" font-size="14" fill="#34d399">  "flash_amount", 1.0)</text>
+  <text x="438" y="253" class="sans" font-size="13.5" fill="#94a3b8">Writes per-node instance buffer</text>
+
+  <line x1="583" y1="262" x2="583" y2="286" stroke="#34d399" stroke-width="2" marker-end="url(#arr-emerald)"/>
+
+  <rect x="438" y="290" width="290" height="56" rx="6" fill="#0f2922" stroke="#34d399" stroke-width="1.4"/>
+  <text x="583" y="313" text-anchor="middle" class="mono" font-size="14" font-weight="700" fill="#6ee7b7">1 Shared ShaderMaterial</text>
+  <text x="583" y="335" text-anchor="middle" class="mono" font-size="13.5" fill="#e2e8f0">instance uniform flash_amount</text>
+
+  <path d="M 526 346 L 498 374" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arr-emerald)"/>
+  <path d="M 640 346 L 668 374" fill="none" stroke="#34d399" stroke-width="2" marker-end="url(#arr-emerald)"/>
+
+  <rect x="426" y="378" width="144" height="72" rx="6" fill="#064e3b" fill-opacity="0.45" stroke="#34d399" stroke-width="1.5"/>
+  <text x="498" y="401" text-anchor="middle" class="sans" font-size="14.5" font-weight="700" fill="#f8fafc">Slime A</text>
+  <text x="498" y="422" text-anchor="middle" class="mono" font-size="13.5" fill="#6ee7b7">flash = 1.0</text>
+  <text x="498" y="441" text-anchor="middle" class="sans" font-size="13.5" fill="#a7f3d0">(flashes cleanly)</text>
+
+  <rect x="596" y="378" width="144" height="72" rx="6" fill="#0b1120" stroke="#64748b" stroke-width="1.5"/>
+  <text x="668" y="401" text-anchor="middle" class="sans" font-size="14.5" font-weight="700" fill="#f8fafc">Slime B</text>
+  <text x="668" y="422" text-anchor="middle" class="mono" font-size="13.5" fill="#94a3b8">flash = 0.0</text>
+  <text x="668" y="441" text-anchor="middle" class="sans" font-size="13.5" fill="#94a3b8">(untouched)</text>
+
+  <rect x="44" y="480" width="712" height="40" rx="6" fill="#0b1120" stroke="#fbbf24" stroke-opacity="0.6"/>
+  <text x="400" y="505" text-anchor="middle" class="sans" font-size="14" fill="#fde68a">Textures (<tspan class="mono" fill="#fbbf24">sampler2D</tspan>) cannot be <tspan class="mono" fill="#fbbf24">instance uniform</tspan>: duplicate material for dissolve noise.</text>
+
+  <rect x="24" y="552" width="752" height="406" rx="10" fill="#1e293b" stroke="#a78bfa" stroke-width="1.5"/>
+  <text x="44" y="582" class="sans" font-size="16.5" font-weight="700" fill="#a78bfa">2. GPUPARTICLES2D LIFECYCLE (ONE_SHOT TO QUEUE_FREE)</text>
+
+  <rect x="44" y="600" width="712" height="70" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="62" y="626" class="sans" font-size="15.5" font-weight="700" fill="#f8fafc">1. ActionExecute Spawns SpellBurst</text>
+  <text x="62" y="651" class="mono" font-size="14" fill="#38bdf8">var burst := SpellBurstScene.instantiate(); battle_manager.add_child(burst)</text>
+
+  <line x1="400" y1="670" x2="400" y2="690" stroke="#38bdf8" stroke-width="2" marker-end="url(#arr-sky)"/>
+
+  <rect x="44" y="694" width="712" height="72" rx="8" fill="#0f172a" stroke="#fbbf24" stroke-width="1.5"/>
+  <text x="62" y="720" class="sans" font-size="15.5" font-weight="700" fill="#f8fafc">2. Configure Elemental Tint &amp; One-Shot Burst</text>
+  <text x="62" y="745" class="mono" font-size="14" fill="#fef3c7">one_shot = true · explosiveness = 0.9 · modulate = element_tint · restart()</text>
+
+  <line x1="400" y1="766" x2="400" y2="786" stroke="#fbbf24" stroke-width="2" marker-end="url(#arr-amber)"/>
+
+  <rect x="44" y="790" width="712" height="68" rx="8" fill="#0f172a" stroke="#a78bfa" stroke-width="1.5"/>
+  <text x="62" y="816" class="sans" font-size="15.5" font-weight="700" fill="#f8fafc">3. GPU Simulates ParticleProcessMaterial on Render Thread</text>
+  <text x="62" y="840" class="sans" font-size="14" fill="#ddd6fe">Particles emit simultaneously, travel under velocity &amp; gravity, and fade to alpha 0.0</text>
+
+  <line x1="400" y1="858" x2="400" y2="878" stroke="#34d399" stroke-width="2" marker-end="url(#arr-emerald)"/>
+
+  <rect x="44" y="882" width="712" height="62" rx="8" fill="#064e3b" fill-opacity="0.45" stroke="#34d399" stroke-width="1.5"/>
+  <text x="62" y="907" class="sans" font-size="15.5" font-weight="700" fill="#f8fafc">4. Auto-Cleanup via Signal</text>
+  <text x="62" y="929" class="mono" font-size="14" fill="#a7f3d0">finished.connect(queue_free)  ·  Zero Orphan Nodes after burst ends</text>
+</svg>

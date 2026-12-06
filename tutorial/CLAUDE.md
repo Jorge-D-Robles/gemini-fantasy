@@ -1,6 +1,6 @@
 # Tutorial: JRPG in Godot 4
 
-A 27-module tutorial series targeting **Godot 4.6.2** that takes a programmer with zero Godot experience through building a complete tutorial JRPG vertical slice called **Crystal Saga**. The tutorial is rendered as a static website via `website/`.
+A 30-module tutorial series (27 core vertical-slice modules + 3 Part VII post-finale extended modules) targeting **Godot 4.6.2** that takes a programmer with zero Godot experience through building a complete tutorial JRPG vertical slice called **Crystal Saga**. The tutorial is rendered as a static website via `website/`.
 
 ## Design Principles
 
@@ -54,7 +54,10 @@ tutorial/
 ├── 24_audio.md
 ├── 25_title_screen_and_game_flow.md
 ├── 26_finish_line.md
-└── 27_part_vi_review.md
+├── 27_part_vi_review.md
+├── 28_magic_and_status_effects.md
+├── 29_shaders_and_particles.md
+└── 30_animation_player_cutscenes.md
 ```
 
 ## Module Anatomy
@@ -70,7 +73,7 @@ Each content module follows this structure (enforced by `tutorial/tools/check_tu
 7. **Engine Gotcha** (`## Engine Gotcha`) — vivid 2-3 sentence symptom -> cause -> fix warning
 8. **What We've Learned** — bullet-point summary of all concepts
 9. **What You Should See** — testable description of expected game state
-10. **Next Module** — teaser for the next module (always naming the Review module before the next Part)
+- `Next Module`: teaser for the next module (always naming the Review module before the next Part; Module 30 closes with `## Where to Go from Here`)
 
 Review modules (04, 08, 13, 19, 23, 27) include `## Key Concepts`, `## Cheat Sheet`, `## Common Mistakes and Fixes`, `## Official Godot Documentation`, plus active-learning `## Check Your Understanding` and `## Try Extending It` sections before `## What's Next` / `## Where to Go from Here`.
 

@@ -20,6 +20,7 @@ const PART_GROUPINGS = [
   { name: "Part IV: Combat and the Dungeon", range: [14, 19] },
   { name: "Part V: Progression and Persistence", range: [20, 23] },
   { name: "Part VI: Finishing the Game", range: [24, 27] },
+  { name: "Part VII: Extended Systems", range: [28, 30] },
 ];
 
 // ─── Register GDScript grammar ─────────────────────────
@@ -571,7 +572,7 @@ function build() {
     .replace("{{PAGE_TITLE}}", "JRPG in Godot 4 — Complete Tutorial Series")
     .replace(
       "{{PAGE_DESCRIPTION}}",
-      "A complete, from-scratch tutorial on building a turn-based JRPG in Godot 4. 27 modules covering every major system."
+      "A complete, from-scratch tutorial on building a turn-based JRPG in Godot 4. 30 modules covering every major system."
     )
     .replace("{{SIDEBAR}}", indexSidebar)
     .replace("{{CONTENT}}", indexContent)

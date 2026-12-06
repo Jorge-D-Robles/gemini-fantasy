@@ -11,7 +11,7 @@ from pathlib import Path
 TUTORIAL_DIR = Path(__file__).resolve().parents[1]
 MODULE_PATTERN = re.compile(r"^(\d{2})_.*\.md$")
 REVIEW_MODULES = {4, 8, 13, 19, 23, 27}
-CONTENT_MODULES = set(range(1, 28)) - REVIEW_MODULES
+CONTENT_MODULES = set(range(1, 31)) - REVIEW_MODULES
 BUILDING_EXCEPTIONS = {1, 26}
 
 STALE_TERMS = (
@@ -70,11 +70,11 @@ def require(condition: bool, errors: list[str], message: str) -> None:
 
 def check_module_inventory(modules: list[Path], errors: list[str]) -> None:
     numbers = [module_number(path) for path in modules]
-    require(len(numbers) == 27, errors, f"expected 27 numbered modules, found {len(numbers)}")
+    require(len(numbers) == 30, errors, f"expected 30 numbered modules, found {len(numbers)}")
     require(
-        numbers == list(range(1, 28)),
+        numbers == list(range(1, 31)),
         errors,
-        f"expected module numbers 01-27, found {numbers}",
+        f"expected module numbers 01-30, found {numbers}",
     )
 
 
@@ -83,10 +83,13 @@ def check_content_anatomy(path: Path, text: str, errors: list[str]) -> None:
     required = [
         "## What We've Learned",
         "## What You Should See",
-        "## Next Module",
         "## Engineering Contract",
         "## Engine Gotcha",
     ]
+    if number == 30:
+        required.append("## Where to Go from Here")
+    else:
+        required.append("## Next Module")
     for heading in required:
         require(heading in text, errors, f"{path.name}: missing heading {heading!r}")
 
@@ -126,6 +129,8 @@ def check_stale_terms(path: Path, text: str, errors: list[str]) -> None:
 
 
 def check_abilitydata_context(path: Path, lines: list[str], errors: list[str]) -> None:
+    if module_number(path) >= 28:
+        return
     for index, line in enumerate(lines, start=1):
         if "AbilityData" not in line:
             continue

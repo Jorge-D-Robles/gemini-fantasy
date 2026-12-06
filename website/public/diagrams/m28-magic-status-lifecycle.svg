@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1060" width="800" height="1060" role="img" aria-labelledby="m28-title m28-desc">
+  <title id="m28-title">Combat Spell and Status Effect Lifecycle</title>
+  <desc id="m28-desc">Four-stage vertical combat flow showing PlayerChoice and MagicMenu MP gate, ActionExecute elemental multiplier and refresh-by-ID status application, TurnStart stun interception, and CheckResult end-of-turn Poison and Regen ticks before Victory, Defeat, or next TurnStart.</desc>
+  <defs>
+    <style>
+      .sans { font-family: Inter, system-ui, -apple-system, sans-serif; }
+      .mono { font-family: JetBrains Mono, ui-monospace, monospace; }
+    </style>
+    <marker id="arr-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#38bdf8"/></marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#fbbf24"/></marker>
+    <marker id="arr-violet" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#a78bfa"/></marker>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#34d399"/></marker>
+    <marker id="arr-rose" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#f43f5e"/></marker>
+  </defs>
+
+  <rect width="800" height="1060" rx="14" fill="#0f172a"/>
+  <rect x="1" y="1" width="798" height="1058" rx="13" fill="none" stroke="#334155" stroke-width="1.5"/>
+
+  <text x="24" y="36" class="sans" font-size="21" font-weight="700" fill="#f8fafc">Combat Spell &amp; Status Effect Lifecycle</text>
+  <text x="24" y="61" class="sans" font-size="15" fill="#94a3b8">MP checks, elemental multipliers, refresh-by-ID statuses, stun skips, and turn ticks</text>
+  <line x1="24" y1="76" x2="776" y2="76" stroke="#334155" stroke-width="1"/>
+
+  <!-- Stage 1 -->
+  <rect x="24" y="92" width="752" height="174" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="1.5"/>
+  <text x="44" y="120" class="sans" font-size="16" font-weight="700" fill="#38bdf8">1. PlayerChoice &amp; MagicMenu (MP Gate &amp; TargetScope)</text>
+
+  <rect x="44" y="136" width="336" height="112" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="60" y="162" class="mono" font-size="14.5" font-weight="700" fill="#f8fafc">MagicMenu.show_spells(battler)</text>
+  <text x="60" y="188" class="mono" font-size="13.5" fill="#6ee7b7">current_mp &gt;= mp_cost &#8594; enabled</text>
+  <text x="60" y="212" class="mono" font-size="13.5" fill="#fda4af">current_mp &lt; mp_cost  &#8594; disabled</text>
+  <text x="60" y="236" class="sans" font-size="13.5" fill="#94a3b8">ui_cancel returns cleanly to BattleMenu</text>
+
+  <line x1="380" y1="192" x2="414" y2="192" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arr-sky)"/>
+
+  <rect x="420" y="136" width="336" height="112" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="436" y="162" class="sans" font-size="14.5" font-weight="700" fill="#bae6fd">TargetScope Routing</text>
+  <text x="436" y="188" class="mono" font-size="13.5" fill="#e2e8f0">SINGLE_ENEMY &#8594; alive enemies</text>
+  <text x="436" y="212" class="mono" font-size="13.5" fill="#e2e8f0">SINGLE_ALLY  &#8594; alive party</text>
+  <text x="436" y="236" class="mono" font-size="13.5" fill="#6ee7b7">SELF         &#8594; skip TargetSelect</text>
+
+  <line x1="400" y1="266" x2="400" y2="296" stroke="#38bdf8" stroke-width="2.4" marker-end="url(#arr-sky)"/>
+
+  <!-- Stage 2 -->
+  <rect x="24" y="300" width="752" height="238" rx="10" fill="#1e293b" stroke="#fbbf24" stroke-opacity="0.7" stroke-width="1.5"/>
+  <text x="44" y="328" class="sans" font-size="16" font-weight="700" fill="#fbbf24">2. ActionExecute (Element Check &amp; Refresh-by-ID Status)</text>
+
+  <rect x="44" y="344" width="336" height="118" rx="8" fill="#0f172a" stroke="#fbbf24" stroke-width="1.5"/>
+  <text x="60" y="370" class="sans" font-size="14.5" font-weight="700" fill="#fde68a">EnemyData Elemental Affinities</text>
+  <text x="60" y="396" class="mono" font-size="14" fill="#6ee7b7">Weakness   &#8594; 2.0x magic damage</text>
+  <text x="60" y="420" class="mono" font-size="14" fill="#e2e8f0">Neutral    &#8594; 1.0x magic damage</text>
+  <text x="60" y="444" class="mono" font-size="14" fill="#fda4af">Resistance &#8594; 0.5x magic damage</text>
+
+  <rect x="420" y="344" width="336" height="118" rx="8" fill="#0f172a" stroke="#fbbf24" stroke-width="1.5"/>
+  <text x="436" y="370" class="mono" font-size="14.5" font-weight="700" fill="#fde68a">apply_status(status)</text>
+  <text x="436" y="396" class="sans" font-size="13.5" fill="#e2e8f0">Same id active? Reset turns_remaining</text>
+  <text x="436" y="420" class="sans" font-size="13.5" fill="#e2e8f0">New id? Append status.duplicate()</text>
+  <text x="436" y="444" class="sans" font-size="13.5" fill="#fbbf24">Guard: never mutate shared .tres data</text>
+
+  <rect x="44" y="474" width="712" height="48" rx="7" fill="#0b1120" stroke="#334155"/>
+  <text x="400" y="503" text-anchor="middle" class="mono" font-size="13.5" fill="#e2e8f0">Spend mp_cost &#8594; HEAL or scaled damage &#8594; roll status_chance &#8594; CheckResult</text>
+
+  <line x1="400" y1="538" x2="400" y2="568" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arr-amber)"/>
+
+  <!-- Stage 3 -->
+  <rect x="24" y="572" width="752" height="188" rx="10" fill="#1e293b" stroke="#a78bfa" stroke-opacity="0.7" stroke-width="1.5"/>
+  <text x="44" y="600" class="sans" font-size="16" font-weight="700" fill="#a78bfa">3. TurnStart (Reset Defend &amp; Check Stun)</text>
+
+  <rect x="44" y="616" width="256" height="126" rx="8" fill="#0f172a" stroke="#a78bfa" stroke-width="1.5"/>
+  <text x="60" y="644" class="sans" font-size="14.5" font-weight="700" fill="#f8fafc">Pop Next Alive Battler</text>
+  <text x="60" y="670" class="mono" font-size="13.5" fill="#cbd5e1">defense_boost = 0</text>
+  <text x="60" y="696" class="mono" font-size="13.5" fill="#cbd5e1">turn_started.emit()</text>
+  <text x="60" y="724" class="mono" font-size="14" font-weight="700" fill="#fbbf24">battler.is_stunned()?</text>
+
+  <path d="M 300 658 L 324 658 L 324 644 L 340 644" fill="none" stroke="#f43f5e" stroke-width="2.2" marker-end="url(#arr-rose)"/>
+  <path d="M 300 704 L 324 704 L 324 714 L 340 714" fill="none" stroke="#34d399" stroke-width="2.2" marker-end="url(#arr-emerald)"/>
+
+  <rect x="346" y="616" width="410" height="56" rx="8" fill="#2d121d" stroke="#f43f5e" stroke-width="1.5"/>
+  <text x="364" y="640" class="sans" font-size="14" font-weight="700" fill="#fda4af">true (STUNNED): Skip Turn Input &amp; AI</text>
+  <text x="364" y="661" class="mono" font-size="13.5" fill="#fecdd3">Pause 0.5s &#8594; transition("CheckResult")</text>
+
+  <rect x="346" y="686" width="410" height="56" rx="8" fill="#0f2922" stroke="#34d399" stroke-width="1.5"/>
+  <text x="364" y="710" class="sans" font-size="14" font-weight="700" fill="#6ee7b7">false (READY): Act Normally</text>
+  <text x="364" y="731" class="mono" font-size="13.5" fill="#a7f3d0">PlayerChoice (hero) or ActionExecute (enemy)</text>
+
+  <line x1="400" y1="760" x2="400" y2="790" stroke="#a78bfa" stroke-width="2.4" marker-end="url(#arr-violet)"/>
+
+  <!-- Stage 4 -->
+  <rect x="24" y="794" width="752" height="176" rx="10" fill="#1e293b" stroke="#34d399" stroke-opacity="0.7" stroke-width="1.5"/>
+  <text x="44" y="822" class="sans" font-size="16" font-weight="700" fill="#34d399">4. CheckResult (End-of-Turn Ticks &amp; Battle Outcome)</text>
+
+  <rect x="44" y="838" width="430" height="116" rx="8" fill="#0f172a" stroke="#34d399" stroke-width="1.5"/>
+  <text x="60" y="864" class="mono" font-size="14.5" font-weight="700" fill="#6ee7b7">actor.tick_end_of_turn_statuses()</text>
+  <text x="60" y="890" class="mono" font-size="13.5" fill="#fda4af">POISON: hp = maxi(0, hp - magnitude)</text>
+  <text x="60" y="914" class="mono" font-size="13.5" fill="#a7f3d0">REGEN:  hp = mini(hp + mag, max_hp)</text>
+  <text x="60" y="938" class="mono" font-size="13.5" fill="#94a3b8">turns_remaining -= 1; clear if &lt;= 0</text>
+
+  <line x1="474" y1="896" x2="504" y2="896" stroke="#34d399" stroke-width="2.2" marker-end="url(#arr-emerald)"/>
+
+  <rect x="510" y="838" width="246" height="116" rx="8" fill="#0f172a" stroke="#34d399" stroke-width="1.5"/>
+  <text x="526" y="864" class="sans" font-size="14.5" font-weight="700" fill="#f8fafc">Battle Outcome</text>
+  <text x="526" y="890" class="sans" font-size="13.5" fill="#6ee7b7">No enemies alive &#8594; Victory</text>
+  <text x="526" y="914" class="sans" font-size="13.5" fill="#fda4af">No party alive   &#8594; Defeat</text>
+  <text x="526" y="938" class="sans" font-size="13.5" fill="#bae6fd">Otherwise        &#8594; TurnStart</text>
+
+  <!-- Footer -->
+  <rect x="24" y="986" width="752" height="54" rx="8" fill="#1e293b" stroke="#334155" stroke-width="1.4"/>
+  <text x="400" y="1018" text-anchor="middle" class="sans" font-size="14" fill="#e2e8f0">Cycle: <tspan class="mono" fill="#34d399">CheckResult</tspan> loops back to <tspan class="mono" fill="#a78bfa">TurnStart</tspan>; a skipped <tspan class="mono" fill="#f43f5e">STUN</tspan> expires cleanly in Step 4.</text>
+</svg>

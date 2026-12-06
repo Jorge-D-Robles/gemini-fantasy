@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 960" width="800" height="960" role="img" aria-labelledby="m30-title m30-desc">
+  <title id="m30-title">Crystal Guardian Awakening AnimationPlayer Cutscene Timeline</title>
+  <desc id="m30-desc">Five-track AnimationPlayer timeline for guardian_awakening from 0.0s to 5.0s showing Camera2D pan and zoom, CutsceneLayer layer 12 letterbox bars, BossSprite glow and tremor, Audio SFX cues, a Call Method Track at 2.0s pausing playback for DialogueBox and resuming on dialogue_finished, plus RESET track and ui_cancel seek skip guards.</desc>
+  <defs>
+    <style>
+      .sans { font-family: Inter, system-ui, -apple-system, sans-serif; }
+      .mono { font-family: JetBrains Mono, ui-monospace, monospace; }
+    </style>
+    <marker id="arr-sky" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#fbbf24"/>
+    </marker>
+    <marker id="arr-emerald" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#34d399"/>
+    </marker>
+  </defs>
+
+  <rect width="800" height="960" rx="14" fill="#0f172a"/>
+  <rect x="1" y="1" width="798" height="958" rx="13" fill="none" stroke="#334155" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="24" y="36" class="sans" font-size="21" font-weight="700" fill="#f8fafc">guardian_awakening Timeline (AnimationPlayer)</text>
+  <text x="24" y="61" class="sans" font-size="15" fill="#94a3b8">Multi-track choreography with Call Method pause/resume and deterministic skip</text>
+  <rect x="614" y="16" width="162" height="28" rx="6" fill="#38bdf8" fill-opacity="0.14" stroke="#38bdf8" stroke-opacity="0.6" stroke-width="1.2"/>
+  <text x="695" y="35" text-anchor="middle" class="mono" font-size="13.5" font-weight="700" fill="#38bdf8">LENGTH: 5.0s</text>
+  <line x1="24" y1="76" x2="776" y2="76" stroke="#334155" stroke-width="1"/>
+
+  <!-- Timeline Header & Ruler (x=242..767 -> 525px, 105px per 1.0s) -->
+  <rect x="24" y="90" width="752" height="40" rx="8" fill="#161f33" stroke="#334155" stroke-width="1.2"/>
+  <text x="38" y="115" class="mono" font-size="13.5" font-weight="700" fill="#94a3b8">TRACK / NODE</text>
+  <line x1="212" y1="90" x2="212" y2="536" stroke="#334155" stroke-width="1.2"/>
+
+  <!-- Time Tick Labels -->
+  <text x="242" y="115" text-anchor="middle" class="mono" font-size="13.5" font-weight="700" fill="#e2e8f0">0.0s</text>
+  <text x="347" y="115" text-anchor="middle" class="mono" font-size="13.5" font-weight="700" fill="#94a3b8">1.0s</text>
+  <text x="452" y="115" text-anchor="middle" class="mono" font-size="13.5" font-weight="700" fill="#fbbf24">2.0s</text>
+  <text x="557" y="115" text-anchor="middle" class="mono" font-size="13.5" font-weight="700" fill="#94a3b8">3.0s</text>
+  <text x="662" y="115" text-anchor="middle" class="mono" font-size="13.5" font-weight="700" fill="#94a3b8">4.0s</text>
+  <text x="765" y="115" text-anchor="end" class="mono" font-size="13.5" font-weight="700" fill="#34d399">5.0s</text>
+
+  <!-- Vertical Gridlines -->
+  <line x1="242" y1="130" x2="242" y2="536" stroke="#334155" stroke-width="1" stroke-dasharray="4 4"/>
+  <line x1="347" y1="130" x2="347" y2="536" stroke="#334155" stroke-width="1" stroke-dasharray="4 4"/>
+  <line x1="557" y1="130" x2="557" y2="536" stroke="#334155" stroke-width="1" stroke-dasharray="4 4"/>
+  <line x1="662" y1="130" x2="662" y2="536" stroke="#334155" stroke-width="1" stroke-dasharray="4 4"/>
+  <line x1="767" y1="130" x2="767" y2="536" stroke="#34d399" stroke-opacity="0.5" stroke-width="1.2" stroke-dasharray="4 4"/>
+  <!-- Highlighted 2.0s Pause Line behind track bars -->
+  <line x1="452" y1="130" x2="452" y2="536" stroke="#fbbf24" stroke-opacity="0.75" stroke-width="2" stroke-dasharray="5 3"/>
+
+  <!-- Track 1: Camera2D -->
+  <rect x="24" y="140" width="752" height="72" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-opacity="0.55" stroke-width="1.3"/>
+  <text x="38" y="171" class="mono" font-size="14.5" font-weight="700" fill="#38bdf8">Camera2D</text>
+  <text x="38" y="193" class="sans" font-size="13.5" fill="#94a3b8">CutsceneCamera</text>
+  <rect x="242" y="154" width="158" height="44" rx="6" fill="#38bdf8" fill-opacity="0.18" stroke="#38bdf8" stroke-width="1.3"/>
+  <text x="321" y="181" text-anchor="middle" class="mono" font-size="13.5" font-weight="700" fill="#e0f2fe">Pan + Zoom 1.45x</text>
+  <rect x="404" y="154" width="362" height="44" rx="6" fill="#0c2d48" fill-opacity="0.7" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.1"/>
+  <text x="585" y="181" text-anchor="middle" class="sans" font-size="14" fill="#bae6fd">Hold framing on Crystal Guardian</text>
+  <polygon points="242,169 249,176 242,183 235,176" fill="#38bdf8"/>
+  <polygon points="400,169 407,176 400,183 393,176" fill="#38bdf8"/>
+
+  <!-- Track 2: Letterbox -->
+  <rect x="24" y="220" width="752" height="72" rx="8" fill="#1e293b" stroke="#a78bfa" stroke-opacity="0.55" stroke-width="1.3"/>
+  <text x="38" y="251" class="mono" font-size="14.5" font-weight="700" fill="#a78bfa">Letterbox</text>
+  <text x="38" y="273" class="sans" font-size="13.5" fill="#94a3b8">CutsceneLayer (L12)</text>
+  <rect x="242" y="234" width="53" height="44" rx="6" fill="#a78bfa" fill-opacity="0.22" stroke="#a78bfa" stroke-width="1.3"/>
+  <text x="268.5" y="261" text-anchor="middle" class="mono" font-size="13.5" font-weight="700" fill="#ede9fe">0→36</text>
+  <rect x="299" y="234" width="467" height="44" rx="6" fill="#2e1d52" fill-opacity="0.55" stroke="#a78bfa" stroke-opacity="0.45" stroke-width="1.1"/>
+  <text x="532.5" y="261" text-anchor="middle" class="mono" font-size="13.5" fill="#ddd6fe">TopBar / BottomBar 36px · MOUSE_FILTER_IGNORE</text>
+  <polygon points="242,249 249,256 242,263 235,256" fill="#a78bfa"/>
+  <polygon points="295,249 302,256 295,263 288,256" fill="#a78bfa"/>
+
+  <!-- Track 3: BossSprite -->
+  <rect x="24" y="300" width="752" height="72" rx="8" fill="#1e293b" stroke="#34d399" stroke-opacity="0.55" stroke-width="1.3"/>
+  <text x="38" y="331" class="mono" font-size="14.5" font-weight="700" fill="#34d399">BossSprite</text>
+  <text x="38" y="353" class="sans" font-size="13.5" fill="#94a3b8">modulate + offset</text>
+  <rect x="368" y="314" width="82" height="44" rx="6" fill="#34d399" fill-opacity="0.16" stroke="#34d399" stroke-width="1.2"/>
+  <text x="409" y="341" text-anchor="middle" class="sans" font-size="14" font-weight="700" fill="#a7f3d0">Glow</text>
+  <rect x="454" y="314" width="228" height="44" rx="6" fill="#34d399" fill-opacity="0.22" stroke="#34d399" stroke-width="1.3"/>
+  <text x="568" y="341" text-anchor="middle" class="mono" font-size="13.5" font-weight="700" fill="#ecfdf5">Tremor + Surge</text>
+  <rect x="686" y="314" width="80" height="44" rx="6" fill="#0f2922" stroke="#34d399" stroke-opacity="0.45" stroke-width="1.1"/>
+  <text x="726" y="341" text-anchor="middle" class="sans" font-size="14" fill="#6ee7b7">Settle</text>
+
+  <!-- Track 4: Audio / SFX -->
+  <rect x="24" y="380" width="752" height="72" rx="8" fill="#1e293b" stroke="#f43f5e" stroke-opacity="0.55" stroke-width="1.3"/>
+  <text x="38" y="411" class="mono" font-size="14.5" font-weight="700" fill="#f43f5e">Audio (SFX)</text>
+  <text x="38" y="433" class="sans" font-size="13.5" fill="#94a3b8">CutsceneSFX · SFX bus</text>
+  <rect x="244" y="396" width="112" height="40" rx="6" fill="#f43f5e" fill-opacity="0.15" stroke="#f43f5e" stroke-opacity="0.65" stroke-width="1.2"/>
+  <text x="300" y="421" text-anchor="middle" class="mono" font-size="13.5" font-weight="700" fill="#fecdd3">1.2s Rumble</text>
+  <polygon points="368,408 376,416 368,424 360,416" fill="#f43f5e"/>
+  <polygon points="484,408 492,416 484,424 476,416" fill="#f43f5e"/>
+  <rect x="498" y="396" width="132" height="40" rx="6" fill="#f43f5e" fill-opacity="0.15" stroke="#f43f5e" stroke-opacity="0.65" stroke-width="1.2"/>
+  <text x="564" y="421" text-anchor="middle" class="mono" font-size="13.5" font-weight="700" fill="#fecdd3">2.3s Boss Roar</text>
+
+  <!-- Track 5: Call Method Track -->
+  <rect x="24" y="460" width="752" height="72" rx="8" fill="#29200e" stroke="#fbbf24" stroke-opacity="0.85" stroke-width="1.5"/>
+  <text x="38" y="491" class="mono" font-size="14.5" font-weight="700" fill="#fbbf24">Call Method</text>
+  <text x="38" y="513" class="sans" font-size="13.5" fill="#fde68a">CutscenePlayer</text>
+  <rect x="468" y="475" width="296" height="42" rx="6" fill="#fbbf24" fill-opacity="0.16" stroke="#fbbf24" stroke-width="1.3"/>
+  <text x="616" y="501" text-anchor="middle" class="mono" font-size="13.5" font-weight="700" fill="#fef3c7">pause_for_dialogue(speaker, text)</text>
+
+  <!-- Call Method 2.0s Diamond Marker -->
+  <polygon points="452,486 462,496 452,506 442,496" fill="#fbbf24" stroke="#0f172a" stroke-width="1.5"/>
+
+  <!-- Call Method Pause / Resume Handshake Section -->
+  <rect x="24" y="556" width="752" height="174" rx="10" fill="#161f33" stroke="#fbbf24" stroke-opacity="0.7" stroke-width="1.5"/>
+  <text x="38" y="584" class="sans" font-size="16" font-weight="700" fill="#fbbf24">At t = 2.0s: Call Method Track Pause / Resume Handshake</text>
+
+  <rect x="38" y="602" width="224" height="110" rx="8" fill="#1e293b" stroke="#fbbf24" stroke-width="1.4"/>
+  <text x="50" y="628" class="mono" font-size="14.5" font-weight="700" fill="#fde68a">1. _anim.pause()</text>
+  <text x="50" y="654" class="sans" font-size="14" fill="#e2e8f0">Freeze cursor at 2.0s</text>
+  <text x="50" y="676" class="sans" font-size="14" fill="#94a3b8">(never call stop() here)</text>
+  <text x="50" y="698" class="mono" font-size="13.5" fill="#a78bfa">CutsceneLayer.layer = 9</text>
+
+  <line x1="264" y1="657" x2="284" y2="657" stroke="#fbbf24" stroke-width="2.2" marker-end="url(#arr-amber)"/>
+
+  <rect x="288" y="602" width="224" height="110" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.4"/>
+  <text x="300" y="628" class="mono" font-size="14.5" font-weight="700" fill="#38bdf8">2. DialogueBox (L10)</text>
+  <text x="300" y="654" class="mono" font-size="13.5" fill="#bae6fd">start_dialogue([line])</text>
+  <text x="300" y="676" class="mono" font-size="13.5" fill="#bae6fd">await dialogue_finished</text>
+  <text x="300" y="698" class="sans" font-size="14" fill="#94a3b8">Player reads at own pace</text>
+
+  <line x1="514" y1="657" x2="534" y2="657" stroke="#34d399" stroke-width="2.2" marker-end="url(#arr-emerald)"/>
+
+  <rect x="538" y="602" width="224" height="110" rx="8" fill="#0f2922" stroke="#34d399" stroke-width="1.4"/>
+  <text x="550" y="628" class="mono" font-size="14.5" font-weight="700" fill="#34d399">3. _anim.play()</text>
+  <text x="550" y="654" class="mono" font-size="13.5" fill="#a7f3d0">CutsceneLayer.layer = 12</text>
+  <text x="550" y="676" class="sans" font-size="14" fill="#e2e8f0">Resumes from 2.0s → 5.0s</text>
+  <text x="550" y="698" class="sans" font-size="14" fill="#94a3b8">Boss roars, tremor climaxes</text>
+
+  <!-- Bottom 2-Column Safety Cards -->
+  <rect x="24" y="748" width="368" height="190" rx="10" fill="#1e293b" stroke="#34d399" stroke-opacity="0.65" stroke-width="1.4"/>
+  <text x="42" y="778" class="sans" font-size="16" font-weight="700" fill="#34d399">Mandatory RESET Track (t = 0.0s)</text>
+  <text x="42" y="806" class="sans" font-size="14" fill="#e2e8f0">Restores editor &amp; runtime defaults:</text>
+  <text x="42" y="834" class="mono" font-size="13.5" fill="#ddd6fe">TopBar.offset_bottom = 0.0</text>
+  <text x="42" y="858" class="mono" font-size="13.5" fill="#ddd6fe">BottomBar.offset_top = 0.0</text>
+  <text x="42" y="882" class="mono" font-size="13.5" fill="#bae6fd">CutsceneCamera.zoom = (1, 1)</text>
+  <text x="42" y="906" class="mono" font-size="13.5" fill="#a7f3d0">BossSprite.modulate = Color.WHITE</text>
+  <text x="42" y="928" class="sans" font-size="13.5" fill="#94a3b8">Prevents saving scenes stuck mid-cutscene</text>
+
+  <rect x="408" y="748" width="368" height="190" rx="10" fill="#1e293b" stroke="#f43f5e" stroke-opacity="0.65" stroke-width="1.4"/>
+  <text x="426" y="778" class="sans" font-size="16" font-weight="700" fill="#f43f5e">Skip (ui_cancel) &amp; Single-Shot Guard</text>
+  <text x="426" y="806" class="mono" font-size="13.5" fill="#fecdd3">_anim.seek(len, true)  # update=true!</text>
+  <text x="426" y="832" class="sans" font-size="14" fill="#e2e8f0">Evaluates final 5.0s keys immediately</text>
+  <text x="426" y="858" class="mono" font-size="13.5" fill="#bae6fd">dialogue_box.force_close()</text>
+  <text x="426" y="884" class="mono" font-size="13.5" fill="#fde68a">if not _is_playing: return</text>
+  <text x="426" y="910" class="sans" font-size="14" fill="#94a3b8">Blocks PauseMenu + double start_battle()</text>
+</svg>

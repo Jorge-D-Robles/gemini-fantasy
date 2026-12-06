@@ -14,9 +14,9 @@ If the series structure changes, update all three of these together in the same 
 
 - Audience: software engineers learning Godot (`Godot 4.6.2`)
 - Format: one project built start to finish
-- Total modules: 27
+- Total modules: 30 (27 core vertical-slice modules + 3 Part VII post-finale extended modules)
 - Review modules: 6
-- Parts: 6
+- Parts: 7
 - Core promise: every lesson builds on the previous one without hidden forward dependencies
 
 ### Core SWE Fluency Pillars
@@ -82,6 +82,14 @@ Across the 6 parts, every module reinforces practical engine fluency rather than
 | 25 | `25_title_screen_and_game_flow.md` | Title screen, pause menu, game over, ending, credits | The full game loop closes |
 | 26 | `26_finish_line.md` | Playtesting, troubleshooting, export, extension ideas | The project is shippable |
 | 27 | `27_part_vi_review.md` | Final review and architecture cheat sheet | Reference-only module |
+
+## Part VII: Extended Systems (Post-Finale)
+
+| Module | File | Focus | Runnable checkpoint |
+|--------|------|-------|---------------------|
+| 28 | `28_magic_and_status_effects.md` | `AbilityData`, elements, `MagicMenu`, `StatusEffect` ticks | Spells, weaknesses, and Poison/Stun/Buffs work in combat |
+| 29 | `29_shaders_and_particles.md` | `canvas_item` hit-flash/dissolve shaders, `GPUParticles2D` | Spells trigger particle bursts, hit-flashes, and defeat dissolves |
+| 30 | `30_animation_player_cutscenes.md` | Multi-track `AnimationPlayer`, letterbox, Call Method Track, skip | Crystal Guardian opens with a choreographed skippable cutscene |
 
 ## Autoload Introduction Order
 
