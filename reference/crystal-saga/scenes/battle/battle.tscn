@@ -1,0 +1,98 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://systems/battle/battle_manager.gd" id="1"]
+[ext_resource type="Script" path="res://systems/battle/battle_state_machine.gd" id="2"]
+[ext_resource type="Script" path="res://systems/battle/states/intro_state.gd" id="3"]
+[ext_resource type="Script" path="res://systems/battle/states/turn_start_state.gd" id="4"]
+[ext_resource type="Script" path="res://systems/battle/states/player_choice_state.gd" id="5"]
+[ext_resource type="Script" path="res://systems/battle/states/action_execute_state.gd" id="6"]
+[ext_resource type="Script" path="res://systems/battle/states/check_result_state.gd" id="7"]
+[ext_resource type="Script" path="res://systems/battle/states/victory_state.gd" id="8"]
+[ext_resource type="Script" path="res://systems/battle/states/defeat_state.gd" id="9"]
+[ext_resource type="PackedScene" path="res://ui/battle/battle_menu.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://ui/battle/magic_menu.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://ui/battle/target_select.tscn" id="12"]
+
+[node name="Battle" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+offset_right = 640.0
+offset_bottom = 360.0
+color = Color(0.09, 0.12, 0.21, 1)
+
+[node name="PartyPositions" type="Node2D" parent="."]
+
+[node name="Slot1" type="Marker2D" parent="PartyPositions"]
+position = Vector2(490, 145)
+
+[node name="Slot2" type="Marker2D" parent="PartyPositions"]
+position = Vector2(520, 225)
+
+[node name="EnemyPositions" type="Node2D" parent="."]
+
+[node name="Slot1" type="Marker2D" parent="EnemyPositions"]
+position = Vector2(150, 145)
+
+[node name="Slot2" type="Marker2D" parent="EnemyPositions"]
+position = Vector2(120, 220)
+
+[node name="Slot3" type="Marker2D" parent="EnemyPositions"]
+position = Vector2(210, 185)
+
+[node name="StateMachine" type="Node" parent="."]
+script = ExtResource("2")
+
+[node name="Intro" type="Node" parent="StateMachine"]
+script = ExtResource("3")
+
+[node name="TurnStart" type="Node" parent="StateMachine"]
+script = ExtResource("4")
+
+[node name="PlayerChoice" type="Node" parent="StateMachine"]
+script = ExtResource("5")
+
+[node name="ActionExecute" type="Node" parent="StateMachine"]
+script = ExtResource("6")
+
+[node name="CheckResult" type="Node" parent="StateMachine"]
+script = ExtResource("7")
+
+[node name="Victory" type="Node" parent="StateMachine"]
+script = ExtResource("8")
+
+[node name="Defeat" type="Node" parent="StateMachine"]
+script = ExtResource("9")
+
+[node name="BattleUI" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="StatusPanel" type="PanelContainer" parent="BattleUI"]
+offset_left = 12.0
+offset_top = 8.0
+offset_right = 628.0
+offset_bottom = 40.0
+
+[node name="StatusLabel" type="Label" parent="BattleUI/StatusPanel"]
+layout_mode = 2
+text = "Battle"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BattleMenu" parent="BattleUI" instance=ExtResource("10")]
+offset_left = 16.0
+offset_top = 200.0
+offset_right = 156.0
+offset_bottom = 348.0
+
+[node name="MagicMenu" parent="BattleUI" instance=ExtResource("11")]
+offset_left = 164.0
+offset_top = 200.0
+offset_right = 360.0
+offset_bottom = 348.0
+
+[node name="TargetSelect" parent="BattleUI" instance=ExtResource("12")]
+offset_left = 368.0
+offset_top = 200.0
+offset_right = 568.0
+offset_bottom = 348.0

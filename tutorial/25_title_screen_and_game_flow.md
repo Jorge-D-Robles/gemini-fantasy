@@ -421,6 +421,8 @@ if is_boss_fight:
     GameManager.set_flag("world.crystal_cavern.crystal_guardian.defeated")
     battle_manager.battle_won.emit()
     await get_tree().create_timer(2.0).timeout
+    if not is_inside_tree():
+        return
     SceneManager.change_scene("res://ui/ending/ending.tscn")
     return  # Skip normal victory flow
 ```

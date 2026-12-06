@@ -22,7 +22,7 @@ Godot 4 organizes shaders by rendering domain via a mandatory header line:
 
 Every 2D effect in this module starts with `shader_type canvas_item;`.
 
-> **See:** [CanvasItem shaders](https://docs.godotengine.org/en/stable/tutorials/shaders/canvas_item_shaders.html) and [Shading language](https://docs.godotengine.org/en/stable/tutorials/shaders/shading_language.html) for the complete list of built-in variables (`TEXTURE`, `UV`, `COLOR`, `TIME`) and GLSL-style vector types.
+> **See:** [CanvasItem shaders](https://docs.godotengine.org/en/stable/tutorials/shaders/shader_reference/canvas_item_shader.html) and [Shading language](https://docs.godotengine.org/en/stable/tutorials/shaders/shader_reference/shading_language.html) for the complete list of built-in variables (`TEXTURE`, `UV`, `COLOR`, `TIME`) and GLSL-style vector types.
 
 ## The Hit-Flash Shader and Per-Instance Isolation
 
@@ -356,12 +356,30 @@ In Module 28's `_execute_magic()` (right inside `res://systems/battle/states/act
             var heal_amount: int = BattlerData.calculate_heal(caster, ability)
             var healed: int = target.heal(heal_amount)
             _spawn_damage_number(target, healed, true)
+            print("%s casts %s! %s recovered %d HP!" % [
+                caster.character_data.display_name,
+                ability.display_name,
+                target.character_data.display_name,
+                healed,
+            ])
         _spawn_spell_burst(target, AbilityData.Element.HEAL)
     elif ability.power > 0:
         var mult: float = BattlerData.get_element_multiplier(target, ability.element)
         var damage: int = BattlerData.calculate_magic_damage(caster, target, ability)
         var actual: int = target.take_damage(damage)
         _spawn_damage_number(target, actual)
+        var tag: String = ""
+        if mult > 1.0:
+            tag = " (Weakness 2.0x!)"
+        elif mult < 1.0:
+            tag = " (Resisted 0.5x)"
+        print("%s casts %s on %s for %d damage!%s" % [
+            caster.character_data.display_name,
+            ability.display_name,
+            target.character_data.display_name,
+            actual,
+            tag,
+        ])
         await _play_hit_and_defeat_vfx(target, ability.element)
         battle_manager.action_executed.emit(caster, target, actual)
 ```

@@ -1,0 +1,25 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/inventory/item_slot.gd" id="1"]
+
+[node name="ItemSlot" type="PanelContainer"]
+custom_minimum_size = Vector2(180, 28)
+focus_mode = 2
+script = ExtResource("1")
+
+[node name="HBox" type="HBoxContainer" parent="."]
+layout_mode = 2
+
+[node name="Icon" type="TextureRect" parent="HBox"]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+stretch_mode = 5
+
+[node name="NameLabel" type="Label" parent="HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Item"
+
+[node name="CountLabel" type="Label" parent="HBox"]
+layout_mode = 2
+text = "x1"

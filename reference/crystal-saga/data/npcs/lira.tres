@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="NPCData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://resources/npc_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/npc_lira.png" id="2"]
+[ext_resource type="Script" path="res://resources/dialogue_line.gd" id="3"]
+
+[sub_resource type="Resource" id="DialogueLine_1"]
+script = ExtResource("3")
+speaker_name = "Lira"
+text = "The crystal resonance is getting stronger. Mind if I join your party?"
+
+[resource]
+script = ExtResource("1")
+id = "lira"
+display_name = "Lira"
+sprite = ExtResource("2")
+dialogue = Array[Resource]([SubResource("DialogueLine_1")])

@@ -1,0 +1,270 @@
+[gd_scene load_steps=26 format=3]
+
+[ext_resource type="Script" path="res://scenes/crystal_cavern/crystal_cavern.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/crystal_cavern/crystal_cavern_map.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://player/player.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://entities/interactable/treasure_chest.tscn" id="4"]
+[ext_resource type="Resource" path="res://data/items/potion.tres" id="5"]
+[ext_resource type="Resource" path="res://data/items/crystal_key.tres" id="6"]
+[ext_resource type="PackedScene" path="res://entities/interactable/save_crystal.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://entities/interactable/boss_door.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://entities/interactable/boss_trigger.tscn" id="9"]
+[ext_resource type="Resource" path="res://data/enemies/crystal_guardian.tres" id="10"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemy_crystal_guardian.png" id="11"]
+[ext_resource type="Script" path="res://systems/encounter_system.gd" id="12"]
+[ext_resource type="Script" path="res://systems/encounter_zone.gd" id="13"]
+[ext_resource type="Resource" path="res://data/encounters/cave_bats.tres" id="14"]
+[ext_resource type="Resource" path="res://data/encounters/slime_pair.tres" id="15"]
+[ext_resource type="Resource" path="res://data/encounters/golem.tres" id="16"]
+[ext_resource type="Script" path="res://systems/cutscene_player.gd" id="17"]
+[ext_resource type="Script" path="res://scenes/exit_zone.gd" id="18"]
+[ext_resource type="PackedScene" path="res://ui/dialogue_box/dialogue_box.tscn" id="19"]
+[ext_resource type="PackedScene" path="res://ui/inventory/inventory_screen.tscn" id="20"]
+[ext_resource type="PackedScene" path="res://ui/quest_log/quest_log.tscn" id="21"]
+[ext_resource type="PackedScene" path="res://ui/equipment/equipment_panel.tscn" id="22"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_exit"]
+size = Vector2(24, 44)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_corridor"]
+size = Vector2(260, 110)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_deep"]
+size = Vector2(260, 140)
+
+[sub_resource type="Animation" id="Animation_reset"]
+resource_name = "RESET"
+length = 0.001
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("CutsceneLayer/TopBar:offset_bottom")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("CutsceneLayer/BottomBar:offset_top")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("YSortGroup/CrystalGuardianSprite:modulate")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [Color(1, 1, 1, 1)]
+}
+
+[sub_resource type="Animation" id="Animation_awakening"]
+resource_name = "guardian_awakening"
+length = 3.0
+tracks/0/type = "value"
+tracks/0/imported = false
+tracks/0/enabled = true
+tracks/0/path = NodePath("CutsceneLayer/TopBar:offset_bottom")
+tracks/0/interp = 1
+tracks/0/loop_wrap = true
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.5),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, 36.0]
+}
+tracks/1/type = "value"
+tracks/1/imported = false
+tracks/1/enabled = true
+tracks/1/path = NodePath("CutsceneLayer/BottomBar:offset_top")
+tracks/1/interp = 1
+tracks/1/loop_wrap = true
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.5),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [0.0, -36.0]
+}
+tracks/2/type = "value"
+tracks/2/imported = false
+tracks/2/enabled = true
+tracks/2/path = NodePath("CutsceneCamera:position")
+tracks/2/interp = 1
+tracks/2/loop_wrap = true
+tracks/2/keys = {
+"times": PackedFloat32Array(0, 1.5),
+"transitions": PackedFloat32Array(1, 1),
+"update": 0,
+"values": [Vector2(420, 320), Vector2(488, 320)]
+}
+tracks/3/type = "value"
+tracks/3/imported = false
+tracks/3/enabled = true
+tracks/3/path = NodePath("YSortGroup/CrystalGuardianSprite:modulate")
+tracks/3/interp = 1
+tracks/3/loop_wrap = true
+tracks/3/keys = {
+"times": PackedFloat32Array(0, 1.2, 2.6),
+"transitions": PackedFloat32Array(1, 1, 1),
+"update": 0,
+"values": [Color(0.8, 0.9, 1, 1), Color(1.3, 1.5, 1.8, 1), Color(1, 1, 1, 1)]
+}
+tracks/4/type = "method"
+tracks/4/imported = false
+tracks/4/enabled = true
+tracks/4/path = NodePath("CutscenePlayer")
+tracks/4/interp = 1
+tracks/4/loop_wrap = true
+tracks/4/keys = {
+"times": PackedFloat32Array(1.8),
+"transitions": PackedFloat32Array(1),
+"values": [{
+"args": ["Crystal Guardian", "You dare disturb the crystals? Prepare yourself!"],
+"method": &"pause_for_dialogue"
+}]
+}
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_cutscene"]
+_data = {
+&"RESET": SubResource("Animation_reset"),
+&"guardian_awakening": SubResource("Animation_awakening")
+}
+
+[node name="CrystalCavern" type="Node2D" groups=["pause_allowed"]]
+script = ExtResource("1")
+
+[node name="Map" parent="." instance=ExtResource("2")]
+
+[node name="YSortGroup" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Player" parent="YSortGroup" instance=ExtResource("3")]
+position = Vector2(64, 120)
+
+[node name="PotionChest" parent="YSortGroup" instance=ExtResource("4")]
+position = Vector2(424, 72)
+scene_key = "crystal_cavern"
+chest_id = "potion_chest"
+item = ExtResource("5")
+item_count = 2
+
+[node name="CrystalKeyChest" parent="YSortGroup" instance=ExtResource("4")]
+position = Vector2(520, 112)
+scene_key = "crystal_cavern"
+chest_id = "crystal_key_chest"
+item = ExtResource("6")
+
+[node name="SaveCrystal" parent="YSortGroup" instance=ExtResource("7")]
+position = Vector2(336, 320)
+
+[node name="BossDoor" parent="YSortGroup" instance=ExtResource("8")]
+position = Vector2(384, 320)
+
+[node name="CrystalGuardianSprite" type="Sprite2D" parent="YSortGroup"]
+position = Vector2(488, 320)
+texture = ExtResource("11")
+
+[node name="BossTrigger" parent="YSortGroup" node_paths=PackedStringArray("cutscene_player") instance=ExtResource("9")]
+position = Vector2(432, 320)
+boss_data = ExtResource("10")
+cutscene_player = NodePath("../../CutscenePlayer")
+
+[node name="EncounterSystem" type="Node" parent="."]
+script = ExtResource("12")
+
+[node name="EncounterZones" type="Node2D" parent="."]
+
+[node name="MainCorridor" type="Area2D" parent="EncounterZones"]
+position = Vector2(210, 120)
+script = ExtResource("13")
+encounters = Array[Resource]([ExtResource("14"), ExtResource("15")])
+encounter_rate = 0.45
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="EncounterZones/MainCorridor"]
+shape = SubResource("RectangleShape2D_corridor")
+
+[node name="DeepCavern" type="Area2D" parent="EncounterZones"]
+position = Vector2(220, 290)
+script = ExtResource("13")
+encounters = Array[Resource]([ExtResource("15"), ExtResource("16")])
+encounter_rate = 0.55
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="EncounterZones/DeepCavern"]
+shape = SubResource("RectangleShape2D_deep")
+
+[node name="CutsceneCamera" type="Camera2D" parent="."]
+position = Vector2(420, 320)
+enabled = false
+zoom = Vector2(2.2, 2.2)
+
+[node name="CutsceneLayer" type="CanvasLayer" parent="."]
+layer = 12
+visible = false
+
+[node name="TopBar" type="ColorRect" parent="CutsceneLayer"]
+anchors_preset = 10
+anchor_right = 1.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="BottomBar" type="ColorRect" parent="CutsceneLayer"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="CutsceneAnimPlayer" type="AnimationPlayer" parent="."]
+libraries = {
+&"": SubResource("AnimationLibrary_cutscene")
+}
+
+[node name="CutscenePlayer" type="Node" parent="." node_paths=PackedStringArray("anim_player", "cutscene_layer", "cutscene_camera", "dialogue_box")]
+script = ExtResource("17")
+anim_player = NodePath("../CutsceneAnimPlayer")
+cutscene_layer = NodePath("../CutsceneLayer")
+cutscene_camera = NodePath("../CutsceneCamera")
+dialogue_box = NodePath("../DialogueBox")
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+[node name="default" type="Marker2D" parent="SpawnPoints" groups=["spawn_points"]]
+position = Vector2(64, 120)
+
+[node name="from_whisperwood" type="Marker2D" parent="SpawnPoints" groups=["spawn_points"]]
+position = Vector2(64, 120)
+
+[node name="ExitToWhisperwood" type="Area2D" parent="."]
+position = Vector2(42, 120)
+script = ExtResource("18")
+target_scene = "res://scenes/whisperwood/whisperwood.tscn"
+target_spawn_point = "from_cavern"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ExitToWhisperwood"]
+shape = SubResource("RectangleShape2D_exit")
+
+[node name="DialogueBox" parent="." instance=ExtResource("19")]
+
+[node name="InventoryScreen" parent="." instance=ExtResource("20")]
+
+[node name="QuestLog" parent="." instance=ExtResource("21")]
+
+[node name="EquipmentPanel" parent="." instance=ExtResource("22")]

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://resources/character_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/portraits/lira.png" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/fireball.tres" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/ice_shard.tres" id="4"]
+[ext_resource type="Resource" path="res://data/abilities/venom_strike.tres" id="5"]
+[ext_resource type="Resource" path="res://data/abilities/crystal_guard.tres" id="6"]
+[ext_resource type="Resource" path="res://data/abilities/heal.tres" id="7"]
+
+[resource]
+script = ExtResource("1")
+id = "lira"
+display_name = "Lira"
+portrait = ExtResource("2")
+level = 1
+max_hp = 48
+max_mp = 30
+attack = 11
+defense = 6
+speed = 12
+hp_growth = 7
+mp_growth = 6
+attack_growth = 2
+defense_growth = 1
+speed_growth = 2
+abilities = Array[Resource]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7")])

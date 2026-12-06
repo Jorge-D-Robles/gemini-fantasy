@@ -5,9 +5,10 @@ This repo is the static tutorial/website repo for the Gemini Fantasy Godot JRPG 
 ## Repository Purpose
 
 - `tutorial/*.md` is the learner-facing tutorial source.
+- `reference/crystal-saga/` is the playable Godot 4 reference project matching Modules 01–30 (verified by `tutorial/tools/verify_godot.py`).
 - `website/` contains the Node/Tailwind static site generator.
 - `.github/workflows/deploy-tutorial.yml` builds and deploys the site to GitHub Pages.
-- `website/dist/` and `website/node_modules/` are generated local artifacts and must stay untracked.
+- `website/dist/`, `website/node_modules/`, and `reference/crystal-saga/.godot/` are generated local artifacts and must stay untracked.
 
 The old full Godot game implementation was archived before the repo pivot:
 
@@ -21,7 +22,7 @@ Use those refs only for archaeology. Do not restore active game development file
 - Do not treat this as an active Godot game repo.
 - Do not recreate `game/`, `demo/`, `docs/`, `guide/`, backlog/sprint files, bundled agent skill folders, or old worktree folders on `main`.
 - Do not use GitHub Issues unless the user explicitly asks. There is no active issue tracker in this cleaned tutorial repo.
-- Keep tutorial edits in `tutorial/` and website edits in `website/`.
+- Keep tutorial edits in `tutorial/`, reference project edits in `reference/crystal-saga/`, and website edits in `website/`.
 
 ## Git Workflow
 
@@ -46,7 +47,7 @@ Do not create feature branches or pull requests for normal work. The archival br
 
 ## Tutorial Editing Rules
 
-- Preserve the 27-module curriculum shape unless the user asks for a structural change.
+- Preserve the 30-module curriculum shape (27 core modules + 3 Part VII extended modules) unless the user asks for a structural change.
 - Keep module filenames in `NN_descriptive_name.md` format.
 - Use approachable, technical prose for programmers new to Godot.
 - Motivate each major concept before implementation.

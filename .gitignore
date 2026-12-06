@@ -4,13 +4,17 @@
 website/node_modules/
 website/dist/
 
+# Godot engine import/cache artifacts in the reference project
+reference/crystal-saga/.godot/
+reference/crystal-saga/.harness_renders/
+
 # Local leftovers from the archived Godot game payload.
 # These directories are intentionally absent from main; see deprecated/game-code.
-game/
-demo/
-docs/
-guide/
-assets/
+/game/
+/demo/
+/docs/
+/guide/
+/assets/
 .agents/
 .claude/
 .gemini/

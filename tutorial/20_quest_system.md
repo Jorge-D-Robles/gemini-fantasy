@@ -205,7 +205,7 @@ func get_turned_in_quests() -> Array[QuestData]:
     return _turned_in_quests.duplicate()
 
 
-func _on_flag_changed(flag_name: String, _value: bool) -> void:
+func _on_flag_changed(_flag_name: String, _value: bool) -> void:
     # Check if any active quest's objectives are now all met
     # Collect completed quests first; don't modify the array during iteration
     var newly_completed: Array[QuestData] = []
@@ -504,6 +504,7 @@ extends CanvasLayer
 ## Displays quest objectives and current progress.
 
 var _is_open: bool = false
+var _refresh_token: int = 0
 
 @onready var _quest_list: VBoxContainer = $Panel/MarginContainer/VBoxContainer/QuestList
 @onready var _detail_label: RichTextLabel = $Panel/MarginContainer/VBoxContainer/DetailLabel
@@ -534,11 +535,18 @@ func close() -> void:
 
 
 func refresh() -> void:
+    if not is_inside_tree():
+        return
+    _refresh_token += 1
+    var token := _refresh_token
+
     for child in _quest_list.get_children():
         child.queue_free()
     _detail_label.text = ""
 
     await get_tree().process_frame
+    if token != _refresh_token or not is_inside_tree() or not _is_open:
+        return
 
     var active := QuestManager.get_active_quests()
     if active.is_empty():
@@ -553,6 +561,8 @@ func refresh() -> void:
 
     if _quest_list.get_child_count() > 0:
         await get_tree().process_frame
+        if token != _refresh_token or not is_inside_tree() or not _is_open or _quest_list.get_child_count() == 0:
+            return
         _quest_list.get_child(0).grab_focus()
 
 

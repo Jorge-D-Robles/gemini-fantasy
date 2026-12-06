@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/item_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/items/ether.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "ether"
+display_name = "Ether"
+description = "Restores 15 MP."
+icon = ExtResource("2")
+item_type = 0
+stackable = true
+max_stack = 99
+buy_price = 40
+sell_price = 20
+hp_restore = 0
+mp_restore = 15
+equip_slot = 0
+attack_bonus = 0
+defense_bonus = 0
+speed_bonus = 0

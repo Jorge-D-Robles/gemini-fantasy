@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://resources/character_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/portraits/aiden.png" id="2"]
+[ext_resource type="Resource" path="res://data/abilities/fireball.tres" id="3"]
+[ext_resource type="Resource" path="res://data/abilities/crystal_guard.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+id = "aiden"
+display_name = "Aiden"
+portrait = ExtResource("2")
+level = 1
+max_hp = 60
+max_mp = 15
+attack = 14
+defense = 8
+speed = 10
+hp_growth = 10
+mp_growth = 3
+attack_growth = 3
+defense_growth = 2
+speed_growth = 1
+abilities = Array[Resource]([ExtResource("3"), ExtResource("4")])

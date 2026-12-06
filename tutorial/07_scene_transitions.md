@@ -44,7 +44,7 @@ The SceneManager handles scene transitions: fading out, loading the new scene, f
 
 ### Step 1: Create the Script
 
-We'll write the script first, then build the nodes it references (`$TransitionLayer/ColorRect` and `$TransitionLayer/AnimationPlayer`) in Step 2. Don't worry if `await` and groups look new right here; we'll unpack both right after setting up the scene.
+We'll write the script first, then build the transition nodes (`$TransitionLayer/ColorRect` animated by `$TransitionLayer/AnimationPlayer`) in Step 2. Don't worry if `await` and groups look new right here; we'll unpack both right after setting up the scene.
 
 Create a new folder `res://autoloads/` and a new script `res://autoloads/scene_manager.gd`:
 
@@ -56,7 +56,6 @@ extends Node
 signal transition_started
 signal transition_finished
 
-@onready var _color_rect: ColorRect = $TransitionLayer/ColorRect
 @onready var _anim_player: AnimationPlayer = $TransitionLayer/AnimationPlayer
 
 var _target_scene_path: String = ""

@@ -1,0 +1,78 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://scenes/willowbrook/willowbrook.gd" id="1"]
+[ext_resource type="PackedScene" path="res://scenes/willowbrook/willowbrook_map.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://player/player.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://npcs/npc.tscn" id="4"]
+[ext_resource type="Resource" path="res://data/npcs/elder_maren.tres" id="5"]
+[ext_resource type="Resource" path="res://data/npcs/fynn.tres" id="6"]
+[ext_resource type="Resource" path="res://data/npcs/lira.tres" id="7"]
+[ext_resource type="Resource" path="res://data/npcs/shopkeeper.tres" id="8"]
+[ext_resource type="Resource" path="res://data/npcs/innkeeper.tres" id="9"]
+[ext_resource type="Script" path="res://scenes/exit_zone.gd" id="10"]
+[ext_resource type="PackedScene" path="res://ui/dialogue_box/dialogue_box.tscn" id="11"]
+[ext_resource type="PackedScene" path="res://ui/inventory/inventory_screen.tscn" id="12"]
+[ext_resource type="PackedScene" path="res://ui/quest_log/quest_log.tscn" id="13"]
+[ext_resource type="PackedScene" path="res://ui/equipment/equipment_panel.tscn" id="14"]
+[ext_resource type="PackedScene" path="res://ui/shop/shop_ui.tscn" id="15"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_exit"]
+size = Vector2(20, 44)
+
+[node name="Willowbrook" type="Node2D" groups=["pause_allowed"]]
+script = ExtResource("1")
+
+[node name="Map" parent="." instance=ExtResource("2")]
+
+[node name="YSortGroup" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Player" parent="YSortGroup" instance=ExtResource("3")]
+position = Vector2(232, 188)
+
+[node name="ElderMaren" parent="YSortGroup" instance=ExtResource("4")]
+position = Vector2(232, 128)
+npc_data = ExtResource("5")
+
+[node name="Fynn" parent="YSortGroup" instance=ExtResource("4")]
+position = Vector2(184, 184)
+npc_data = ExtResource("6")
+
+[node name="Lira" parent="YSortGroup" instance=ExtResource("4")]
+position = Vector2(316, 178)
+npc_data = ExtResource("7")
+
+[node name="Shopkeeper" parent="YSortGroup" instance=ExtResource("4")]
+position = Vector2(104, 140)
+npc_data = ExtResource("8")
+
+[node name="Innkeeper" parent="YSortGroup" instance=ExtResource("4")]
+position = Vector2(304, 124)
+npc_data = ExtResource("9")
+
+[node name="SpawnPoints" type="Node2D" parent="."]
+
+[node name="default" type="Marker2D" parent="SpawnPoints" groups=["spawn_points"]]
+position = Vector2(232, 188)
+
+[node name="from_whisperwood" type="Marker2D" parent="SpawnPoints" groups=["spawn_points"]]
+position = Vector2(452, 184)
+
+[node name="ExitToWhisperwood" type="Area2D" parent="."]
+position = Vector2(488, 184)
+script = ExtResource("10")
+target_scene = "res://scenes/whisperwood/whisperwood.tscn"
+target_spawn_point = "from_willowbrook"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ExitToWhisperwood"]
+shape = SubResource("RectangleShape2D_exit")
+
+[node name="DialogueBox" parent="." instance=ExtResource("11")]
+
+[node name="InventoryScreen" parent="." instance=ExtResource("12")]
+
+[node name="QuestLog" parent="." instance=ExtResource("13")]
+
+[node name="EquipmentPanel" parent="." instance=ExtResource("14")]
+
+[node name="ShopUI" parent="." instance=ExtResource("15")]

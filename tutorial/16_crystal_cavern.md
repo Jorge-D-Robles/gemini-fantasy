@@ -186,8 +186,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _open() -> void:
     is_opened = true
     _prompt.visible = false
-    # Change sprite to open chest (if you have one)
-    # _sprite.frame = 1  # or swap texture
+    # Visually dim the placeholder sprite until you swap in an open-chest frame.
+    _sprite.modulate = Color(0.6, 0.6, 0.6)
 
     if item:
         InventoryManager.add_item(item, item_count)

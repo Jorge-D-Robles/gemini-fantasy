@@ -286,6 +286,7 @@ var _refresh_token: int = 0
 
 
 func _ready() -> void:
+    process_mode = Node.PROCESS_MODE_ALWAYS
     _panel.visible = false
     InventoryManager.inventory_changed.connect(_refresh)
     InventoryManager.gold_changed.connect(_on_gold_changed)
@@ -331,7 +332,7 @@ func _refresh() -> void:
         child.queue_free()
 
     await get_tree().process_frame
-    if token != _refresh_token or not _is_open:
+    if token != _refresh_token or not is_inside_tree() or not _is_open:
         return
 
     # Create slots for each item

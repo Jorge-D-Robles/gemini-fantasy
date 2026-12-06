@@ -89,10 +89,10 @@ This file is NOT included in the tutorial website (build.js only picks up files 
 
 - [ ] **Autoload Reference Card in Module 25:** Module 25 introduces PauseMenu as the 8th autoload. It must include the final Autoload Reference Card with all 8 entries (SceneManager, InventoryManager, GameManager, QuestManager, PartyManager, SaveManager, MusicManager, PauseMenu).
 - [ ] **Capstone docs keep the endgame flow honest:** Modules 25-27 and capstone docs must describe defeat as a Game Over choice screen (load save or return to title), not an automatic return to title (including Module 26's Mermaid diagram).
-- [ ] **Zero author/lint leaks in learner modules:** No internal maintainer checklists (`Tutorial Lint Checklist`, `check_tutorial.py` reminders) or review-draft meta notes may appear in numbered learner modules. Affects: module 27 (and all `01`–`27`).
+- [ ] **Zero author/lint leaks in learner modules:** No internal maintainer checklists (`Tutorial Lint Checklist`, `check_tutorial.py` reminders) or review-draft meta notes may appear in numbered learner modules. Affects: module 27 (and all `01`–`30`).
 - [ ] **"What You Should See" in Module 26:** Module 26 is a content module (not a review module), so it must include the "What You Should See" section per CLAUDE.md module anatomy rules.
 - [ ] **Whisperwood expectations stay honest:** Capstone docs must not promise random encounters in Whisperwood unless the main series actually wires them up. Affects: modules 26, 27.
-- [ ] **PLAN.md matches the shipped 27-module series:** Support docs must describe the current numbered tutorial corpus, not an older 21-module draft. Affects: PLAN.md.
+- [ ] **PLAN.md matches the shipped 30-module series:** Support docs must describe the current numbered tutorial corpus (27 core modules + 3 Part VII extended modules), not an older draft. Affects: PLAN.md.
 
 ## Banned Words and Style
 

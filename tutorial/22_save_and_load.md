@@ -263,10 +263,8 @@ func _open() -> void:
 
 func _refresh_sprite() -> void:
     _prompt.visible = _player_in_range and not is_opened
-    if is_opened:
-        # Swap to your open-chest texture or frame here.
-        # _sprite.frame = 1
-        pass
+    # Visually dim opened chests until you swap in an open-chest frame.
+    _sprite.modulate = Color(0.6, 0.6, 0.6) if is_opened else Color.WHITE
 
 
 func _world_flag(object_id: String, state: String) -> String:
@@ -579,8 +577,11 @@ func _activate() -> void:
 
     if slot == 0:
         return
+    for member in PartyManager.get_members():
+        member.current_hp = member.max_hp
+        member.current_mp = member.max_mp
     SaveManager.save_game(slot)
-    print("Saved to slot " + str(slot) + "!")
+    print("Party restored and saved to slot " + str(slot) + "!")
 ```
 
 In Module 25, we'll build `res://ui/title_screen/title_screen.gd` and reuse this exact same dialog in `load_mode` for the Continue button (don't add this snippet yet—`title_screen.gd` doesn't exist until Module 25):

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/ability_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/statuses/poison.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "venom_strike"
+display_name = "Venom Strike"
+description = "Strikes an enemy and inflicts Poison."
+mp_cost = 6
+power = 10
+element = 0
+target_scope = 0
+status_to_apply = ExtResource("2")
+status_chance = 0.85

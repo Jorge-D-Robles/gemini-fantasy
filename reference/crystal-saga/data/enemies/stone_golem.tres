@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="EnemyData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://resources/enemy_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemy_stone_golem.png" id="2"]
+[ext_resource type="Resource" path="res://data/items/potion.tres" id="3"]
+
+[resource]
+script = ExtResource("1")
+id = "stone_golem"
+display_name = "Stone Golem"
+sprite = ExtResource("2")
+max_hp = 52
+max_mp = 8
+attack = 14
+defense = 8
+speed = 5
+ai_type = 1
+weaknesses = Array[int]([2])
+resistances = Array[int]([1])
+xp_reward = 28
+gold_reward = 25
+drop_item = ExtResource("3")
+drop_chance = 0.35

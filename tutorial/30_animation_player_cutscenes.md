@@ -195,6 +195,7 @@ func play_cutscene(anim_name: StringName, restore_after: bool = false) -> void:
         return
     if not anim_player or not anim_player.has_animation(anim_name):
         push_warning("CutscenePlayer: animation '%s' not found." % anim_name)
+        cutscene_finished.emit()
         return
 
     _is_playing = true
@@ -233,8 +234,9 @@ func pause_for_dialogue(speaker: String, text: String) -> void:
     line.speaker_name = speaker
     line.text = text
 
+    var lines: Array[DialogueLine] = [line]
     _is_in_dialogue = true
-    dialogue_box.start_dialogue([line])
+    dialogue_box.start_dialogue(lines)
     await dialogue_box.dialogue_finished
     _is_in_dialogue = false
 
@@ -313,6 +315,8 @@ func _restore_gameplay_state() -> void:
     if anim_player and anim_player.has_animation(&"RESET"):
         anim_player.play(&"RESET")
         anim_player.advance(0.0)
+    if cutscene_layer:
+        cutscene_layer.visible = false
     if cutscene_camera:
         cutscene_camera.enabled = false
     if _previous_camera and is_instance_valid(_previous_camera):

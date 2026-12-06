@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/quest_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "crystal_resonance"
+title = "The Crystal Resonance"
+description = "Elder Maren asked you to investigate the Crystal Cavern beyond Whisperwood and calm the Crystal Guardian."
+objectives = Array[String](["Enter Crystal Cavern", "Defeat the Crystal Guardian"])
+objective_flags = Array[String](["entered_crystal_cavern", "boss_defeated"])
+completion_flag = "crystal_resonance_complete"
+xp_reward = 80
+gold_reward = 100
+reward_items = Array[Resource]([])

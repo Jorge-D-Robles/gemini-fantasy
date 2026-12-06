@@ -126,7 +126,7 @@ The BattleState base class defines the interface every state must implement. Eac
 extends Node
 class_name BattleState
 
-var battle_manager: Node  # Set by BattleManager during _ready()
+var battle_manager: BattleManager  # Set by BattleManager during _ready()
 
 func enter(_context: Dictionary = {}) -> void:
     pass
@@ -162,7 +162,7 @@ func transition_to(new_state_name: String, context: Dictionary = {}) -> void:
     if not new_state:
         push_error("BattleStateMachine: no state named " + new_state_name)
         return
-    var old_name := current_state.name if current_state else ""
+    var old_name: String = str(current_state.name) if current_state else ""
     if current_state:
         current_state.exit()
     current_state = new_state
@@ -519,7 +519,7 @@ func _on_body_exited(body: Node2D) -> void:
 
 ### Enemy AI Patterns
 
-Three AI strategies are implemented as static methods in AIController. Each returns a command dictionary.
+Three AI strategies are implemented as static methods in `AIController` (Aggressive targets lowest HP, Cautious defends below 30% HP, Balanced attacks 70% / defends 30%). Each returns a command dictionary:
 
 ```gdscript
 # ai_controller.gd
@@ -540,33 +540,24 @@ static func choose_enemy_action(
             return _ai_balanced(battler, party)
         _:
             return _ai_balanced(battler, party)
-```
 
-**Aggressive:** always targets the weakest (lowest HP) party member:
 
-```gdscript
 static func _ai_aggressive(battler: BattlerData, targets: Array[BattlerData]) -> Dictionary:
     var weakest: BattlerData = targets[0]
     for t in targets:
         if t.current_hp < weakest.current_hp:
             weakest = t
     return {action = "attack", battler = battler, target = weakest}
-```
 
-**Cautious:** defends when HP drops below 30%, otherwise attacks randomly:
 
-```gdscript
 static func _ai_cautious(battler: BattlerData, targets: Array[BattlerData]) -> Dictionary:
     var hp_ratio: float = float(battler.current_hp) / float(battler.character_data.max_hp)
     if hp_ratio < 0.3:
         return {action = "defend", battler = battler, target = battler}
     var target: BattlerData = targets[randi() % targets.size()]
     return {action = "attack", battler = battler, target = target}
-```
 
-**Balanced:** 70% attack, 30% defend:
 
-```gdscript
 static func _ai_balanced(battler: BattlerData, targets: Array[BattlerData]) -> Dictionary:
     var target: BattlerData = targets[randi() % targets.size()]
     if randf() < 0.3:
@@ -668,8 +659,8 @@ The XP curve uses a simple quadratic formula. The `while` loop handles cases whe
 
 ```gdscript
 # In character_data.gd
-static func xp_for_level(level: int) -> int:
-    return level * level * 10
+static func xp_for_level(target_level: int) -> int:
+    return target_level * target_level * 10
 
 func level_up() -> Dictionary:
     level += 1

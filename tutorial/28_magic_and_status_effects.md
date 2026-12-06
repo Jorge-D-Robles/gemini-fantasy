@@ -28,6 +28,8 @@ extends PanelContainer
 
 signal action_chosen(action: String)
 
+const SFX_MENU_CURSOR := preload("res://audio/sfx/menu_cursor.wav")
+
 @onready var _attack_btn: Button = $MarginContainer/ActionList/AttackButton
 @onready var _magic_btn: Button = $MarginContainer/ActionList/MagicButton
 @onready var _defend_btn: Button = $MarginContainer/ActionList/DefendButton
@@ -41,6 +43,8 @@ func _ready() -> void:
     _defend_btn.pressed.connect(func() -> void: action_chosen.emit("defend"))
     _item_btn.pressed.connect(func() -> void: action_chosen.emit("item"))
     _flee_btn.pressed.connect(func() -> void: action_chosen.emit("flee"))
+    for btn in [_attack_btn, _magic_btn, _defend_btn, _item_btn, _flee_btn]:
+        btn.focus_entered.connect(func() -> void: MusicManager.play_sfx(SFX_MENU_CURSOR))
 
 
 func set_flee_enabled(enabled: bool) -> void:
@@ -205,7 +209,7 @@ Back in Module 21, we sketched the **modifier pattern**: keying temporary stat c
 
 Because `BattlerData` is transient per-battle state (created fresh from `CharacterData` or `EnemyData` in Module 14 and discarded when the fight ends), storing `active_statuses: Array[StatusEffect] = []` right on `BattlerData` keeps temporary buffs, Poison, and Stun from ever leaking into save files or overworld character sheets.
 
-Open `res://resources/battler_data.gd` and add `active_statuses`, the status lifecycle helpers, the updated stat getters, and the spell math functions:
+Open `res://resources/battler_data.gd`, **replace** your existing Module 14 `get_effective_defense()` (do not leave two definitions of `get_effective_defense()` in the file), and add `active_statuses`, `get_effective_attack()`, the status lifecycle helpers, and the spell math functions:
 
 ```gdscript
 # Add below defense_boost in res://resources/battler_data.gd
@@ -220,6 +224,7 @@ func get_effective_attack() -> int:
     return maxi(0, current_attack + bonus)
 
 
+# Replace the existing Module 14 get_effective_defense() method:
 func get_effective_defense() -> int:
     var bonus: int = defense_boost
     for status in active_statuses:
@@ -311,7 +316,7 @@ static func calculate_magic_damage(
 
 
 static func calculate_heal(caster: BattlerData, ability: AbilityData) -> int:
-    var bonus: int = caster.get_effective_attack() / 2
+    var bonus: int = floori(caster.get_effective_attack() * 0.5)
     return maxi(1, ability.power + bonus + randi_range(-1, 2))
 ```
 

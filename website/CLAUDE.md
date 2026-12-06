@@ -1,6 +1,6 @@
 # Website: Tutorial Static Site
 
-A static site that renders the 27 tutorial markdown files as a navigable, syntax-highlighted course. Deployed to GitHub Pages. No framework, no SPA, no runtime dependencies.
+A static site that renders the 30 tutorial markdown files as a navigable, syntax-highlighted course. Deployed to GitHub Pages. No framework, no SPA, no runtime dependencies.
 
 ## Tech Stack
 

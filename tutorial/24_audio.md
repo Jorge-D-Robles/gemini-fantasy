@@ -152,7 +152,7 @@ func apply_saved_volumes() -> void:
     _set_bus_linear("SFX", settings.sfx_volume)
 
 
-static func load_audio_settings() -> Dictionary:
+func load_audio_settings() -> Dictionary:
     var config := ConfigFile.new()
     if config.load(SETTINGS_PATH) != OK:
         return {music_volume = DEFAULT_VOLUME, sfx_volume = DEFAULT_VOLUME}

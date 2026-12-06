@@ -305,7 +305,7 @@ func _refresh() -> void:
         child.queue_free()
 
     await get_tree().process_frame
-    if token != _refresh_token or not _is_open:
+    if token != _refresh_token or not is_inside_tree() or not _is_open:
         return
 
     for entry in InventoryManager.get_all_items():

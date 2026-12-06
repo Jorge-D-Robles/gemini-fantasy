@@ -1,0 +1,306 @@
+{
+  "name": "jrpg_overworld",
+  "output_path": "res://tilesets/jrpg_overworld_tileset.tres",
+  "source_id": 0,
+  "stamps": [
+    {
+      "atlas_rect": [
+        8,
+        0,
+        2,
+        3
+      ],
+      "category": "tree",
+      "collision_cells": [
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "collision_shape": "center_trunk",
+      "mode": "pattern",
+      "name": "oak_tree"
+    },
+    {
+      "atlas_rect": [
+        10,
+        0,
+        2,
+        3
+      ],
+      "category": "tree",
+      "collision_cells": [
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          2
+        ]
+      ],
+      "collision_shape": "center_trunk",
+      "mode": "pattern",
+      "name": "pine_tree"
+    },
+    {
+      "atlas_rect": [
+        12,
+        0,
+        4,
+        4
+      ],
+      "category": "structure",
+      "collision_cells": [
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          3
+        ],
+        [
+          3,
+          3
+        ]
+      ],
+      "collision_shape": "full",
+      "mode": "pattern",
+      "name": "cottage_house"
+    },
+    {
+      "atlas_rect": [
+        8,
+        3,
+        3,
+        2
+      ],
+      "category": "structure",
+      "collision_cells": [],
+      "collision_shape": "none",
+      "mode": "pattern",
+      "name": "stone_bridge",
+      "size": [
+        4,
+        2
+      ],
+      "slices": [
+        {
+          "atlas_rect": [
+            8,
+            3,
+            2,
+            2
+          ],
+          "dst_offset": [
+            0,
+            0
+          ]
+        },
+        {
+          "atlas_rect": [
+            9,
+            3,
+            2,
+            2
+          ],
+          "dst_offset": [
+            2,
+            0
+          ]
+        }
+      ],
+      "walkable": true
+    },
+    {
+      "atlas_rect": [
+        8,
+        5,
+        2,
+        2
+      ],
+      "category": "prop",
+      "collision_cells": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "collision_shape": "full",
+      "mode": "pattern",
+      "name": "rock_outcrop"
+    },
+    {
+      "atlas_rect": [
+        10,
+        5,
+        2,
+        2
+      ],
+      "category": "structure",
+      "collision_shape": "bottom_half",
+      "mode": "multi_cell_tile",
+      "name": "village_well",
+      "walkable": false
+    }
+  ],
+  "terrain_set_mode": "match_sides",
+  "terrains": [
+    {
+      "base_atlas_coords": [
+        0,
+        1
+      ],
+      "collision": "none",
+      "color": "#c99a5b",
+      "layout": "bitmask_4x4",
+      "name": "dirt_path",
+      "walkable": true
+    },
+    {
+      "base_atlas_coords": [
+        4,
+        1
+      ],
+      "collision": "full",
+      "color": "#2a6fb0",
+      "layout": "bitmask_4x4",
+      "name": "water_river",
+      "walkable": false
+    }
+  ],
+  "texture_path": "res://tilesets/jrpg_overworld_atlas.png",
+  "tile_size": [
+    16,
+    16
+  ],
+  "tiles": [
+    {
+      "atlas_coords": [
+        0,
+        0
+      ],
+      "category": "base",
+      "name": "grass_base",
+      "walkable": true
+    },
+    {
+      "atlas_coords": [
+        1,
+        0
+      ],
+      "category": "scatter",
+      "name": "grass_tuft_1",
+      "walkable": true
+    },
+    {
+      "atlas_coords": [
+        2,
+        0
+      ],
+      "category": "scatter",
+      "name": "grass_tuft_2",
+      "walkable": true
+    },
+    {
+      "atlas_coords": [
+        3,
+        0
+      ],
+      "category": "scatter",
+      "name": "flower_red",
+      "walkable": true
+    },
+    {
+      "atlas_coords": [
+        4,
+        0
+      ],
+      "category": "scatter",
+      "name": "flower_blue",
+      "walkable": true
+    },
+    {
+      "atlas_coords": [
+        5,
+        0
+      ],
+      "category": "base",
+      "name": "cobble_floor",
+      "walkable": true
+    },
+    {
+      "atlas_coords": [
+        6,
+        0
+      ],
+      "category": "prop",
+      "collision": "bottom_half",
+      "name": "wooden_fence",
+      "walkable": false
+    },
+    {
+      "atlas_coords": [
+        7,
+        0
+      ],
+      "category": "prop",
+      "collision": "full",
+      "name": "treasure_chest",
+      "walkable": false
+    }
+  ]
+}

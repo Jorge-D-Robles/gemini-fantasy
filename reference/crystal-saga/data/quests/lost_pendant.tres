@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="QuestData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/quest_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/items/swift_ring.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "lost_pendant"
+title = "The Lost Pendant"
+description = "Fynn dropped his silver pendant in Whisperwood. Search the northern clearing and return it to him."
+objectives = Array[String](["Find Fynn's Pendant in Whisperwood"])
+objective_flags = Array[String](["pendant_found"])
+completion_flag = "pendant_returned"
+xp_reward = 25
+gold_reward = 50
+reward_items = Array[Resource]([ExtResource("2")])

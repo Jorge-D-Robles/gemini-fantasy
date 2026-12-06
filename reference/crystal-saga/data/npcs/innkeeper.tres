@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="NPCData" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://resources/npc_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/sprites/npc_innkeeper.png" id="2"]
+[ext_resource type="Script" path="res://resources/dialogue_line.gd" id="3"]
+
+[sub_resource type="Resource" id="DialogueLine_1"]
+script = ExtResource("3")
+speaker_name = "Innkeeper"
+text = "A warm bed restores body and spirit for 20 gold."
+
+[resource]
+script = ExtResource("1")
+id = "innkeeper"
+display_name = "Innkeeper"
+sprite = ExtResource("2")
+dialogue = Array[Resource]([SubResource("DialogueLine_1")])

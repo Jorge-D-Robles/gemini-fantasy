@@ -65,8 +65,8 @@ A simple quadratic curve works well for Crystal Saga's scope. Add this static fu
 # A static func belongs to the class itself, not an instance. Call it as
 # CharacterData.xp_for_level(5) without needing a CharacterData object.
 # Useful for utility calculations that don't depend on instance data.
-static func xp_for_level(level: int) -> int:
-    return level * level * 10
+static func xp_for_level(target_level: int) -> int:
+    return target_level * target_level * 10
 ```
 
 | Level | XP to Next Level | Total XP |
@@ -230,7 +230,7 @@ func enter(_context: Dictionary = {}) -> void:
 
     # Distribute XP to alive party members
     var alive_party := battle_manager.get_alive_party()
-    var xp_per_member: int = total_xp / maxi(1, alive_party.size())
+    var xp_per_member: int = floori(float(total_xp) / float(maxi(1, alive_party.size())))
     for battler in alive_party:
         _apply_xp(battler, xp_per_member)
 
@@ -269,7 +269,7 @@ func _apply_xp(battler: BattlerData, xp: int) -> void:
 Notice two important details in `victory_state.gd`:
 
 - **Sync before XP, never after:** Calling `sync_party_to_character_data()` first writes each battler's remaining combat HP/MP back to `CharacterData`. Then `grant_xp()` runs `level_up()`, adding the max HP/MP delta on top of those synced values. Flipping the order would erase the level-up bonus on the spot.
-- **Integer division and multi-level loops:** `total_xp / maxi(1, alive_party.size())` uses integer division (safe against divide-by-zero), and `grant_xp()`'s `while` loop handles fights that grant enough XP to cross two or more levels at once.
+- **Explicit floor division and multi-level loops:** `floori(float(total_xp) / float(maxi(1, alive_party.size())))` divides safely without divide-by-zero or GDScript's `INTEGER_DIVISION` warning, and `grant_xp()`'s `while` loop handles fights that grant enough XP to cross two or more levels at once.
 
 Item drops turn every battle into a small gamble. In Pokemon, rare wild encounters might hold rare items; in Final Fantasy, stealing from bosses yields unique equipment. The probability doesn't need to be high; even a 10% chance of a rare drop creates a "did I get it?" moment after every fight. Drops should complement shop inventory, not replace it: shops sell reliable basics, drops reward persistence with something special.
 

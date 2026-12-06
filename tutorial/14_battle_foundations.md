@@ -41,7 +41,7 @@ extends Node
 class_name BattleState
 ## Base class for all battle states.
 
-var battle_manager: Node  # Set by BattleManager during _ready()
+var battle_manager: BattleManager  # Set by BattleManager during _ready()
 
 ## Called when this state becomes active.
 func enter(_context: Dictionary = {}) -> void:
@@ -90,7 +90,7 @@ func transition_to(new_state_name: String, context: Dictionary = {}) -> void:
         push_error("BattleStateMachine: no state named " + new_state_name)
         return
 
-    var old_name := current_state.name if current_state else ""
+    var old_name: String = str(current_state.name) if current_state else ""
 
     if current_state:
         current_state.exit()
@@ -313,6 +313,7 @@ The battle manager orchestrates the entire fight. Create `res://systems/battle/b
 
 ```gdscript
 extends Node2D
+class_name BattleManager
 ## Orchestrates battle flow. Attached to the Battle scene root (Node2D).
 
 signal battle_started(party: Array[BattlerData], enemies: Array[BattlerData])

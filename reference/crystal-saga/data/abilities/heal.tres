@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AbilityData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/ability_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "heal"
+display_name = "Heal"
+description = "Restores HP to a single ally."
+mp_cost = 10
+power = 28
+element = 4
+target_scope = 1
+status_chance = 1.0

@@ -21,7 +21,7 @@ If the series structure changes, update all three of these together in the same 
 
 ### Core SWE Fluency Pillars
 
-Across the 6 parts, every module reinforces practical engine fluency rather than copy-paste recipes:
+Across the 7 parts, every module reinforces practical engine fluency rather than copy-paste recipes:
 - **Scene tree & lifecycle:** Node ownership, `_init` / `_enter_tree` / `_ready` ordering, `Control` layout/focus, `CanvasLayer` layer budgets, and Remote Scene Tree / Profiler debugging.
 - **Data & mutability:** Immutable vs. mutable custom `Resource` definitions, `ResourceLoader` path caching vs. `CACHE_MODE_IGNORE`, and `user://` vs. read-only exported `res://`.
 - **Decoupled architecture:** "Call Down, Signal Up", autoload singletons vs. C++ Engine Singletons, enum vs. node state machines, and `process_mode` tree inheritance.

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="StatusEffect" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://resources/status_effect.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "crystal_guard"
+display_name = "Crystal Guard"
+kind = 4
+magnitude = 6
+duration = 3

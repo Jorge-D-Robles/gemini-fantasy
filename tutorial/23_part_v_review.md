@@ -223,12 +223,19 @@ func open_from_pause() -> void:
     get_tree().paused = true
     refresh()
 
-# Refreshing the quest list
+# Refreshing the quest list (guarded against rapid re-entry and mid-frame closes)
 func refresh() -> void:
+    if not is_inside_tree():
+        return
+    _refresh_token += 1
+    var token := _refresh_token
+
     for child in _quest_list.get_children():
         child.queue_free()
     _detail_label.text = ""
     await get_tree().process_frame
+    if token != _refresh_token or not is_inside_tree() or not _is_open:
+        return
 
     var active := QuestManager.get_active_quests()
     if active.is_empty():
@@ -660,6 +667,9 @@ func _activate() -> void:
     if player and player.has_method("end_interaction"):
         player.end_interaction()
     if slot != 0:
+        for member in PartyManager.get_members():
+            member.current_hp = member.max_hp
+            member.current_mp = member.max_mp
         SaveManager.save_game(slot)
 ```
 

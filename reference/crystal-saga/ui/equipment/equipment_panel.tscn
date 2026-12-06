@@ -1,0 +1,69 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/equipment/equipment_panel.gd" id="1"]
+
+[node name="EquipmentPanel" type="CanvasLayer" groups=["equipment_panels"]]
+process_mode = 3
+layer = 20
+visible = false
+script = ExtResource("1")
+
+[node name="Panel" type="PanelContainer" parent="."]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -180.0
+offset_top = -120.0
+offset_right = 180.0
+offset_bottom = 120.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Margin" type="MarginContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 12
+
+[node name="VBox" type="VBoxContainer" parent="Panel/Margin"]
+layout_mode = 2
+
+[node name="Header" type="HBoxContainer" parent="Panel/Margin/VBox"]
+layout_mode = 2
+
+[node name="PrevButton" type="Button" parent="Panel/Margin/VBox/Header"]
+layout_mode = 2
+text = "<"
+
+[node name="NameLabel" type="Label" parent="Panel/Margin/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Aiden"
+horizontal_alignment = 1
+
+[node name="NextButton" type="Button" parent="Panel/Margin/VBox/Header"]
+layout_mode = 2
+text = ">"
+
+[node name="StatsLabel" type="Label" parent="Panel/Margin/VBox"]
+layout_mode = 2
+text = "ATK: 12  DEF: 8  SPD: 10"
+
+[node name="WeaponButton" type="Button" parent="Panel/Margin/VBox"]
+layout_mode = 2
+text = "Weapon: (none)"
+
+[node name="ArmorButton" type="Button" parent="Panel/Margin/VBox"]
+layout_mode = 2
+text = "Armor: (none)"
+
+[node name="AccessoryButton" type="Button" parent="Panel/Margin/VBox"]
+layout_mode = 2
+text = "Accessory: (none)"
+
+[node name="UnequipAllButton" type="Button" parent="Panel/Margin/VBox"]
+layout_mode = 2
+text = "Unequip All"

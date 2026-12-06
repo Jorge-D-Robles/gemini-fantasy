@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/item_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/items/crystal_key.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "crystal_key"
+display_name = "Crystal Key"
+description = "Unlocks the inner sanctum door in Crystal Cavern."
+icon = ExtResource("2")
+item_type = 2
+stackable = false
+max_stack = 1
+buy_price = 0
+sell_price = 0
+hp_restore = 0
+mp_restore = 0
+equip_slot = 0
+attack_bonus = 0
+defense_bonus = 0
+speed_bonus = 0

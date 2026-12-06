@@ -484,7 +484,8 @@ func _start_boss_sequence() -> void:
 
     var dialogue_box = get_tree().current_scene.get_node_or_null("DialogueBox")
     if dialogue_box:
-        dialogue_box.start_dialogue([line])
+        var lines: Array[DialogueLine] = [line]
+        dialogue_box.start_dialogue(lines)
         await dialogue_box.dialogue_finished
 
     # Start the boss battle

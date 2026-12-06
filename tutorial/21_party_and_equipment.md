@@ -25,8 +25,10 @@ var members: Array[CharacterData] = []
 
 
 func _ready() -> void:
-    # Start with the hero
-    var aiden: CharacterData = load("res://data/characters/aiden.tres")
+    # Start with a pristine runtime copy of the hero
+    var aiden: CharacterData = ResourceLoader.load(
+        "res://data/characters/aiden.tres", "", ResourceLoader.CACHE_MODE_IGNORE,
+    ) as CharacterData
     if aiden:
         add_member(aiden)
 
@@ -71,7 +73,7 @@ Register as autoload `PartyManager` (**Project → Project Settings → Globals 
 
 Notice how `PartyManager` stays lean by delegating:
 
-- **Starter roster in `_ready()`:** Loads `aiden.tres` at startup so single-area testing works immediately (Module 25's New Game flow will replace this cached instance with a fresh cache-bypassed load).
+- **Starter roster in `_ready()`:** Loads a pristine copy of `aiden.tres` with `ResourceLoader.CACHE_MODE_IGNORE` at startup so single-area testing works immediately without mutating Godot's shared resource cache (Module 25's New Game flow uses the same cache-bypassed pattern when resetting a run).
 - **Defensive array copy:** `get_members()` returns `members.duplicate()`, so callers can iterate or inspect the roster without accidentally mutating `PartyManager`'s array, while each element still points to the live `CharacterData` object.
 - **Shared XP pipeline:** `award_xp_to_party()` loops over `members` and hands the math to `CharacterData.grant_xp()`.
 
@@ -548,9 +550,9 @@ func _on_slot_pressed(slot: ItemData.EquipSlot) -> void:
     # Get equipable items for this slot from inventory
     var equipable: Array = []
     for entry in InventoryManager.get_all_items():
-        var item: ItemData = entry.item
-        if item.item_type == ItemData.ItemType.EQUIPMENT and item.equip_slot == slot:
-            equipable.append(item)
+        var entry_item: ItemData = entry.item
+        if entry_item.item_type == ItemData.ItemType.EQUIPMENT and entry_item.equip_slot == slot:
+            equipable.append(entry_item)
 
     if equipable.is_empty():
         print("No equipment for this slot in inventory.")
@@ -727,6 +729,7 @@ signal shop_closed
 
 var _shop_data: ShopData
 var _mode: String = "buy"
+var _refresh_token: int = 0
 
 @onready var _buy_button: Button = $Panel/Margin/VBox/ModeTabs/BuyButton
 @onready var _sell_button: Button = $Panel/Margin/VBox/ModeTabs/SellButton
@@ -763,10 +766,17 @@ func close_shop() -> void:
 
 
 func _refresh() -> void:
+    if not _shop_data or not is_inside_tree():
+        return
+    _refresh_token += 1
+    var token := _refresh_token
+
     for child in _item_list.get_children():
         child.queue_free()
 
     await get_tree().process_frame
+    if token != _refresh_token or not is_inside_tree() or not visible:
+        return
 
     _gold_label.text = "Gold: " + str(InventoryManager.gold)
     _buy_button.disabled = _mode == "buy"
@@ -779,6 +789,8 @@ func _refresh() -> void:
 
     if _item_list.get_child_count() > 0:
         await get_tree().process_frame
+        if token != _refresh_token or not is_inside_tree() or not visible or _item_list.get_child_count() == 0:
+            return
         _item_list.get_child(0).grab_focus()
     elif _mode == "sell":
         _buy_button.grab_focus()

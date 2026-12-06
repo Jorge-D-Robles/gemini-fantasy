@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/item_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/items/leather_armor.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "leather_armor"
+display_name = "Leather Armor"
+description = "Supple traveler's armor (+4 DEF)."
+icon = ExtResource("2")
+item_type = 1
+stackable = true
+max_stack = 99
+buy_price = 70
+sell_price = 35
+hp_restore = 0
+mp_restore = 0
+equip_slot = 2
+attack_bonus = 0
+defense_bonus = 4
+speed_bonus = 0

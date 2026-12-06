@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://resources/item_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/items/iron_sword.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "iron_sword"
+display_name = "Iron Sword"
+description = "A sturdy forged blade (+6 ATK)."
+icon = ExtResource("2")
+item_type = 1
+stackable = true
+max_stack = 99
+buy_price = 80
+sell_price = 40
+hp_restore = 0
+mp_restore = 0
+equip_slot = 1
+attack_bonus = 6
+defense_bonus = 0
+speed_bonus = 0
