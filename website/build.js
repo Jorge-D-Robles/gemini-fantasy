@@ -506,17 +506,25 @@ function build() {
     var readingTimeHtml =
       '<p class="reading-time">' + minutes + " min read</p>\n";
 
-    // Generate TOC from collected headings
+    // Generate TOC from collected headings (inline + desktop landscape rail)
     var tocHtml = "";
+    var tocRailHtml = "";
     if (collectedHeadings.length > 2) {
-      tocHtml = '<nav class="toc" aria-label="On this page">\n';
-      tocHtml += '  <h2 class="toc-title">On This Page</h2>\n';
-      tocHtml += '  <ul>\n';
+      var tocItems = "";
       for (var h of collectedHeadings) {
-        tocHtml += '    <li><a class="toc-link" href="#' + escapeHtml(h.id) + '">' + escapeHtml(h.text) + '</a></li>\n';
+        tocItems += '    <li><a class="toc-link" href="#' + escapeHtml(h.id) + '">' + escapeHtml(h.text) + '</a></li>\n';
       }
-      tocHtml += '  </ul>\n';
+      tocHtml = '<nav class="toc toc-inline" aria-label="On this page">\n';
+      tocHtml += '  <h2 class="toc-title">On This Page</h2>\n';
+      tocHtml += '  <ul>\n' + tocItems + '  </ul>\n';
       tocHtml += '</nav>\n';
+
+      tocRailHtml = '<aside class="toc-rail" aria-label="On this page">\n';
+      tocRailHtml += '  <nav class="toc-rail-inner" aria-label="On this page">\n';
+      tocRailHtml += '    <h2 class="toc-title">On This Page</h2>\n';
+      tocRailHtml += '    <ul>\n' + tocItems + '    </ul>\n';
+      tocRailHtml += '  </nav>\n';
+      tocRailHtml += '</aside>\n';
     }
 
     // Inject reading time and TOC after h1
@@ -542,6 +550,7 @@ function build() {
       .replace("{{PAGE_DESCRIPTION}}", escapeHtml(pageDesc))
       .replace("{{SIDEBAR}}", sidebar)
       .replace("{{CONTENT}}", contentHtml)
+      .replace("{{TOC_RAIL}}", tocRailHtml)
       .replace("{{PREV_NEXT}}", prevNext);
 
     var outPath = path.join(DIST_DIR, mod.slug + ".html");
@@ -566,6 +575,7 @@ function build() {
     )
     .replace("{{SIDEBAR}}", indexSidebar)
     .replace("{{CONTENT}}", indexContent)
+    .replace("{{TOC_RAIL}}", "")
     .replace("{{PREV_NEXT}}", "");
 
   fs.writeFileSync(path.join(DIST_DIR, "index.html"), indexPage);
@@ -603,6 +613,7 @@ function build() {
     .replace("{{PAGE_DESCRIPTION}}", "The page you're looking for doesn't exist.")
     .replace("{{SIDEBAR}}", notFoundSidebar)
     .replace("{{CONTENT}}", notFoundContent)
+    .replace("{{TOC_RAIL}}", "")
     .replace("{{PREV_NEXT}}", "");
 
   fs.writeFileSync(path.join(DIST_DIR, "404.html"), notFoundPage);

@@ -61,37 +61,210 @@
   });
 })();
 
-// TOC scroll spy — highlight active section in "On This Page" nav
+// Unified "On This Page" scroll spy, desktop landscape rail sync, and portrait/mobile floating sheet
 (function () {
-  var tocLinks = document.querySelectorAll(".toc-link");
-  if (tocLinks.length === 0) return;
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  var sourceLinks = document.querySelectorAll(".toc-rail .toc-link");
+  if (sourceLinks.length === 0) sourceLinks = document.querySelectorAll(".toc .toc-link");
+  if (sourceLinks.length === 0) return;
 
-  var headings = [];
-  tocLinks.forEach(function (link) {
-    var id = link.getAttribute("href").slice(1);
-    var el = document.getElementById(id);
-    if (el) headings.push({ el: el, link: link });
+  var sections = [];
+  var seenIds = {};
+  sourceLinks.forEach(function (link) {
+    var href = link.getAttribute("href") || "";
+    var id = href.slice(1);
+    if (!id || seenIds[id]) return;
+    var headingEl = document.getElementById(id);
+    if (headingEl) {
+      seenIds[id] = true;
+      sections.push({ id: id, text: link.textContent.trim(), el: headingEl });
+    }
+  });
+  if (sections.length === 0) return;
+
+  // Build floating portrait/mobile pill + native <dialog> bottom sheet
+  var fab = document.createElement("button");
+  fab.id = "toc-fab";
+  fab.type = "button";
+  fab.className = "toc-fab";
+  fab.setAttribute("aria-haspopup", "dialog");
+  fab.setAttribute("aria-controls", "toc-sheet");
+  fab.setAttribute("aria-expanded", "false");
+
+  var icon = document.createElementNS(SVG_NS, "svg");
+  icon.setAttribute("width", "16");
+  icon.setAttribute("height", "16");
+  icon.setAttribute("viewBox", "0 0 24 24");
+  icon.setAttribute("fill", "none");
+  icon.setAttribute("stroke", "currentColor");
+  icon.setAttribute("stroke-width", "2");
+  icon.setAttribute("aria-hidden", "true");
+  var iconPath = document.createElementNS(SVG_NS, "path");
+  iconPath.setAttribute("stroke-linecap", "round");
+  iconPath.setAttribute("stroke-linejoin", "round");
+  iconPath.setAttribute("d", "M4 6h16M4 12h12M4 18h8");
+  icon.appendChild(iconPath);
+
+  var fabLabel = document.createElement("span");
+  fabLabel.className = "toc-fab-label";
+  fabLabel.textContent = "On This Page";
+
+  var fabSep = document.createElement("span");
+  fabSep.className = "toc-fab-sep";
+  fabSep.setAttribute("aria-hidden", "true");
+  fabSep.textContent = "·";
+
+  var fabCurrent = document.createElement("span");
+  fabCurrent.className = "toc-fab-current";
+  fabCurrent.textContent = sections[0].text;
+
+  fab.appendChild(icon);
+  fab.appendChild(fabLabel);
+  fab.appendChild(fabSep);
+  fab.appendChild(fabCurrent);
+
+  var sheet = document.createElement("dialog");
+  sheet.id = "toc-sheet";
+  sheet.className = "toc-sheet";
+  sheet.setAttribute("closedby", "any");
+  sheet.setAttribute("aria-labelledby", "toc-sheet-title");
+
+  var sheetHeader = document.createElement("div");
+  sheetHeader.className = "toc-sheet-header";
+
+  var sheetTitle = document.createElement("h2");
+  sheetTitle.id = "toc-sheet-title";
+  sheetTitle.className = "toc-sheet-title";
+  sheetTitle.textContent = "On This Page";
+
+  var closeForm = document.createElement("form");
+  closeForm.setAttribute("method", "dialog");
+  var closeBtn = document.createElement("button");
+  closeBtn.type = "submit";
+  closeBtn.className = "lightbox-close";
+  closeBtn.textContent = "Close";
+  closeForm.appendChild(closeBtn);
+
+  sheetHeader.appendChild(sheetTitle);
+  sheetHeader.appendChild(closeForm);
+
+  var sheetList = document.createElement("ul");
+  sheetList.className = "toc-sheet-list";
+
+  sections.forEach(function (sec) {
+    var li = document.createElement("li");
+    var a = document.createElement("a");
+    a.className = "toc-link";
+    a.href = "#" + sec.id;
+    a.textContent = sec.text;
+    a.addEventListener("click", function () {
+      if (sheet.open) sheet.close();
+    });
+    li.appendChild(a);
+    sheetList.appendChild(li);
   });
 
-  var current = null;
+  sheet.appendChild(sheetHeader);
+  sheet.appendChild(sheetList);
+  document.body.appendChild(fab);
+  document.body.appendChild(sheet);
 
-  var observer = new IntersectionObserver(
-    function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
-          if (current) current.classList.remove("active");
-          var match = headings.find(function (h) { return h.el === entry.target; });
-          if (match) {
-            match.link.classList.add("active");
-            current = match.link;
-          }
+  // Fallback for browsers without <dialog closedby="any"> support (e.g. Safari)
+  if (!("closedBy" in HTMLDialogElement.prototype)) {
+    sheet.addEventListener("click", function (event) {
+      if (event.target !== sheet) return;
+      var rect = sheet.getBoundingClientRect();
+      var isDialogContent = (
+        rect.top <= event.clientY &&
+        event.clientY <= rect.top + rect.height &&
+        rect.left <= event.clientX &&
+        event.clientX <= rect.left + rect.width
+      );
+      if (isDialogContent) return;
+      sheet.close();
+    });
+  }
+
+  fab.addEventListener("click", function () {
+    sheet.showModal();
+    fab.setAttribute("aria-expanded", "true");
+    var activeSheetLink = sheetList.querySelector(".toc-link.active");
+    if (activeSheetLink) {
+      activeSheetLink.scrollIntoView({ block: "nearest" });
+    }
+  });
+
+  sheet.addEventListener("close", function () {
+    fab.setAttribute("aria-expanded", "false");
+  });
+
+  var allLinks = document.querySelectorAll(".toc-link");
+  var railEl = document.querySelector(".toc-rail");
+  var activeId = null;
+
+  function setActive(id) {
+    if (!id || id === activeId) return;
+    activeId = id;
+    var activeText = "";
+
+    allLinks.forEach(function (link) {
+      var match = link.getAttribute("href") === "#" + id;
+      if (match) {
+        link.classList.add("active");
+        link.setAttribute("aria-current", "location");
+        if (!activeText) activeText = link.textContent.trim();
+      } else {
+        link.classList.remove("active");
+        link.removeAttribute("aria-current");
+      }
+    });
+
+    if (activeText) fabCurrent.textContent = activeText;
+
+    if (railEl && railEl.offsetParent !== null) {
+      var activeRailLink = railEl.querySelector(".toc-link.active");
+      if (activeRailLink) {
+        var rTop = activeRailLink.offsetTop;
+        var rBottom = rTop + activeRailLink.offsetHeight;
+        if (rTop < railEl.scrollTop || rBottom > railEl.scrollTop + railEl.clientHeight) {
+          railEl.scrollTop = Math.max(0, rTop - railEl.clientHeight / 2);
         }
+      }
+    }
+  }
+
+  function updateActiveFromScroll() {
+    var picked = sections[0].id;
+    var atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+    if (atBottom) {
+      picked = sections[sections.length - 1].id;
+    } else {
+      for (var i = 0; i < sections.length; i += 1) {
+        if (sections[i].el.getBoundingClientRect().top <= 120) {
+          picked = sections[i].id;
+        } else {
+          break;
+        }
+      }
+    }
+    setActive(picked);
+  }
+
+  var ticking = false;
+  window.addEventListener(
+    "scroll",
+    function () {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(function () {
+        ticking = false;
+        updateActiveFromScroll();
       });
     },
-    { rootMargin: "0px 0px -70% 0px", threshold: 0 }
+    { passive: true }
   );
 
-  headings.forEach(function (h) { observer.observe(h.el); });
+  updateActiveFromScroll();
 })();
 
 // Code block copy buttons
@@ -419,4 +592,81 @@
       }
     });
   });
+})();
+
+// Client-side article font size switcher (persisted via localStorage)
+(function () {
+  var decBtn = document.getElementById("font-decrease");
+  var incBtn = document.getElementById("font-increase");
+  var resetBtn = document.getElementById("font-reset");
+  var liveEl = document.getElementById("font-size-live");
+  if (!decBtn || !incBtn || !resetBtn) return;
+
+  var STORAGE_KEY = "tutorial-font-scale";
+  var STEPS = [0.85, 0.925, 1, 1.075, 1.15, 1.25, 1.35];
+  var DEFAULT_INDEX = 2;
+
+  function nearestStepIndex(val) {
+    if (!Number.isFinite(val)) return DEFAULT_INDEX;
+    var bestIdx = DEFAULT_INDEX;
+    var bestDiff = Infinity;
+    STEPS.forEach(function (step, i) {
+      var diff = Math.abs(step - val);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        bestIdx = i;
+      }
+    });
+    return bestIdx;
+  }
+
+  var currentIndex = DEFAULT_INDEX;
+  try {
+    var saved = parseFloat(localStorage.getItem(STORAGE_KEY) || "");
+    currentIndex = nearestStepIndex(saved);
+  } catch (e) {}
+
+  function applyScale(index, announce) {
+    currentIndex = Math.max(0, Math.min(STEPS.length - 1, index));
+    var scale = STEPS[currentIndex];
+    var pct = Math.round(scale * 100);
+
+    if (scale === 1) {
+      document.documentElement.style.removeProperty("--prose-scale");
+    } else {
+      document.documentElement.style.setProperty("--prose-scale", String(scale));
+    }
+
+    try {
+      if (scale === 1) {
+        localStorage.removeItem(STORAGE_KEY);
+      } else {
+        localStorage.setItem(STORAGE_KEY, String(scale));
+      }
+    } catch (e) {}
+
+    resetBtn.textContent = pct + "%";
+    resetBtn.setAttribute("aria-pressed", scale === 1 ? "true" : "false");
+    resetBtn.setAttribute("aria-label", "Text size " + pct + "%, click to reset to 100%");
+    decBtn.disabled = currentIndex <= 0;
+    incBtn.disabled = currentIndex >= STEPS.length - 1;
+
+    if (announce && liveEl) {
+      liveEl.textContent = "Article text size " + pct + "%";
+    }
+  }
+
+  decBtn.addEventListener("click", function () {
+    applyScale(currentIndex - 1, true);
+  });
+
+  incBtn.addEventListener("click", function () {
+    applyScale(currentIndex + 1, true);
+  });
+
+  resetBtn.addEventListener("click", function () {
+    applyScale(DEFAULT_INDEX, true);
+  });
+
+  applyScale(currentIndex, false);
 })();
